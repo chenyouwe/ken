@@ -1,99 +1,141 @@
 import './style.css';
-import { story } from './story.js';
-import dorm from './scenes/dorm.webp';
-import apartment from './scenes/apartment.webp';
-import leaving from './scenes/leaving.webp';
-import search from './scenes/search.webp';
-import empty from './scenes/empty.webp';
-import subway from './subway.webp';
 
-const images = { dorm, apartment, leaving, search, empty };
+const SAVE_KEY = 'linxiaoting-chat:v1';
+const chat = document.querySelector('#chat');
+const status = document.querySelector('#status');
+const compose = document.querySelector('#compose');
+const options = document.querySelector('#reply-options');
+const replyMessage = document.querySelector('#reply-message');
+const replyText = document.querySelector('#reply-text');
+const reveal = document.querySelector('#reveal');
+const history = document.querySelector('#history');
+const warning = document.querySelector('#warning-message');
+const reflection = document.querySelector('#reflection');
+const actions = document.querySelector('#actions');
+const result = document.querySelector('#result');
 
-const SAVE_KEY = 'ken-original-opening:v1';
-const opening = 'dorm';
-const title = document.querySelector('#title');
-const reader = document.querySelector('#reader');
-const start = document.querySelector('#start');
-const restart = document.querySelector('#restart');
-const home = document.querySelector('#home');
-const scene = document.querySelector('#scene');
-const line = document.querySelector('#line');
-const next = document.querySelector('#next');
-const choices = document.querySelector('#choices');
-const finish = document.querySelector('#finish');
-const novel = document.querySelector('.novel');
+const initial = () => ({ phase: 'reply', reply: '', result: '' });
+let state = initial();
+let timer;
+let reflectionTimer;
+let touchStart = 0;
 
-let progress = { current: opening, observations: [] };
-let hasSave = false;
 try {
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-  if (saved && Object.hasOwn(story, saved.current) && Array.isArray(saved.observations)) {
-    progress = saved;
-    hasSave = true;
+  if (saved && ['reply', 'waiting', 'history', 'typing', 'warning', 'done'].includes(saved.phase)
+      && typeof saved.reply === 'string' && typeof saved.result === 'string') {
+    state = saved;
   }
 } catch {
-  // The story remains playable if storage is unavailable.
+  // The current session remains playable without storage.
 }
 
 function save() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
-    hasSave = true;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch {
-    // Reading continues for this session.
+    // The current session remains playable without storage.
   }
 }
 
-function showTitle(focus = true) {
-  reader.hidden = true;
-  title.hidden = false;
-  home.hidden = true;
-  start.textContent = hasSave ? '继续阅读' : '开始阅读';
-  restart.hidden = !hasSave;
-  if (focus) start.focus();
-}
+function render() {
+  const hasReply = state.phase !== 'reply';
+  const showHistory = ['typing', 'warning', 'done'].includes(state.phase);
+  const showWarning = ['warning', 'done'].includes(state.phase);
 
-function read(id) {
-  progress.current = id;
+  replyMessage.hidden = !hasReply;
+  replyText.textContent = state.reply;
+  reveal.hidden = !['history', 'typing', 'warning', 'done'].includes(state.phase);
+  history.hidden = !showHistory;
+  warning.hidden = !showWarning;
+  actions.hidden = state.phase !== 'warning';
+  reflection.hidden = state.phase !== 'warning';
+  result.hidden = state.phase !== 'done';
+  result.textContent = state.result;
+  compose.disabled = state.phase !== 'reply';
+  compose.textContent = state.phase === 'reply' ? '写一条消息 ···' : '消息已发送';
+  status.textContent = state.phase === 'typing' ? '林晓婷正在输入……' : '林晓婷';
   save();
-  const beat = story[id];
-  novel.style.setProperty('--scene-image', `url("${images[beat.image] || subway}")`);
-  reader.classList.toggle('intro', Boolean(beat.intro));
-  title.hidden = true;
-  reader.hidden = false;
-  home.hidden = false;
-  scene.textContent = beat.scene;
-  line.textContent = beat.text;
-  next.hidden = !beat.next;
-  finish.hidden = !beat.ending;
-  choices.replaceChildren();
-
-  for (const option of beat.choices ?? []) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = option.label;
-    button.addEventListener('click', () => {
-      progress.observations.push(option.memory);
-      read(option.next);
-    });
-    choices.append(button);
-  }
-
-  if (beat.ending) finish.textContent = beat.ending + ' · 返回标题';
 }
 
-start.addEventListener('click', () => read(progress.current));
-restart.addEventListener('click', () => {
-  progress = { current: opening, observations: [] };
-  read(opening);
-});
-home.addEventListener('click', () => showTitle());
-finish.addEventListener('click', () => showTitle());
-next.addEventListener('click', () => read(story[progress.current].next));
-showTitle(false);
+function afterDelay(phase, milliseconds, callback) {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (state.phase === phase) callback();
+  }, milliseconds);
+}
 
-novel.addEventListener('click', (event) => {
-  if (!reader.hidden && story[progress.current].intro && !event.target.closest('button')) {
-    read(story[progress.current].next);
-  }
+function showHistory() {
+  if (state.phase !== 'history') return;
+  state.phase = 'typing';
+  render();
+  chat.scrollTo({ top: 0, behavior: 'smooth' });
+  afterDelay('typing', 3500, showWarning);
+}
+
+function showWarning() {
+  state.phase = 'warning';
+  render();
+  clearTimeout(reflectionTimer);
+  reflectionTimer = setTimeout(() => { reflection.hidden = true; }, 4500);
+  if (navigator.vibrate) navigator.vibrate(100);
+  chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+}
+
+function finish(text) {
+  state.phase = 'done';
+  state.result = text;
+  render();
+  chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+}
+
+compose.addEventListener('click', () => {
+  options.hidden = !options.hidden;
 });
+
+options.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button || state.phase !== 'reply') return;
+  state.reply = button.textContent;
+  state.phase = 'waiting';
+  options.hidden = true;
+  render();
+  afterDelay('waiting', 1800, () => {
+    state.phase = 'history';
+    render();
+  });
+});
+
+document.querySelector('#view-history').addEventListener('click', showHistory);
+chat.addEventListener('touchstart', (event) => {
+  touchStart = event.touches[0].clientY;
+}, { passive: true });
+chat.addEventListener('touchend', (event) => {
+  if (event.changedTouches[0].clientY - touchStart > 35) showHistory();
+}, { passive: true });
+chat.addEventListener('wheel', (event) => {
+  if (event.deltaY < -20) showHistory();
+}, { passive: true });
+
+document.querySelector('#look').addEventListener('click', () => finish('车窗上掠过一道模糊的影子。列车驶入隧道，玻璃里只剩下你的倒影。\n\n未完待续'));
+reflection.addEventListener('click', () => document.querySelector('#look').click());
+document.querySelector('#ask').addEventListener('click', () => finish('你发送了「这三年，你去了哪里？」\n\n消息发出后，晓婷的头像暗了下去。\n\n未完待续'));
+document.querySelector('#reset').addEventListener('click', () => {
+  clearTimeout(timer);
+  clearTimeout(reflectionTimer);
+  state = initial();
+  options.hidden = true;
+  render();
+  chat.scrollTop = 0;
+});
+
+render();
+if (state.phase === 'waiting') {
+  afterDelay('waiting', 1800, () => {
+    state.phase = 'history';
+    render();
+  });
+}
+if (state.phase === 'typing') afterDelay('typing', 3500, showWarning);
+
+if (state.phase === 'warning') reflectionTimer = setTimeout(() => { reflection.hidden = true; }, 4500);
