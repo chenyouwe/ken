@@ -5,7 +5,7 @@ body { margin: 0; }
 button { font: inherit; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid #f6cc8c; outline-offset: 3px; }
 .novel { position: relative; isolation: isolate; width: min(100%, 680px); min-height: 100svh; margin: auto; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: #242a35; }
-.novel::before { position: absolute; inset: 0; z-index: -1; content: ""; background: linear-gradient(180deg, #14182296 0%, transparent 30%, #14182265 54%, #141822 95%), url('./subway.webp') center center / cover no-repeat; }
+.novel::before { position: absolute; inset: 0; z-index: -1; content: ""; background: linear-gradient(180deg, #14182296 0%, transparent 30%, #14182265 54%, #141822 95%), var(--scene-image, url('./subway.webp')) center center / cover no-repeat; }
 .topbar { position: absolute; inset: 0 0 auto; min-height: 70px; display: flex; align-items: center; justify-content: space-between; padding: max(14px, env(safe-area-inset-top)) 24px 8px; letter-spacing: .15em; font-size: .85rem; }
 .topbar small { font-size: .65rem; opacity: .65; }
 .topbar button, .restart { min-height: 44px; padding: 0 12px; color: #f8f4ee; border: 1px solid #ffffff66; background: #161b24b0; }
@@ -24,3 +24,6 @@ h1 span { color: #e8c38b; }
 .choices { display: grid; gap: 8px; margin-top: 14px; }
 .choices button { min-height: 48px; text-align: left; padding: 10px 14px; background: #e6dfd4; border: 1px solid #a89a89; color: #28282b; }
 @media (max-height: 650px) { .title, .reader { margin-top: 170px; } h1 { font-size: 3.5rem; } }
+
+.reader.intro { cursor: pointer; }
+.reader.intro .panel { background: #f3eee5ed; }

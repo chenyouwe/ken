@@ -1,5 +1,13 @@
 import './style.css';
 import { story } from './story.js';
+import dorm from './scenes/dorm.webp';
+import apartment from './scenes/apartment.webp';
+import leaving from './scenes/leaving.webp';
+import search from './scenes/search.webp';
+import empty from './scenes/empty.webp';
+import subway from './subway.webp';
+
+const images = { dorm, apartment, leaving, search, empty };
 
 const SAVE_KEY = 'ken-original-opening:v1';
 const opening = 'dorm';
@@ -13,6 +21,7 @@ const line = document.querySelector('#line');
 const next = document.querySelector('#next');
 const choices = document.querySelector('#choices');
 const finish = document.querySelector('#finish');
+const novel = document.querySelector('.novel');
 
 let progress = { current: opening, observations: [] };
 let hasSave = false;
@@ -48,6 +57,8 @@ function read(id) {
   progress.current = id;
   save();
   const beat = story[id];
+  novel.style.setProperty('--scene-image', `url("${images[beat.image] || subway}")`);
+  reader.classList.toggle('intro', Boolean(beat.intro));
   title.hidden = true;
   reader.hidden = false;
   home.hidden = false;
@@ -80,3 +91,9 @@ home.addEventListener('click', () => showTitle());
 finish.addEventListener('click', () => showTitle());
 next.addEventListener('click', () => read(story[progress.current].next));
 showTitle(false);
+
+novel.addEventListener('click', (event) => {
+  if (!reader.hidden && story[progress.current].intro && !event.target.closest('button')) {
+    read(story[progress.current].next);
+  }
+});
