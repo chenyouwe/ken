@@ -57,7 +57,7 @@ function save() {
 
 function render() {
   const hasReply = state.phase !== 'reply';
-  const showHistory = ['typing', 'call', 'done'].includes(state.phase);
+  const showHistory = ['history', 'typing', 'call', 'done'].includes(state.phase);
 
   replyMessage.hidden = !hasReply;
   replyText.textContent = state.reply;
@@ -79,12 +79,12 @@ function afterDelay(phase, milliseconds, callback) {
   }, milliseconds);
 }
 
-function showHistory() {
+function showHistory(fromButton = false) {
   if (state.phase !== 'history') return;
   state.phase = 'typing';
   render();
-  chat.scrollTo({ top: 0, behavior: 'smooth' });
-  afterDelay('typing', 3000, showCall);
+  if (fromButton) chat.scrollBy({ top: -180, behavior: 'smooth' });
+  afterDelay('typing', 5000, showCall);
 }
 
 function showCall() {
@@ -115,15 +115,16 @@ options.addEventListener('click', (event) => {
   afterDelay('waiting', 1800, () => {
     state.phase = 'history';
     render();
+    chat.scrollTop = chat.scrollHeight;
   });
 });
 
-document.querySelector('#view-history').addEventListener('click', showHistory);
+document.querySelector('#view-history').addEventListener('click', () => showHistory(true));
 chat.addEventListener('touchstart', (event) => {
   touchStart = event.touches[0].clientY;
 }, { passive: true });
-chat.addEventListener('touchend', (event) => {
-  if (event.changedTouches[0].clientY - touchStart > 35) showHistory();
+chat.addEventListener('touchmove', (event) => {
+  if (event.touches[0].clientY - touchStart > 12) showHistory();
 }, { passive: true });
 chat.addEventListener('wheel', (event) => {
   if (event.deltaY < -20) showHistory();
@@ -140,10 +141,12 @@ document.querySelector('#reset').addEventListener('click', () => {
 });
 
 render();
+if (state.phase === 'history') chat.scrollTop = chat.scrollHeight;
 if (state.phase === 'waiting') {
   afterDelay('waiting', 1800, () => {
     state.phase = 'history';
     render();
+    chat.scrollTop = chat.scrollHeight;
   });
 }
-if (state.phase === 'typing') afterDelay('typing', 3000, showCall);
+if (state.phase === 'typing') afterDelay('typing', 5000, showCall);
