@@ -4,26 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#edf1ec">
-  <title>林晓婷</title>
+  <title>余晓婷</title>
 </head>
 <body>
   <main class="app">
     <header class="header">
-      <div class="identity"><img class="avatar" src="/src/avatars/xiaoting.webp" alt=""><div><h1>林晓婷</h1><p id="status">你有一条新消息</p></div></div>
+      <div class="identity"><img class="avatar" src="/src/avatars/xiaoting.webp" alt=""><div><h1>余晓婷</h1><p id="status">你有一条新消息</p></div></div>
       <button class="reset" id="reset" type="button">重新开始</button>
     </header>
     <section id="chat" class="chat" aria-label="聊天记录" aria-live="polite">
       <div id="history" class="history" hidden>
-        <p class="timestamp">三年前</p>
-        <div class="message mine"><p>你回到家了吗？</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <p class="timestamp" data-months-ago="36" data-days-before="4" data-time="21:18"></p>
+        <div class="message theirs"><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>我买了你喜欢的酸奶，放冰箱里了。</p></div>
+        <div class="message mine"><p>好！明天的早餐有着落了。</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <p class="timestamp" data-months-ago="36" data-days-before="3" data-time="18:42"></p>
+        <div class="message theirs"><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>我明天回家一趟，冰箱里的菜记得吃。</p></div>
+        <div class="message mine"><p>知道啦，路上注意安全。</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <p class="timestamp" data-months-ago="36" data-time="20:16"></p>
+        <div class="message mine"><p>你到家了吗？</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <p class="timestamp" data-months-ago="36" data-days-after="5" data-time="19:30"></p>
         <div class="message mine"><p>晓婷，你单位说你辞职了。</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <p class="timestamp" data-months-ago="12" data-time="22:08"></p>
+        <div class="message mine"><p>晓婷，你到底去哪里了？</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <p class="timestamp" data-months-ago="3" data-time="23:11"></p>
         <div class="message mine"><div><p>你看到消息回我一下，好不好？</p><small>发送失败</small></div><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
       </div>
       <div id="reveal" class="reveal" hidden>
-        <p>最后一条聊天记录：3 年前</p>
+        <p>上一次消息：<span id="last-date"></span></p>
         <button id="view-history" type="button">向上滑动查看记录 ↑</button>
       </div>
-      <p class="timestamp">现在</p>
+      <p id="today-date" class="timestamp"></p>
       <div class="message theirs"><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>到家了吗？</p></div>
       <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
       <div id="warning-message" class="message theirs" hidden><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>别回头。</p></div>
@@ -35,8 +45,7 @@
       <button id="ask" type="button">问她为什么消失</button>
     </div>
     <div id="reply-options" class="reply-options" hidden>
-      <button type="button">刚到。</button>
-      <button type="button">你是谁？</button>
+      <button type="button">到家了。</button>
       <button type="button">……晓婷？</button>
     </div>
     <footer class="composer">

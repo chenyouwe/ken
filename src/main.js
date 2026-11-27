@@ -1,6 +1,6 @@
 import './style.css';
 
-const SAVE_KEY = 'linxiaoting-chat:v1';
+const SAVE_KEY = 'yuxiaoting-chat:v1';
 const chat = document.querySelector('#chat');
 const status = document.querySelector('#status');
 const compose = document.querySelector('#compose');
@@ -13,6 +13,25 @@ const warning = document.querySelector('#warning-message');
 const reflection = document.querySelector('#reflection');
 const actions = document.querySelector('#actions');
 const result = document.querySelector('#result');
+
+function monthsBeforeToday(months, dayOffset = 0) {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth() - months;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(today.getDate(), lastDay) + dayOffset);
+}
+
+function dateLabel(date) {
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+}
+
+document.querySelectorAll('[data-months-ago]').forEach((element) => {
+  const offset = Number(element.dataset.daysAfter || 0) - Number(element.dataset.daysBefore || 0);
+  element.textContent = `${dateLabel(monthsBeforeToday(Number(element.dataset.monthsAgo), offset))} ${element.dataset.time}`;
+});
+document.querySelector('#last-date').textContent = dateLabel(monthsBeforeToday(3));
+document.querySelector('#today-date').textContent = dateLabel(new Date());
 
 const initial = () => ({ phase: 'reply', reply: '', result: '' });
 let state = initial();
@@ -54,7 +73,7 @@ function render() {
   result.textContent = state.result;
   compose.disabled = state.phase !== 'reply';
   compose.textContent = state.phase === 'reply' ? '写一条消息 ···' : '消息已发送';
-  status.textContent = state.phase === 'typing' ? '林晓婷正在输入……' : '林晓婷';
+  status.textContent = state.phase === 'typing' ? '余晓婷正在输入……' : '余晓婷';
   save();
 }
 
@@ -70,7 +89,7 @@ function showHistory() {
   state.phase = 'typing';
   render();
   chat.scrollTo({ top: 0, behavior: 'smooth' });
-  afterDelay('typing', 3500, showWarning);
+  afterDelay('typing', 10000, showWarning);
 }
 
 function showWarning() {
@@ -136,6 +155,6 @@ if (state.phase === 'waiting') {
     render();
   });
 }
-if (state.phase === 'typing') afterDelay('typing', 3500, showWarning);
+if (state.phase === 'typing') afterDelay('typing', 10000, showWarning);
 
 if (state.phase === 'warning') reflectionTimer = setTimeout(() => { reflection.hidden = true; }, 4500);
