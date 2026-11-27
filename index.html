@@ -9,24 +9,24 @@
 <body>
   <main class="app">
     <header class="header">
-      <div class="identity"><span class="avatar" aria-hidden="true">林</span><div><h1>林晓婷</h1><p id="status">你有一条新消息</p></div></div>
+      <div class="identity"><img class="avatar" src="/src/avatars/xiaoting.webp" alt=""><div><h1>林晓婷</h1><p id="status">你有一条新消息</p></div></div>
       <button class="reset" id="reset" type="button">重新开始</button>
     </header>
     <section id="chat" class="chat" aria-label="聊天记录" aria-live="polite">
       <div id="history" class="history" hidden>
         <p class="timestamp">三年前</p>
-        <div class="message mine"><p>你回到家了吗？</p></div>
-        <div class="message mine"><p>晓婷，你单位说你辞职了。</p></div>
-        <div class="message mine"><div><p>你看到消息回我一下，好不好？</p><small>发送失败</small></div></div>
+        <div class="message mine"><p>你回到家了吗？</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <div class="message mine"><p>晓婷，你单位说你辞职了。</p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+        <div class="message mine"><div><p>你看到消息回我一下，好不好？</p><small>发送失败</small></div><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
       </div>
       <div id="reveal" class="reveal" hidden>
         <p>最后一条聊天记录：3 年前</p>
         <button id="view-history" type="button">向上滑动查看记录 ↑</button>
       </div>
       <p class="timestamp">现在</p>
-      <div class="message theirs"><span class="mini-avatar" aria-hidden="true">林</span><p>到家了吗？</p></div>
-      <div id="reply-message" class="message mine" hidden><p id="reply-text"></p></div>
-      <div id="warning-message" class="message theirs" hidden><span class="mini-avatar" aria-hidden="true">林</span><p>别回头。</p></div>
+      <div class="message theirs"><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>到家了吗？</p></div>
+      <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
+      <div id="warning-message" class="message theirs" hidden><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>别回头。</p></div>
       <div id="result" class="result" hidden></div>
     </section>
     <button id="reflection" class="reflection" type="button" hidden><span>车窗里有一道影子</span><strong>查看倒影 ↗</strong></button>
