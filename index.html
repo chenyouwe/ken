@@ -9,16 +9,16 @@
 <body>
   <main class="app">
     <header class="header">
-      <div class="identity"><img class="avatar" src="/src/avatars/下载 (1).png" alt=""><div><h1>余晓婷</h1><p id="status">你有一条新消息</p></div></div>
+      <div class="identity"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="avatar" src="/src/avatars/下载 (1).png" alt=""></button><div><h1>余晓婷</h1><p id="status">你有一条新消息</p></div></div>
       <button class="reset" id="reset" type="button">重新开始</button>
     </header>
     <section id="chat" class="chat" aria-label="聊天记录" aria-live="polite">
       <div id="history" class="history" hidden>
         <p class="timestamp" data-months-ago="36" data-days-before="4" data-time="21:18"></p>
-        <div class="message theirs"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""><p>我买了你喜欢的酸奶，放冰箱里了。</p></div>
+        <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>我买了你喜欢的酸奶，放冰箱里了。</p></div>
         <div class="message mine"><p>好！明天的早餐有着落了。</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
         <p class="timestamp" data-months-ago="36" data-days-before="3" data-time="18:42"></p>
-        <div class="message theirs"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""><p>我明天回家一趟，冰箱里的菜记得吃。</p></div>
+        <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>我明天回家一趟，冰箱里的菜记得吃。</p></div>
         <div class="message mine"><p>知道啦，路上注意安全。</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
         <p class="timestamp" data-months-ago="36" data-time="20:16"></p>
         <div class="message mine"><p>你到家了吗？</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
@@ -34,18 +34,19 @@
         <button id="view-history" type="button">向上滑动查看记录 ↑</button>
       </div>
       <p id="today-date" class="timestamp"></p>
-      <div class="message theirs"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""><p>到家了吗？</p></div>
+      <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>到家了吗？</p></div>
       <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+      <div id="sent-messages"></div>
       <div id="result" class="result" hidden></div>
     </section>
     <section id="incoming-call" class="incoming-call" role="dialog" aria-modal="true" aria-labelledby="caller-name" hidden>
       <div class="call-heading">
-        <span class="call-caption">视频邀请</span>
+        <span class="call-caption">语音邀请</span>
         <div class="call-avatar-wrap">
           <img class="call-avatar" src="/src/avatars/下载 (1).png" alt="">
         </div>
         <h2 id="caller-name">余晓婷</h2>
-        <p class="call-status" aria-live="polite">邀请你进行视频通话<span class="call-dots">···</span></p>
+        <p class="call-status" aria-live="polite">邀请你进行语音通话<span class="call-dots">···</span></p>
       </div>
       <div class="call-controls">
         <button id="decline-call" class="call-control" type="button"><span class="call-icon decline-icon" aria-hidden="true">×</span><span>拒绝</span></button>
@@ -56,10 +57,26 @@
       <button type="button">到家了。</button>
       <button type="button">……晓婷？</button>
     </div>
+    <section id="feature-panel" class="feature-panel" aria-label="更多功能" hidden>
+      <button type="button" disabled><span>▧</span>相册</button>
+      <button type="button" disabled><span>▣</span>拍照</button>
+      <button type="button" disabled><span>▤</span>文件</button>
+      <button type="button" disabled><span>♬</span>语音通话</button>
+      <button type="button" disabled><span>◉</span>红包</button>
+      <button type="button" disabled><span>↗</span>转账</button>
+      <button type="button" disabled><span>⌖</span>位置</button>
+      <button type="button" disabled><span>▦</span>名片</button>
+    </section>
     <footer class="composer">
-      <button id="compose" class="input" type="button" aria-label="点击选择回复">写一条消息<span>···</span></button>
-      <span class="send-hint" aria-hidden="true">发送</span>
+      <input id="compose" class="input" type="text" aria-label="消息" placeholder="写一条消息" autocomplete="off">
+      <button id="send" class="send-button" type="button">发送</button>
+      <button id="features" class="features-button" type="button" aria-label="更多功能" aria-expanded="false">＋</button>
     </footer>
+    <section id="moments" class="moments" aria-label="余晓婷的朋友圈" hidden>
+      <header class="moments-header"><button id="close-moments" type="button" aria-label="返回聊天">‹</button><strong>朋友圈</strong></header>
+      <div class="moments-cover"><span>余晓婷</span><img src="/src/avatars/下载 (1).png" alt="余晓婷头像"></div>
+      <div class="moments-content"><div class="moments-name">余晓婷的朋友圈</div><p>朋友仅可查看最近一年的朋友圈</p><div class="moments-line"></div></div>
+    </section>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

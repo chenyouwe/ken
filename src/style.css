@@ -65,3 +65,24 @@ h1 { margin: 0; font-size: 1rem; letter-spacing: .04em; }
 @keyframes call-appear { from { opacity: 0; transform: scale(1.02); } }
 @keyframes call-pulse { 0% { opacity: .8; transform: scale(.95); } 100% { opacity: 0; transform: scale(1.25); } }
 @keyframes call-dots { from { width: 0; } to { width: 1em; } }
+
+.avatar-button { padding: 0; flex: none; line-height: 0; border: 0; background: transparent; }
+.avatar-button img { display: block; }
+.composer .input { width: 0; min-width: 0; color: #25352b; outline-color: #68ae7c; font-size: 16px; }
+.input::placeholder { color: #a2ada5; }
+.send-button, .features-button { flex: none; min-width: 42px; min-height: 42px; border: 0; border-radius: 10px; }
+.send-button { background: #5eaa79; color: white; font-size: .85rem; }
+.send-button:disabled { background: #e1e9e1; color: #a2ada5; }
+.features-button { background: #e3ece4; color: #526c5b; font-size: 1.65rem; line-height: 1; }
+.feature-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; padding: 16px 18px 20px; background: #f4f7f3; }
+.feature-panel button { display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: transparent; color: #84958a; font-size: .74rem; }
+.feature-panel button span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: #e4ece5; font-size: 1.2rem; }
+.moments { position: absolute; z-index: 4; inset: 0; overflow-y: auto; background: #f9faf8; }
+.moments-header { position: absolute; z-index: 1; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px; padding: max(14px, env(safe-area-inset-top)) 18px 12px; color: white; background: linear-gradient(#1e302bb3, transparent); }
+.moments-header button { min-width: 44px; min-height: 44px; border: 0; color: white; background: #182b2466; border-radius: 50%; font-size: 2rem; line-height: 1; }
+.moments-cover { display: flex; justify-content: flex-end; align-items: flex-end; gap: 12px; height: 260px; padding: 24px; color: white; font-weight: 600; background: linear-gradient(145deg, #9cae9c, #718c7d 55%, #344c42); }
+.moments-cover img { width: 70px; height: 70px; object-fit: cover; border: 3px solid white; border-radius: 16px; }
+.moments-content { padding: 30px 24px; }
+.moments-name { font-size: .95rem; font-weight: 650; color: #425d4d; }
+.moments-content p { margin: 28px 0 18px; color: #88988d; text-align: center; font-size: .82rem; }
+.moments-line { width: 50%; height: 1px; margin: auto; background: #dce5dd; }

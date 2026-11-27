@@ -12,6 +12,11 @@ const history = document.querySelector('#history');
 const incomingCall = document.querySelector('#incoming-call');
 const acceptCall = document.querySelector('#accept-call');
 const result = document.querySelector('#result');
+const sentMessages = document.querySelector('#sent-messages');
+const send = document.querySelector('#send');
+const features = document.querySelector('#features');
+const featurePanel = document.querySelector('#feature-panel');
+const moments = document.querySelector('#moments');
 
 function monthsBeforeToday(months, dayOffset = 0) {
   const today = new Date();
@@ -32,7 +37,7 @@ document.querySelectorAll('[data-months-ago]').forEach((element) => {
 document.querySelector('#last-date').textContent = dateLabel(monthsBeforeToday(3));
 document.querySelector('#today-date').textContent = dateLabel(new Date());
 
-const initial = () => ({ phase: 'reply', reply: '', result: '' });
+const initial = () => ({ phase: 'reply', reply: '', result: '', messages: [] });
 let state = initial();
 let timer;
 let touchStart = 0;
@@ -41,7 +46,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
   if (saved && ['reply', 'waiting', 'history', 'typing', 'call', 'done'].includes(saved.phase)
       && typeof saved.reply === 'string' && typeof saved.result === 'string') {
-    state = saved;
+    state = { ...saved, messages: Array.isArray(saved.messages) ? saved.messages.filter((message) => typeof message === 'string') : [] };
   }
 } catch {
   // The current session remains playable without storage.
@@ -66,8 +71,19 @@ function render() {
   incomingCall.hidden = state.phase !== 'call';
   result.hidden = state.phase !== 'done';
   result.textContent = state.result;
-  compose.disabled = state.phase !== 'reply';
-  compose.textContent = state.phase === 'reply' ? '写一条消息 ···' : '消息已发送';
+  compose.readOnly = state.phase === 'reply';
+  compose.placeholder = state.phase === 'reply' ? '点击选择回复' : '写一条消息';
+  send.disabled = state.phase === 'reply' || !compose.value.trim();
+  sentMessages.replaceChildren();
+  for (const message of state.messages) {
+    const row = document.createElement('div');
+    row.className = 'message mine';
+    const bubble = document.createElement('p');
+    bubble.textContent = message;
+    const avatar = document.querySelector('#reply-message img').cloneNode();
+    row.append(bubble, avatar);
+    sentMessages.append(row);
+  }
   status.textContent = state.phase === 'typing' ? '余晓婷正在输入……' : '余晓婷';
   save();
 }
@@ -102,7 +118,39 @@ function finish(text) {
 }
 
 compose.addEventListener('click', () => {
-  options.hidden = !options.hidden;
+  if (state.phase === 'reply') options.hidden = !options.hidden;
+});
+compose.addEventListener('input', () => {
+  send.disabled = !compose.value.trim();
+});
+function sendMessage() {
+  const message = compose.value.trim();
+  if (state.phase === 'reply' || !message) return;
+  state.messages.push(message);
+  compose.value = '';
+  render();
+  chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+}
+send.addEventListener('click', sendMessage);
+compose.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+features.addEventListener('click', () => {
+  featurePanel.hidden = !featurePanel.hidden;
+  features.setAttribute('aria-expanded', String(!featurePanel.hidden));
+});
+document.querySelectorAll('[data-open-moments]').forEach((button) => {
+  button.addEventListener('click', () => {
+    moments.hidden = false;
+    document.querySelector('#close-moments').focus();
+  });
+});
+document.querySelector('#close-moments').addEventListener('click', () => {
+  moments.hidden = true;
+  document.querySelector('[data-open-moments]').focus();
 });
 
 options.addEventListener('click', (event) => {
@@ -131,11 +179,15 @@ chat.addEventListener('wheel', (event) => {
 }, { passive: true });
 
 acceptCall.addEventListener('click', () => finish('通话接通了。画面暗了一瞬，声音还没有传来。\n\n未完待续'));
-document.querySelector('#decline-call').addEventListener('click', () => finish('你拒绝了视频邀请。聊天窗口安静下来，余晓婷没有再发来消息。\n\n未完待续'));
+document.querySelector('#decline-call').addEventListener('click', () => finish('你拒绝了语音邀请。聊天窗口安静下来，余晓婷没有再发来消息。\n\n未完待续'));
 document.querySelector('#reset').addEventListener('click', () => {
   clearTimeout(timer);
   state = initial();
   options.hidden = true;
+  featurePanel.hidden = true;
+  features.setAttribute('aria-expanded', 'false');
+  moments.hidden = true;
+  compose.value = '';
   render();
   chat.scrollTop = 0;
 });
