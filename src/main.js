@@ -1,11 +1,13 @@
 import './style.css';
 import { conversations } from './history.js';
+import { dialogue } from './dialogue.js';
 
 const SAVE_KEY = 'yuxiaoting-chat:v1';
 const chat = document.querySelector('#chat');
 const status = document.querySelector('#status');
 const compose = document.querySelector('#compose');
 const options = document.querySelector('#reply-options');
+const dialogueOptions = document.querySelector('#dialogue-options');
 const replyMessage = document.querySelector('#reply-message');
 const replyText = document.querySelector('#reply-text');
 const reveal = document.querySelector('#reveal');
@@ -41,19 +43,26 @@ document.querySelectorAll('[data-months-ago]').forEach((element) => {
 document.querySelector('#last-date').textContent = dateLabel(monthsBeforeToday(3));
 document.querySelector('#today-date').textContent = dateLabel(new Date());
 
-const initial = () => ({ phase: 'reply', reply: '', result: '', messages: [], callAt: null });
+const initial = () => ({ phase: 'reply', reply: '', result: '', messages: [], callAt: null, round: null, pending: [], nextRound: null });
 let state = initial();
 let timer;
 let callTimer;
 let callEndTimer;
+let dialogueTimer;
 let subtitleTimers = [];
 let historyStart = conversations.length;
 
 try {
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-  if (saved && ['reply', 'waiting', 'history', 'typing', 'call', 'connected', 'done'].includes(saved.phase)
+  if (saved && ['reply', 'waiting', 'history', 'typing', 'call', 'connected', 'dialogue', 'done'].includes(saved.phase)
       && typeof saved.reply === 'string' && typeof saved.result === 'string') {
-    state = { ...initial(), ...saved, messages: Array.isArray(saved.messages) ? saved.messages.filter((message) => typeof message === 'string') : [] };
+    state = { ...initial(), ...saved,
+      messages: Array.isArray(saved.messages) ? saved.messages.flatMap((message) => {
+        if (typeof message === 'string') return [{ from: 'mine', text: message }];
+        return message && ['mine', 'theirs'].includes(message.from) && typeof message.text === 'string' ? [message] : [];
+      }) : [],
+      pending: Array.isArray(saved.pending) ? saved.pending.filter((message) => message && ['mine', 'theirs'].includes(message.from) && typeof message.text === 'string') : [],
+    };
   }
 } catch {
   // The current session remains playable without storage.
@@ -78,33 +87,46 @@ function save() {
 
 function render() {
   const hasReply = state.phase !== 'reply';
-  const showHistory = ['history', 'call', 'connected', 'done'].includes(state.phase);
+  const showHistory = ['history', 'call', 'connected', 'dialogue', 'done'].includes(state.phase);
 
   replyMessage.hidden = !hasReply;
   replyText.textContent = state.reply;
-  reveal.hidden = !['history', 'call', 'connected', 'done'].includes(state.phase);
+  reveal.hidden = !['history', 'call', 'connected', 'dialogue', 'done'].includes(state.phase);
   history.hidden = !showHistory;
   incomingCall.hidden = !['call', 'connected'].includes(state.phase);
   callControls.hidden = state.phase === 'connected';
   callSubtitle.hidden = state.phase !== 'connected';
   callStatus.textContent = state.phase === 'connected' ? '通话中' : '邀请你进行语音通话';
   document.querySelector('.call-caption').textContent = state.phase === 'connected' ? '语音通话' : '语音邀请';
-  result.hidden = state.phase !== 'done';
+  result.hidden = !state.result;
   result.textContent = state.result;
   compose.readOnly = state.phase === 'reply';
   compose.placeholder = state.phase === 'reply' ? '点击选择回复' : '写一条消息';
-  send.disabled = state.phase === 'reply' || !compose.value.trim();
+  send.disabled = state.phase === 'reply' || state.pending.length > 0 || !compose.value.trim();
   sentMessages.replaceChildren();
   for (const message of state.messages) {
     const row = document.createElement('div');
-    row.className = 'message mine';
+    row.className = `message ${message.from}`;
     const bubble = document.createElement('p');
-    bubble.textContent = message;
-    const avatar = document.querySelector('#reply-message [data-open-own-moments]').cloneNode(true);
-    row.append(bubble, avatar);
+    bubble.textContent = message.text;
+    const selector = message.from === 'mine' ? '#reply-message [data-open-own-moments]' : '[data-open-moments]';
+    const avatar = document.querySelector(selector).cloneNode(true);
+    if (message.from === 'mine') row.append(bubble, avatar);
+    else row.append(avatar, bubble);
     sentMessages.append(row);
   }
-  status.textContent = '余晓婷';
+  dialogueOptions.replaceChildren();
+  const round = dialogue[state.round];
+  dialogueOptions.hidden = state.phase !== 'dialogue' || !round || state.pending.length > 0;
+  if (!dialogueOptions.hidden) {
+    for (const choice of round.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice.text;
+      dialogueOptions.append(button);
+    }
+  }
+  status.textContent = state.pending.length ? '余晓婷正在输入……' : '余晓婷';
   save();
 }
 
@@ -164,24 +186,83 @@ function showCall() {
   if (navigator.vibrate) navigator.vibrate(100);
 }
 
-function finish(text) {
-  state.phase = 'done';
-  state.result = text;
+function playPending() {
+  clearTimeout(dialogueTimer);
+  if (state.phase !== 'dialogue') return;
+  if (!state.pending.length) {
+    state.round = state.nextRound;
+    state.nextRound = null;
+    if (state.round === 'end') {
+      state.phase = 'done';
+
+    }
+    render();
+    return;
+  }
+  dialogueTimer = setTimeout(() => {
+    if (state.phase !== 'dialogue') return;
+    state.messages.push(state.pending.shift());
+    render();
+    chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+    playPending();
+  }, 750);
+}
+
+function startConversation(accepted) {
+  state.phase = 'dialogue';
+  state.result = accepted ? '通话已断线。' : '你拒绝了语音邀请。';
+  state.round = null;
+  state.nextRound = 'identity';
+  state.pending = (accepted
+    ? ['刚才信号不好。', '萤萤，你能听见我说话吗？']
+    : ['对不起，是不是吓到你了？', '我只是……想确认一下是不是你。']
+  ).map((text) => ({ from: 'theirs', text }));
+  render();
+  playPending();
+}
+
+function respond(message, selectedChoice) {
+  const round = dialogue[state.round];
+  if (state.phase !== 'dialogue' || !round || state.pending.length) return;
+  state.messages.push({ from: 'mine', text: message });
+  const replies = selectedChoice ? selectedChoice.replies : ['我知道你有很多问题。', '我们慢慢说。'];
+  state.pending = replies.map((text) => ({ from: 'theirs', text }));
+  if (round.follow) {
+    round.follow.forEach((text, index) => {
+      state.pending.push({ from: round.followFrom?.[index] || 'theirs', text });
+    });
+  }
+  state.round = null;
+  state.nextRound = round.next;
   render();
   chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+  playPending();
 }
+
+dialogueOptions.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const round = dialogue[state.round];
+  const choice = round?.choices.find((item) => item.text === button.textContent);
+  if (choice) respond(choice.text, choice);
+});
 
 compose.addEventListener('click', () => {
   if (state.phase === 'reply') options.hidden = !options.hidden;
 });
 compose.addEventListener('input', () => {
-  send.disabled = !compose.value.trim();
+  send.disabled = state.pending.length > 0 || !compose.value.trim();
 });
 function sendMessage() {
   const message = compose.value.trim();
   if (state.phase === 'reply' || !message) return;
-  state.messages.push(message);
+  if (state.phase === 'dialogue' && state.pending.length) return;
   compose.value = '';
+  if (state.phase === 'dialogue') {
+    respond(message);
+    return;
+  }
+  state.messages.push({ from: 'mine', text: message });
   render();
   chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
 }
@@ -251,18 +332,20 @@ acceptCall.addEventListener('click', () => {
   ];
   callEndTimer = setTimeout(() => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    finish('通话已断线。');
+    startConversation(true);
   }, 2800);
 });
-document.querySelector('#decline-call').addEventListener('click', () => finish('你拒绝了语音邀请。'));
+document.querySelector('#decline-call').addEventListener('click', () => startConversation(false));
 document.querySelector('#reset').addEventListener('click', () => {
   clearTimeout(timer);
   clearTimeout(callTimer);
   clearTimeout(callEndTimer);
+  clearTimeout(dialogueTimer);
   subtitleTimers.forEach(clearTimeout);
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   state = initial();
   options.hidden = true;
+  dialogueOptions.hidden = true;
   featurePanel.hidden = true;
   features.setAttribute('aria-expanded', 'false');
   moments.hidden = true;
@@ -282,6 +365,7 @@ if (state.phase === 'waiting') {
   });
 }
 scheduleCall();
+if (state.phase === 'dialogue') playPending();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) scheduleCall();
 });
