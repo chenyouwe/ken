@@ -51,6 +51,7 @@ let callEndTimer;
 let audioContext;
 let ringtoneTimer;
 let dialogueTimer;
+let dialogueOptionsOpen = false;
 let subtitleTimers = [];
 let historyStart = conversations.length;
 
@@ -119,7 +120,7 @@ function render() {
   }
   dialogueOptions.replaceChildren();
   const round = dialogue[state.round];
-  dialogueOptions.hidden = state.phase !== 'dialogue' || !round || state.pending.length > 0;
+  dialogueOptions.hidden = !dialogueOptionsOpen || state.phase !== 'dialogue' || !round || state.pending.length > 0;
   if (!dialogueOptions.hidden) {
     for (const choice of round.choices) {
       const button = document.createElement('button');
@@ -262,6 +263,7 @@ function startConversation(accepted) {
 function respond(message, selectedChoice) {
   const round = dialogue[state.round];
   if (state.phase !== 'dialogue' || !round || state.pending.length) return;
+  dialogueOptionsOpen = false;
   state.messages.push({ from: 'mine', text: message });
   const replies = selectedChoice ? selectedChoice.replies : ['我知道你有很多问题。', '我们慢慢说。'];
   state.pending = replies.map((text) => ({ from: 'theirs', text }));
@@ -287,8 +289,21 @@ dialogueOptions.addEventListener('click', (event) => {
 
 compose.addEventListener('click', () => {
   if (state.phase === 'reply') options.hidden = !options.hidden;
+  if (state.phase === 'dialogue' && dialogue[state.round] && !state.pending.length) {
+    dialogueOptionsOpen = true;
+    render();
+  }
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!dialogueOptionsOpen || event.target.closest('#dialogue-options, #compose')) return;
+  dialogueOptionsOpen = false;
+  dialogueOptions.hidden = true;
 });
 compose.addEventListener('input', () => {
+  if (compose.value.trim()) {
+    dialogueOptionsOpen = false;
+    dialogueOptions.hidden = true;
+  }
   send.disabled = state.pending.length > 0 || !compose.value.trim();
 });
 function sendMessage() {
@@ -395,6 +410,7 @@ document.querySelector('#reset').addEventListener('click', () => {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   state = initial();
   options.hidden = true;
+  dialogueOptionsOpen = false;
   dialogueOptions.hidden = true;
   featurePanel.hidden = true;
   features.setAttribute('aria-expanded', 'false');
