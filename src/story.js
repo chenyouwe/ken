@@ -1,32 +1,26 @@
 export const story = {
-  backstage: {
-    speaker: '超级女声 · 后台',
-    text: '幕布外传来掌声。厉娜低头把手里的歌词折了又折。',
-    next: 'look',
-  },
-  look: {
-    speaker: '厉娜',
-    text: '许飞，你怎么一直看着我？',
-    next: 'smile',
-  },
-  smile: {
-    speaker: '许飞',
-    text: '许飞愣了一下，突然笑起来。',
-    next: 'encouragement',
-  },
-  encouragement: {
-    speaker: '许飞',
-    text: '厉娜，你要加油。',
-    next: 'answer',
-  },
-  answer: {
-    speaker: '厉娜',
-    text: '……好。那你在这儿等我。',
-    next: 'curtain',
-  },
-  curtain: {
-    speaker: '超级女声 · 后台',
-    text: '有人在幕布边喊厉娜的名字。她把折好的歌词递给许飞，转身走进灯光里。',
-    ending: '第一幕完 · 候场',
-  },
+  dorm: { scene: '回忆 · 大学宿舍', text: '大学的时候，我们是无话不谈的舍友。熄灯以后，隔着床帘也能聊到天亮。', next: 'apartment' },
+  apartment: { scene: '回忆 · 合租屋', text: '毕业以后，我们留在了同一座城市。她说，一个人租房太贵，不如继续做室友。', next: 'leaving' },
+  leaving: { scene: '三年前', text: '后来，她回了一趟老家。走的时候，杯子还放在水槽边，外套还挂在门后。', next: 'search' },
+  search: { scene: '三年间', text: '我去过她的单位，问过共同的朋友，翻遍能找到的消息。没有人知道她去了哪里。', next: 'train' },
+  train: { scene: '现在 · 地铁', text: '下班的车厢很挤。我被人群推到车门边，抬头时，隔着一排晃动的扶手，看见了一个背影。', next: 'recognition' },
+  recognition: { scene: '现在 · 地铁', text: '她的头发长了一些，可她侧身让人经过时，肩膀微微缩起的样子，我一眼就认出来了。', next: 'together' },
+  together: { scene: '现在 · 地铁', text: '她身边站着另一个女生。那人凑近说了什么，她听完笑着轻轻撞了一下对方的肩膀。两个人又低头笑起来。', next: 'observe' },
+  observe: { scene: '现在 · 地铁', text: '我握紧扶手，怕一眨眼，她就会消失在人群里。', choices: [
+    { label: '看她的背影', next: 'back', memory: '背影' },
+    { label: '留意她们的笑声', next: 'laughter', memory: '笑声' },
+    { label: '看看她身边的女生', next: 'companion', memory: '同行的女生' },
+  ] },
+  back: { scene: '现在 · 地铁', text: '她把头发拨到耳后，微微低头听身边的人说话。这个动作，我曾经见过无数次。', next: 'doors' },
+  laughter: { scene: '现在 · 地铁', text: '列车的轰鸣盖住了她们的声音。可她笑弯眼睛的样子，和记忆里一模一样。', next: 'doors' },
+  companion: { scene: '现在 · 地铁', text: '那个女生靠在她身旁，边说边比划。她听得很认真，笑着替对方把滑落的包带拉回肩上。', next: 'doors' },
+  doors: { scene: '现在 · 地铁', text: '下一站到了。她们随着人群走出车厢。我迟疑了一秒，也挤过即将合上的车门。', next: 'follow' },
+  follow: { scene: '现在 · 站台', text: '她们走得不快，经过广告灯箱时，笑声短暂地传了过来。我隔着几个乘客，跟在后面。', next: 'memory' },
+  memory: { scene: '回忆 · 宿舍', text: '一瞬间，我仿佛又听见她在熄灯后压低声音笑。等我回过神，站台上只有列车驶离的声音。', next: 'exit' },
+  exit: { scene: '现在 · 出口', text: '出口外下着小雨。她们停在雨棚下，商量着往哪边走。我站在几步之外，终于可以叫住她。', choices: [
+    { label: '去叫住她', next: 'call', memory: '叫住她' },
+    { label: '让她走', next: 'release', memory: '让她走' },
+  ] },
+  call: { scene: '现在 · 出口', text: '我穿过人群，叫了她的名字。她停下脚步，慢慢转过身。我想问的太多，最后只说出一句：“好久不见。”', ending: '第一章 · 待续' },
+  release: { scene: '现在 · 出口', text: '我没有上前。她们走进雨里，背影逐渐消失。我打开聊天框，手指停在那句三年来始终没有发出的“你什么时候回来？”上。', ending: '第一章 · 待续' },
 };
