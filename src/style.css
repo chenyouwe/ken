@@ -1,0 +1,45 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #f5eedd;
+  background: #171e19;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px;
+}
+
+main {
+  width: min(100%, 960px);
+  margin: auto;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+}
+
+h1, p {
+  margin: 0;
+}
+
+p {
+  color: #bcc8ac;
+  font-size: 0.875rem;
+}
+
+#game {
+  aspect-ratio: 5 / 3;
+  background: #344d36;
+  outline: 1px solid #51614b;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
