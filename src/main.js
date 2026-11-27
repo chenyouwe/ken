@@ -48,6 +48,8 @@ let state = initial();
 let timer;
 let callTimer;
 let callEndTimer;
+let audioContext;
+let ringtoneTimer;
 let dialogueTimer;
 let subtitleTimers = [];
 let historyStart = conversations.length;
@@ -147,14 +149,14 @@ function loadOlder() {
   date.className = 'timestamp';
   date.textContent = dateLabel(monthsBeforeToday(36, -5 - (conversations.length - start) * 2));
   batch.append(date);
-  for (const pair of conversations.slice(start, historyStart)) {
-    for (const [index, text] of pair.entries()) {
+  for (const group of conversations.slice(start, historyStart)) {
+    for (const text of group.lines) {
       const row = document.createElement('div');
-      row.className = index === 0 ? 'message theirs' : 'message mine';
+      row.className = `message ${group.from}`;
       const bubble = document.createElement('p');
       bubble.textContent = text;
-      const avatar = document.querySelector(index === 0 ? '[data-open-moments]' : '#reply-message [data-open-own-moments]').cloneNode(true);
-      if (index === 0) row.append(avatar, bubble);
+      const avatar = document.querySelector(group.from === 'theirs' ? '[data-open-moments]' : '#reply-message [data-open-own-moments]').cloneNode(true);
+      if (group.from === 'theirs') row.append(avatar, bubble);
       else row.append(bubble, avatar);
       batch.append(row);
     }
@@ -178,9 +180,45 @@ function scheduleCall() {
   }, remaining);
 }
 
+function unlockAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    audioContext ||= new AudioContextClass();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+  } catch {
+    // The visual call remains available when audio is blocked.
+  }
+}
+
+function playRingtone() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  const start = audioContext.currentTime;
+  [0, 0.18, 0.45, 0.63].forEach((offset, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = index % 2 ? 740 : 660;
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(0.045, start + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.14);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start + offset);
+    oscillator.stop(start + offset + 0.15);
+  });
+}
+
+function stopRingtone() {
+  clearInterval(ringtoneTimer);
+}
+
 function showCall() {
   state.phase = 'call';
   render();
+  playRingtone();
+  stopRingtone();
+  ringtoneTimer = setInterval(playRingtone, 2500);
   compose.blur();
   acceptCall.focus({ preventScroll: true });
   if (navigator.vibrate) navigator.vibrate(100);
@@ -298,6 +336,7 @@ document.querySelector('#close-moments').addEventListener('click', () => {
 options.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button || state.phase !== 'reply') return;
+  unlockAudio();
   state.reply = button.textContent;
   state.phase = 'waiting';
   state.callAt = Date.now() + 10000;
@@ -317,29 +356,40 @@ chat.addEventListener('scroll', () => {
 }, { passive: true });
 
 acceptCall.addEventListener('click', () => {
+  stopRingtone();
   state.phase = 'connected';
   render();
   callSubtitle.textContent = '喂……';
   if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
-    const speech = new SpeechSynthesisUtterance('喂……喂……萤萤');
+    const speech = new SpeechSynthesisUtterance('喂……喂……喂……萤萤，听得到吗？');
+    const voices = window.speechSynthesis.getVoices();
+    const chineseVoices = voices.filter((voice) => /^zh[-_]/i.test(voice.lang));
+    speech.voice = chineseVoices.find((voice) => /xiaoxiao|tingting|female|女/i.test(voice.name))
+      || chineseVoices[0] || null;
     speech.lang = 'zh-CN';
-    speech.rate = 0.8;
+    speech.rate = 0.95;
+    speech.pitch = 1.15;
     window.speechSynthesis.speak(speech);
   }
   subtitleTimers = [
-    setTimeout(() => { callSubtitle.textContent = '喂……喂……'; }, 900),
-    setTimeout(() => { callSubtitle.textContent = '喂……喂……萤萤……'; }, 1800),
+    setTimeout(() => { callSubtitle.textContent = '喂……喂……'; }, 800),
+    setTimeout(() => { callSubtitle.textContent = '喂……喂……喂……'; }, 1600),
+    setTimeout(() => { callSubtitle.textContent = '萤萤，听得到吗？'; }, 2500),
   ];
   callEndTimer = setTimeout(() => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     startConversation(true);
-  }, 2800);
+  }, 5500);
 });
-document.querySelector('#decline-call').addEventListener('click', () => startConversation(false));
+document.querySelector('#decline-call').addEventListener('click', () => {
+  stopRingtone();
+  startConversation(false);
+});
 document.querySelector('#reset').addEventListener('click', () => {
   clearTimeout(timer);
   clearTimeout(callTimer);
   clearTimeout(callEndTimer);
+  stopRingtone();
   clearTimeout(dialogueTimer);
   subtitleTimers.forEach(clearTimeout);
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
