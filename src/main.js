@@ -1,8 +1,8 @@
 import './style.css';
 import { story } from './story.js';
 
-const SAVE_KEY = 'before-the-rain-stops:v1';
-const opening = 'arrival';
+const SAVE_KEY = 'hou-hui-you-qi:v1';
+const opening = 'backstage';
 
 const title = document.querySelector('#title');
 const reader = document.querySelector('#reader');
