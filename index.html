@@ -16,18 +16,18 @@
       <div id="history" class="history" hidden>
         <p class="timestamp" data-months-ago="36" data-days-before="4" data-time="21:18"></p>
         <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>我买了你喜欢的酸奶，放冰箱里了。</p></div>
-        <div class="message mine"><p>好！明天的早餐有着落了。</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+        <div class="message mine"><p>好！明天的早餐有着落了。</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
         <p class="timestamp" data-months-ago="36" data-days-before="3" data-time="18:42"></p>
         <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>我明天回家一趟，冰箱里的菜记得吃。</p></div>
-        <div class="message mine"><p>知道啦，路上注意安全。</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+        <div class="message mine"><p>知道啦，路上注意安全。</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
         <p class="timestamp" data-months-ago="36" data-time="20:16"></p>
-        <div class="message mine"><p>你到家了吗？</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+        <div class="message mine"><p>你到家了吗？</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
         <p class="timestamp" data-months-ago="36" data-days-after="5" data-time="19:30"></p>
-        <div class="message mine"><p>晓婷，你单位说你辞职了。</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+        <div class="message mine"><p>晓婷，你单位说你辞职了。</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
         <p class="timestamp" data-months-ago="12" data-time="22:08"></p>
-        <div class="message mine"><p>晓婷，你到底去哪里了？</p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+        <div class="message mine"><p>晓婷，你到底去哪里了？</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
         <p class="timestamp" data-months-ago="3" data-time="23:11"></p>
-        <div class="message mine"><div><p>你看到消息回我一下，好不好？</p><small>发送失败</small></div><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+        <div class="message mine"><div><p>你看到消息回我一下，好不好？</p><small>发送失败</small></div><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
       </div>
       <div id="reveal" class="reveal" hidden>
         <p>上一次消息：<span id="last-date"></span></p>
@@ -35,7 +35,7 @@
       </div>
       <p id="today-date" class="timestamp"></p>
       <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>到家了吗？</p></div>
-      <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></div>
+      <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
       <div id="sent-messages"></div>
       <div id="result" class="result" hidden></div>
     </section>
@@ -48,7 +48,8 @@
         <h2 id="caller-name">余晓婷</h2>
         <p class="call-status" aria-live="polite">邀请你进行语音通话<span class="call-dots">···</span></p>
       </div>
-      <div class="call-controls">
+      <p id="call-subtitle" class="call-subtitle" aria-live="polite" hidden></p>
+      <div class="call-controls" id="call-controls">
         <button id="decline-call" class="call-control" type="button"><span class="call-icon decline-icon" aria-hidden="true">×</span><span>拒绝</span></button>
         <button id="accept-call" class="call-control" type="button"><span class="call-icon accept-icon" aria-hidden="true">✓</span><span>接听</span></button>
       </div>
@@ -72,10 +73,17 @@
       <button id="send" class="send-button" type="button">发送</button>
       <button id="features" class="features-button" type="button" aria-label="更多功能" aria-expanded="false">＋</button>
     </footer>
-    <section id="moments" class="moments" aria-label="余晓婷的朋友圈" hidden>
+    <section id="moments" class="moments" aria-label="朋友圈" hidden>
       <header class="moments-header"><button id="close-moments" type="button" aria-label="返回聊天">‹</button><strong>朋友圈</strong></header>
-      <div class="moments-cover"><span>余晓婷</span><img src="/src/avatars/下载 (1).png" alt="余晓婷头像"></div>
-      <div class="moments-content"><div class="moments-name">余晓婷的朋友圈</div><p>朋友仅可查看最近一年的朋友圈</p><div class="moments-line"></div></div>
+      <div class="moments-cover"><span id="moments-owner">余晓婷</span><img id="moments-avatar" src="/src/avatars/下载 (1).png" alt=""></div>
+      <div class="moments-content">
+        <div id="friend-moments"><div class="moments-name">余晓婷的朋友圈</div><p>朋友仅可查看最近一年的朋友圈</p><div class="moments-line"></div></div>
+        <div id="own-moments" hidden>
+          <article class="moment-post"><time>上个月</time><div><p>在海边坐到天黑，今天的晚霞很好看。</p><img src="/src/travel/coast.webp" alt="海边的晚霞"></div></article>
+          <article class="moment-post"><time>几个月前</time><div><p>下雨之后的小城，走走停停也很舒服。</p><img src="/src/travel/town.webp" alt="雨后的小城"></div></article>
+          <article class="moment-post"><time>去年</time><div><p>下次出门，记得把相机充满电。</p></div></article>
+        </div>
+      </div>
     </section>
   </main>
   <script type="module" src="/src/main.js"></script>

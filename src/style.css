@@ -86,3 +86,9 @@ h1 { margin: 0; font-size: 1rem; letter-spacing: .04em; }
 .moments-name { font-size: .95rem; font-weight: 650; color: #425d4d; }
 .moments-content p { margin: 28px 0 18px; color: #88988d; text-align: center; font-size: .82rem; }
 .moments-line { width: 50%; height: 1px; margin: auto; background: #dce5dd; }
+
+.call-subtitle { min-height: 2em; padding: 8px 20px; color: #f4f8f5; font-size: 1.1rem; letter-spacing: .08em; }
+.moment-post { display: grid; grid-template-columns: 62px 1fr; gap: 12px; padding: 20px 0; border-bottom: 1px solid #e5ebe5; }
+.moment-post time { color: #819085; font-size: .8rem; }
+.moment-post p { margin: 0 0 10px; text-align: left; color: #35463b; font-size: .9rem; line-height: 1.6; }
+.moment-post img { width: min(100%, 220px); aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
