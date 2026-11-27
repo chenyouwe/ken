@@ -240,14 +240,14 @@ acceptCall.addEventListener('click', () => {
   render();
   callSubtitle.textContent = '喂……';
   if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
-    const speech = new SpeechSynthesisUtterance('喂……喂……晶晶');
+    const speech = new SpeechSynthesisUtterance('喂……喂……萤萤');
     speech.lang = 'zh-CN';
     speech.rate = 0.8;
     window.speechSynthesis.speak(speech);
   }
   subtitleTimers = [
     setTimeout(() => { callSubtitle.textContent = '喂……喂……'; }, 900),
-    setTimeout(() => { callSubtitle.textContent = '喂……喂……晶晶……'; }, 1800),
+    setTimeout(() => { callSubtitle.textContent = '喂……喂……萤萤……'; }, 1800),
   ];
   callEndTimer = setTimeout(() => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
