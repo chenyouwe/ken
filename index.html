@@ -36,14 +36,22 @@
       <p id="today-date" class="timestamp"></p>
       <div class="message theirs"><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>到家了吗？</p></div>
       <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><img class="mini-avatar" src="/src/avatars/player.webp" alt=""></div>
-      <div id="warning-message" class="message theirs" hidden><img class="mini-avatar" src="/src/avatars/xiaoting.webp" alt=""><p>别回头。</p></div>
       <div id="result" class="result" hidden></div>
     </section>
-    <button id="reflection" class="reflection" type="button" hidden><span>车窗里有一道影子</span><strong>查看倒影 ↗</strong></button>
-    <div id="actions" class="actions" hidden>
-      <button id="look" type="button">查看车窗倒影</button>
-      <button id="ask" type="button">问她为什么消失</button>
-    </div>
+    <section id="incoming-call" class="incoming-call" role="dialog" aria-modal="true" aria-labelledby="caller-name" hidden>
+      <div class="call-heading">
+        <span class="call-caption">视频邀请</span>
+        <div class="call-avatar-wrap">
+          <img class="call-avatar" src="/src/avatars/xiaoting.webp" alt="">
+        </div>
+        <h2 id="caller-name">余晓婷</h2>
+        <p class="call-status" aria-live="polite">邀请你进行视频通话<span class="call-dots">···</span></p>
+      </div>
+      <div class="call-controls">
+        <button id="decline-call" class="call-control" type="button"><span class="call-icon decline-icon" aria-hidden="true">×</span><span>拒绝</span></button>
+        <button id="accept-call" class="call-control" type="button"><span class="call-icon accept-icon" aria-hidden="true">✓</span><span>接听</span></button>
+      </div>
+    </section>
     <div id="reply-options" class="reply-options" hidden>
       <button type="button">到家了。</button>
       <button type="button">……晓婷？</button>

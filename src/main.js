@@ -9,9 +9,8 @@ const replyMessage = document.querySelector('#reply-message');
 const replyText = document.querySelector('#reply-text');
 const reveal = document.querySelector('#reveal');
 const history = document.querySelector('#history');
-const warning = document.querySelector('#warning-message');
-const reflection = document.querySelector('#reflection');
-const actions = document.querySelector('#actions');
+const incomingCall = document.querySelector('#incoming-call');
+const acceptCall = document.querySelector('#accept-call');
 const result = document.querySelector('#result');
 
 function monthsBeforeToday(months, dayOffset = 0) {
@@ -36,12 +35,11 @@ document.querySelector('#today-date').textContent = dateLabel(new Date());
 const initial = () => ({ phase: 'reply', reply: '', result: '' });
 let state = initial();
 let timer;
-let reflectionTimer;
 let touchStart = 0;
 
 try {
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-  if (saved && ['reply', 'waiting', 'history', 'typing', 'warning', 'done'].includes(saved.phase)
+  if (saved && ['reply', 'waiting', 'history', 'typing', 'call', 'done'].includes(saved.phase)
       && typeof saved.reply === 'string' && typeof saved.result === 'string') {
     state = saved;
   }
@@ -59,16 +57,13 @@ function save() {
 
 function render() {
   const hasReply = state.phase !== 'reply';
-  const showHistory = ['typing', 'warning', 'done'].includes(state.phase);
-  const showWarning = ['warning', 'done'].includes(state.phase);
+  const showHistory = ['typing', 'call', 'done'].includes(state.phase);
 
   replyMessage.hidden = !hasReply;
   replyText.textContent = state.reply;
-  reveal.hidden = !['history', 'typing', 'warning', 'done'].includes(state.phase);
+  reveal.hidden = !['history', 'typing', 'call', 'done'].includes(state.phase);
   history.hidden = !showHistory;
-  warning.hidden = !showWarning;
-  actions.hidden = state.phase !== 'warning';
-  reflection.hidden = state.phase !== 'warning';
+  incomingCall.hidden = state.phase !== 'call';
   result.hidden = state.phase !== 'done';
   result.textContent = state.result;
   compose.disabled = state.phase !== 'reply';
@@ -89,16 +84,14 @@ function showHistory() {
   state.phase = 'typing';
   render();
   chat.scrollTo({ top: 0, behavior: 'smooth' });
-  afterDelay('typing', 10000, showWarning);
+  afterDelay('typing', 3000, showCall);
 }
 
-function showWarning() {
-  state.phase = 'warning';
+function showCall() {
+  state.phase = 'call';
   render();
-  clearTimeout(reflectionTimer);
-  reflectionTimer = setTimeout(() => { reflection.hidden = true; }, 4500);
+  acceptCall.focus({ preventScroll: true });
   if (navigator.vibrate) navigator.vibrate(100);
-  chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
 }
 
 function finish(text) {
@@ -136,12 +129,10 @@ chat.addEventListener('wheel', (event) => {
   if (event.deltaY < -20) showHistory();
 }, { passive: true });
 
-document.querySelector('#look').addEventListener('click', () => finish('车窗上掠过一道模糊的影子。列车驶入隧道，玻璃里只剩下你的倒影。\n\n未完待续'));
-reflection.addEventListener('click', () => document.querySelector('#look').click());
-document.querySelector('#ask').addEventListener('click', () => finish('你发送了「这三年，你去了哪里？」\n\n消息发出后，晓婷的头像暗了下去。\n\n未完待续'));
+acceptCall.addEventListener('click', () => finish('通话接通了。画面暗了一瞬，声音还没有传来。\n\n未完待续'));
+document.querySelector('#decline-call').addEventListener('click', () => finish('你拒绝了视频邀请。聊天窗口安静下来，余晓婷没有再发来消息。\n\n未完待续'));
 document.querySelector('#reset').addEventListener('click', () => {
   clearTimeout(timer);
-  clearTimeout(reflectionTimer);
   state = initial();
   options.hidden = true;
   render();
@@ -155,6 +146,4 @@ if (state.phase === 'waiting') {
     render();
   });
 }
-if (state.phase === 'typing') afterDelay('typing', 10000, showWarning);
-
-if (state.phase === 'warning') reflectionTimer = setTimeout(() => { reflection.hidden = true; }, 4500);
+if (state.phase === 'typing') afterDelay('typing', 3000, showCall);
