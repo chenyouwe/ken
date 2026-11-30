@@ -17,6 +17,7 @@
       <h1 id="heading" tabindex="-1">你适合独处吗？</h1>
       <p id="detail">十道题，生成你的独居习惯报告。</p>
       <div id="answers" class="answers"></div>
+      <div id="echoes" class="echoes" role="log" aria-label="另一份答卷" hidden></div>
     </section>
     <footer>
       <span id="note"></span>
@@ -27,7 +28,14 @@
     </footer>
   </main>
   <div id="scare" class="scare" aria-hidden="true" hidden>
-    <img id="visitor" alt="" decoding="async" fetchpriority="high">
+    <div class="scare-frame">
+      <div class="scare-copy"><span>第二份答卷</span><span>04 / 10</span></div>
+      <div class="scare-eyes">
+        <span class="scare-eye"></span>
+        <span class="scare-eye"></span>
+      </div>
+      <p id="scare-answer" class="scare-copy"></p>
+    </div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

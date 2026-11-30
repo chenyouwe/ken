@@ -1,8 +1,7 @@
 import './style.css';
-import visitorUrl from './scare/visitor.webp';
 
 const saveKey = 'alone-quiz:v2';
-const freshState = () => ({ step: -1, answers: [], resistance: 0, muted: false });
+const freshState = () => ({ step: -1, answers: [], resistance: 0, muted: false, answeredEcho: false });
 const finalStep = 10;
 let state = freshState();
 
@@ -20,15 +19,14 @@ const heading = document.querySelector('#heading');
 const detail = document.querySelector('#detail');
 const card = document.querySelector('#card');
 const answerList = document.querySelector('#answers');
+const echoes = document.querySelector('#echoes');
 const progress = document.querySelector('#progress');
 const meter = document.querySelector('#meter');
 const note = document.querySelector('#note');
 const restart = document.querySelector('#restart');
 const sound = document.querySelector('#sound');
 const scare = document.querySelector('#scare');
-const visitor = document.querySelector('#visitor');
-visitor.src = visitorUrl;
-visitor.decode().catch(() => {});
+const scareAnswer = document.querySelector('#scare-answer');
 
 const objects = ['一盏小夜灯', '一把备用钥匙', '一只橡皮鸭'];
 const notes = ['我出门了，饭在锅里。', '吐司烤坏了，你别吃。', '冰箱在跟你说话。'];
@@ -47,6 +45,7 @@ const cues = {
 let timers = [];
 let audio;
 let playingScare = false;
+let echoAttempts = 0;
 
 function later(callback, delay) {
   timers.push(window.setTimeout(callback, delay));
@@ -109,6 +108,12 @@ function questions() {
   const object = objects[state.answers[0]] ?? objects[0];
   const noteIndex = state.answers[2] ?? 0;
   const doubtful = state.resistance >= 2;
+  let savePrompt = doubtful ? '第二位答题者没有同意与你合并。' : '另一份报告等你选完，再自动提交。';
+  if (state.answeredEcho) {
+    savePrompt = '对方在报告上写了两次「我一直都是一个人」。先听见敲击声的是谁？';
+  } else if (state.answers[8] === 1) {
+    savePrompt = '桌下只有一道往外拖的椅脚印。第二份报告的状态改成了「已离席」。';
+  }
   return [
     ['搬进去的第一晚，你会给半夜起床的自己留什么？', '想象那是一套刚收拾好的小房子。', objects],
     ['吐司烤焦了，隔壁碰巧闻到味道。你会怎么解释？', '结果会用于评估你的应变能力。', ['承认忘了时间', '说是新口味', '问对方要不要续杯配烟熏吐司']],
@@ -118,8 +123,8 @@ function questions() {
     ['有人回了你留在桌上的话。', `你的便签「${notes[noteIndex]}」\n下面多了一行\n${noteReplies[noteIndex]}`, ['那是我写给自己的', '你是谁？', '你看见我出门了？']],
     ['请确认第二份答卷上的物品。', `它写着「${object}」。你在第一题填过同一样东西。`, ['它见过我放在哪里', '它只是照抄了我的答卷']],
     ['刚才那份答卷还在更新，你想打开吗？', doubtful ? '对方已看完你前面的解释，正在等你查看。' : '它只补写了一行。', ['打开', '让我先把这题做完']],
-    ['现在，你还认为自己适合独处吗？', state.answers[7] === 0 ? '它写道「等你做完，我再从桌子底下出来。」' : '你没打开记录。对方把纸条推到了桌沿。', ['我一直都是一个人', '我要先看看桌子底下']],
-    ['请选择报告的保存方式。', doubtful ? '第二位答题者没有同意与你合并。' : '另一份报告等你选完，再自动提交。', ['分开保存', '只删除我的记录']],
+    ['现在，你还认为这里只有你一个人吗？', state.answers[7] === 0 ? '对方补了一行「刚才那声，是我把椅子往外挪了一点。」' : '对方把纸条推到桌沿。背面写着「听到了吗？刚才是椅子。」', ['我一直都是一个人', '先看看桌子底下']],
+    ['请选择报告的保存方式。', savePrompt, ['分开保存', '只删除我的记录']],
   ];
 }
 
@@ -130,9 +135,11 @@ function lockQuestion() {
   saveState();
 }
 
-function showVisitor(index) {
+function showSecondResponse(index) {
   lockQuestion();
   const selected = answerList.children[index];
+  const marker = selected.querySelector('.marker').textContent;
+  scareAnswer.textContent = `第二位答题者也选了 ${marker}`;
   selected.classList.add('pending');
   selected.querySelector('.answer-text').textContent = '正在提交…';
   later(() => {
@@ -141,8 +148,8 @@ function showVisitor(index) {
   }, 260);
   later(() => {
     scare.dataset.phase = 'dark';
-  }, 720);
-  later(() => render(true), 970);
+  }, 1060);
+  later(() => render(true), 1280);
 }
 
 function showIntrusion(index) {
@@ -158,10 +165,40 @@ function showIntrusion(index) {
   later(() => render(true), 1600);
 }
 
+function repeatAnswer() {
+  echoAttempts += 1;
+  const selected = answerList.firstElementChild;
+  const marker = selected.querySelector('.marker');
+  const label = selected.querySelector('.answer-text');
+  selected.classList.add('echo-stuck');
+  marker.textContent = '…';
+  if (echoAttempts === 1) return;
+
+  const copy = document.createElement('p');
+  copy.className = 'echo-option';
+  copy.textContent = label.textContent;
+  echoes.hidden = false;
+  echoes.append(copy);
+
+  if (echoAttempts === 3) {
+    selected.classList.add('hijacked');
+    marker.textContent = '›';
+    label.textContent = '你按了三次。我听见了。';
+    playCue('scrape');
+  }
+}
+
 function choose(index) {
   if (playingScare) return;
   unlockAudio();
   const step = state.step;
+  if (step === 8 && index === 0) {
+    if (echoAttempts < 3) {
+      repeatAnswer();
+      return;
+    }
+    state.answeredEcho = true;
+  }
   if (step === finalStep) {
     state = { ...freshState(), muted: state.muted, step: 0 };
   } else {
@@ -170,7 +207,7 @@ function choose(index) {
     state.step += 1;
   }
   if (step === 3) {
-    showVisitor(index);
+    showSecondResponse(index);
   } else if (step === 7 && index === 0) {
     showIntrusion(index);
   } else {
@@ -182,6 +219,9 @@ function render(focus = false) {
   clearTimers();
   playingScare = false;
   answerList.inert = false;
+  echoAttempts = 0;
+  echoes.hidden = true;
+  echoes.replaceChildren();
   scare.hidden = true;
   delete scare.dataset.phase;
   delete card.dataset.interruption;
