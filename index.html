@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4efe2">
+  <title>你适合独处吗？</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <span>生活习惯问卷</span>
+      <span id="progress">答题前</span>
+    </header>
+    <div class="track" aria-hidden="true"><i id="meter"></i></div>
+    <section id="card" class="card" aria-labelledby="heading">
+      <h1 id="heading" tabindex="-1">你适合独处吗？</h1>
+      <p id="detail">八道题，测测你和一个人的房间有多合拍。</p>
+      <div id="answers" class="answers"></div>
+    </section>
+    <footer><span id="note"></span><button id="restart" type="button" hidden>重新开始</button></footer>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
