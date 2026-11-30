@@ -27,6 +27,18 @@ jobs:
         id: pages
       - run: npm ci
       - run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/"
+      - uses: actions/checkout@v5
+        with:
+          ref: 7d22069ec196eece6b3deb3abd7251487f26b4d2
+          path: personality-quiz
+          persist-credentials: false
+      - run: npm ci
+        working-directory: personality-quiz
+      - run: npm run build -- --base="${PAGES_BASE_PATH}/quiz/"
+        working-directory: personality-quiz
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - run: mv personality-quiz/dist dist/quiz
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
