@@ -43,17 +43,18 @@ const sound = document.querySelector('#sound');
 const scare = document.querySelector('#scare');
 const scareAnswer = document.querySelector('#scare-answer');
 
-const alteredOptions = ['看看另一位答题者', '你的答卷尚未完成'];
+const alteredOptions = ['再往桌子底下看一点', '只看题'];
 const cues = {
   impact: { pitch: 110, filter: 3400, noise: .43, tone: .35, decay: 18 },
   scrape: { pitch: 250, filter: 4500, noise: .31, tone: .12, decay: 23 },
+  rustle: { pitch: 310, filter: 2800, noise: .32, tone: .04, decay: 11 },
   knock: { pitch: 165, filter: 1350, noise: .19, tone: .27, decay: 38 },
 };
 let timers = [];
 let audio;
 let playingScare = false;
-let echoAttempts = 0;
-let firstKnock = false;
+let activeChoice = null;
+let taps = 0;
 
 function later(callback, delay) {
   timers.push(window.setTimeout(callback, delay));
@@ -141,10 +142,10 @@ function showIntrusion(index) {
   const selected = answerList.children[index];
   card.dataset.interruption = 'intrusion';
   selected.classList.add('hijacked');
-  selected.querySelector('.answer-text').textContent = '我打开的是你这份。';
+  selected.querySelector('.answer-text').textContent = '你也在填这张啊。';
   selected.querySelector('.marker').textContent = '›';
   progress.textContent = '他人正在作答';
-  detail.textContent = '第 04 题被另一位答题者重新打开。';
+  detail.textContent = '第二行字挤进了你的回答栏。';
   playCue('scrape');
   later(() => render(true), 1600);
 }
@@ -153,54 +154,75 @@ function showKnockReply(index) {
   lockQuestion();
   const selected = answerList.children[index];
   selected.classList.add('hijacked');
-  selected.querySelector('.answer-text').textContent = '听见了。门没锁。';
+  selected.querySelector('.answer-text').textContent = '我以为你在门外。';
   playCue('knock');
   later(() => render(true), 1050);
 }
 
-function repeatAnswer() {
-  echoAttempts += 1;
-  const selected = answerList.firstElementChild;
-  const marker = selected.querySelector('.marker');
-  const label = selected.querySelector('.answer-text');
-  selected.classList.add('echo-stuck');
-  marker.textContent = '…';
-  if (echoAttempts === 1) return;
-
+function addCopy(text) {
   const copy = document.createElement('p');
   copy.className = 'echo-option';
-  copy.textContent = label.textContent;
+  copy.textContent = text;
   echoes.hidden = false;
   echoes.append(copy);
+}
 
-  if (echoAttempts === 3) {
-    selected.classList.add('hijacked');
-    marker.textContent = '›';
-    label.textContent = '你按了三次。我听见了。';
-    playCue('scrape');
+function advanceGesture(index, choice) {
+  const { beats, effect, label } = choice;
+  const stages = effect === 'echo' ? 3 : beats?.length ?? 0;
+  if (taps >= stages) return false;
+
+  clearTimers();
+  activeChoice = index;
+  taps += 1;
+  const selected = answerList.children[index];
+  const marker = selected.querySelector('.marker');
+  const caption = selected.querySelector('.answer-text');
+  answerList.dataset.gesture = effect;
+  selected.dataset.tap = String(taps);
+  marker.textContent = '…';
+
+  if (effect === 'echo') {
+    if (taps > 1) addCopy(label);
+    if (taps === 3) {
+      selected.classList.add('hijacked');
+      caption.textContent = '你按了三次。我听见了。';
+      playCue('scrape');
+    }
+  } else {
+    caption.textContent = beats[taps - 1];
+    if (effect === 'knockTwice' || effect === 'answerBack') playCue('knock');
+    if (effect === 'listen' && taps === 1) playCue('rustle');
+    if (effect === 'latch') playCue(taps === 1 ? 'scrape' : 'knock');
+    if (effect === 'margin') playCue(taps === 1 ? 'rustle' : 'scrape');
+    if (effect === 'trace') {
+      const imprint = taps === 1 ? '你　23:16:08' : '她　23:16:07';
+      addCopy(`${imprint}　${label}`);
+      playCue('rustle');
+    }
+    if (effect === 'stay' && taps === 2) {
+      addCopy(label);
+      playCue('rustle');
+    }
   }
+  return true;
 }
 
 function choose(index) {
   if (playingScare) return;
   unlockAudio();
   const { choices, epilogue } = scenes[state.scene];
-  const { next, effect } = choices[index];
-  if (effect === 'echo' && echoAttempts < 3) {
-    repeatAnswer();
-    return;
+  const choice = choices[index];
+  if (activeChoice !== null && activeChoice !== index) {
+    render();
+    answerList.children[index].focus({ preventScroll: true });
   }
-  if (effect === 'knockTwice' && !firstKnock) {
-    firstKnock = true;
-    const selected = answerList.children[index];
-    selected.classList.add('echo-stuck');
-    selected.querySelector('.marker').textContent = '…';
-    playCue('knock');
-    return;
-  }
+  if (advanceGesture(index, choice)) return;
 
+  const { next, effect } = choice;
   if (epilogue) state = { ...freshState(), muted: state.muted };
   if (state.scene === 'item') state.objectIndex = index;
+  state.from = state.scene;
   state.scene = next;
   if (effect === 'eyes') {
     showSecondResponse(index);
@@ -217,8 +239,9 @@ function render(focus = false) {
   clearTimers();
   playingScare = false;
   answerList.inert = false;
-  echoAttempts = 0;
-  firstKnock = false;
+  activeChoice = null;
+  taps = 0;
+  delete answerList.dataset.gesture;
   echoes.hidden = true;
   echoes.replaceChildren();
   scare.hidden = true;
@@ -238,7 +261,7 @@ function render(focus = false) {
   sound.setAttribute('aria-pressed', String(!state.muted));
 
   heading.textContent = title;
-  detail.textContent = typeof description === 'function' ? description(object) : description;
+  detail.textContent = typeof description === 'function' ? description(object, state.from) : description;
 
   const buttons = choices.map(({ label: answer }, index) => {
     const button = document.createElement('button');
@@ -259,6 +282,11 @@ function render(focus = false) {
   });
   answerList.replaceChildren(...buttons);
 
+  if (state.scene === 'doorNoise') {
+    card.dataset.interruption = 'door';
+    later(() => playCue('knock'), 250);
+    later(() => playCue('knock'), 570);
+  }
   if (state.scene === 'roomNoise') {
     buttons.forEach((button, index) => later(() => {
       button.querySelector('.answer-text').textContent = alteredOptions[index];

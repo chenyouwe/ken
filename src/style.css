@@ -248,3 +248,84 @@ footer button:hover { text-decoration: underline; }
   50% { transform: translateX(3px); }
   100% { transform: translateX(0); }
 }
+
+/* All impressions stay inside the answer row so the touch targets stay put. */
+.answers[data-gesture] button { position: relative; }
+.answers button[data-tap] { border-color: #ab747c; background: #fcf8f7; }
+.answers button[data-tap].hijacked { background: #751523; }
+.answers button[data-tap] .marker { color: #852939; }
+.answers[data-gesture="knockTwice"] [data-tap]::after,
+.answers[data-gesture="listen"] [data-tap="1"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 22px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #a65060;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: knock-ring 630ms ease-out both;
+}
+@keyframes knock-ring {
+  from { opacity: .85; transform: translate(-50%, -50%) scale(.35); }
+  to { opacity: .12; transform: translate(-50%, -50%) scale(1.75); }
+}
+.answers[data-gesture="listen"] [data-tap="1"]::after { animation: knock-ring 1400ms ease-out 2 both; }
+.answers[data-gesture="listen"] [data-tap="2"] { box-shadow: inset 4px 0 #6c444b; }
+.answers[data-gesture="eyes"] [data-tap] .marker {
+  background: #21131a;
+  color: #e7c6c5;
+  border-radius: 50%;
+  transform: scaleY(.55);
+}
+.answers[data-gesture="stay"] [data-tap],
+.answers[data-gesture="trace"] [data-tap] {
+  box-shadow: 2px 3px #e1cfd1;
+}
+.answers[data-gesture="stay"] [data-tap="2"],
+.answers[data-gesture="trace"] [data-tap="2"] {
+  box-shadow: 2px 2px #f6efef, 3px 3px #bf8a92, 5px 5px #e4ced1;
+}
+.answers[data-gesture="answerBack"] button:not([data-tap]) .marker,
+.answers[data-gesture="intrusion"] button:not([data-tap]) .marker {
+  color: #fff;
+  background: #713a46;
+  animation: second-press 380ms 100ms ease-out backwards;
+}
+@keyframes second-press {
+  0% { transform: scale(1); }
+  55% { transform: translateY(2px) scale(.84); }
+  100% { transform: scale(1); }
+}
+.answers[data-gesture="answerBack"] [data-tap="2"] .marker {
+  color: #fff;
+  background: #713a46;
+  animation: second-press 280ms ease-out;
+}
+.answers[data-gesture="margin"] [data-tap]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-bottom-right-radius: 5px;
+  background: linear-gradient(135deg, transparent 46%, #b08991 48%, #e5d1d5 60%, #faf6f6);
+  transition: width 180ms ease-out, height 180ms ease-out;
+}
+.answers[data-gesture="margin"] [data-tap="2"]::after { width: 30px; height: 30px; }
+.answers[data-gesture="latch"] [data-tap] {
+  border-inline-end: 8px solid #724656;
+  box-shadow: inset -4px 0 #d5b8bf;
+}
+.answers[data-gesture="latch"] [data-tap="2"] {
+  border-inline-end-width: 2px;
+  box-shadow: inset -1px 0 #d5b8bf;
+  animation: nudge 120ms ease-out;
+}
+.card[data-interruption="door"] { animation: at-door 720ms linear; }
+@keyframes at-door {
+  0%, 34%, 42%, 78%, 88%, 100% { transform: none; }
+  36%, 80% { transform: translateX(2px); }
+}
