@@ -1,47 +1,35 @@
+export const clueText = '你到了就回个点，我就睡了。';
+
 export const dialogue = {
   identity: {
     choices: [
-      { text: '真的是你吗？', replies: ['是我。'] },
-      { text: '晓婷，你这三年去哪了？', replies: ['萤萤……', '真的是你。'] },
-      { text: '你先别打电话，我现在有点乱。', replies: ['好，我不打了。', '你别着急，我们慢慢说。'] },
+      { text: '真的是你吗？', replies: ['嗯。', '你那只橘猫玩偶，后来还放床头吗？'] },
+      { text: '你这三年去哪了？', replies: ['我以为你会先骂我。', '萤萤，你现在安全吧？'] },
     ],
-    next: 'wellbeing',
-    follow: ['你现在还好吗？', '有没有哪里不舒服？'],
+    freeReplies: ['是我，萤萤。', '你现在安全吗？'],
+    next: 'absence',
+    follow: ['你最后一次见到我，是什么时候？'],
   },
-  wellbeing: {
+  absence: {
     choices: [
-      { text: '我没事。你呢？', replies: ['我也没事。', '你有没有受伤？'] },
-      { text: '我一直在找你。', replies: ['我也在找你。', '你现在还好吗？有没有受伤？'] },
-      { text: '你为什么突然问我这个？', replies: ['我有点担心你。', '没事就好。'] },
+      { text: '三年前回老家的人是你。', replies: ['我那天没回去。', '我在家给你留了灯。'] },
+      { text: '我给你打过很多电话。', replies: ['我也给你打过。', '那天晚上我还在等你回消息。'] },
     ],
-    next: 'meeting',
-    follow: ['我们能见一面吗？', '你现在在哪里？'],
+    freeReplies: ['你说的是三年前那天吗？', '我那天一直在等你回消息。'],
+    next: 'investigate',
+    follow: ['等一下，我翻到了。'],
   },
-  meeting: {
+  evidence: {
     choices: [
-      { text: '我在地铁上，准备回家。', replies: ['你还住在原来的地方吗？'] },
-      { text: '你先告诉我，你现在在哪里。', replies: ['我在家。', '萤萤，你还住在原来的地方吗？'] },
-      { text: '我们找个地方见面吧。', replies: ['好。', '你还住在原来的地方吗？我可以过去找你。'] },
+      { text: '把对照发给她', evidence: true, message: '你看这两条记录。内容和时间一样，可发的人不一样。', replies: ['我这里写着是我发的。', '我记得那晚等到天亮。'] },
+      { text: '先问她那天在哪', message: '那天晚上，你在哪？', replies: ['在我们租的房子。', '你那边……也有人给你留灯吗？'] },
     ],
-    next: 'home',
-  },
-  home: {
-    choices: [
-      { text: '还住在那里。你的东西也都还在。', replies: ['……我的东西？', '你说的是哪些东西？'] },
-      { text: '你忘了吗？我们以前一起租的房子。', replies: ['我记得。客厅窗户对着便利店，厨房的灯有时候会闪。', '你还住在那里？'] },
-      { text: '这三年你到底在哪里？', replies: ['我一直住在这里。', '萤萤，你为什么会这么问？'] },
-    ],
-    next: 'memory',
-    follow: ['三年前，你说要回一趟老家。后来我就联系不上你了。', '回老家？', '不是的，萤萤。三年前，我没有回过老家。'],
-    followFrom: ['mine', 'theirs', 'theirs'],
-  },
-  memory: {
-    choices: [
-      { text: '你走之前，还让我记得吃冰箱里的菜。', replies: ['我说过吗？', '可那天出门的人……是你。'] },
-      { text: '可你单位的人说，你已经辞职了。', replies: ['我没有辞职。', '我去你单位问过，他们说你很久没去上班了。'] },
-      { text: '晓婷，你是不是在跟我开玩笑？', replies: ['我没有。', '萤萤，这三年我一直在找你。'] },
-    ],
+    freeReplies: ['我还在看那条消息。', '我记得那晚等到天亮。'],
     next: 'end',
-    follow: ['可是失踪的人，明明是你。'],
   },
 };
+
+// Older saves may still be waiting for a reply at one of these rounds.
+for (const round of ['wellbeing', 'meeting', 'home', 'memory']) {
+  dialogue[round] = dialogue.absence;
+}

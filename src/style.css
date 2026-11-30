@@ -92,3 +92,49 @@ h1 { margin: 0; font-size: 1rem; letter-spacing: .04em; }
 .moment-post time { color: #819085; font-size: .8rem; }
 .moment-post p { margin: 0 0 10px; text-align: left; color: #35463b; font-size: .9rem; line-height: 1.6; }
 .moment-post img { width: min(100%, 220px); aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+
+.clue-day { scroll-margin-top: 12px; }
+.clue-message, .old-call, .evidence-card, .investigation-bar button, .investigation button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  color: #25352b;
+}
+.clue-message {
+  max-width: min(260px, 75%);
+  padding: 12px 16px;
+  text-align: left;
+  background: #8edfa7;
+  border-radius: 12px 12px 4px 12px;
+}
+.clue-message:disabled, .old-call:disabled { opacity: 1; cursor: default; }
+.clue-message:enabled { outline: 1px solid #397958; outline-offset: 2px; }
+.old-call { display: block; margin: 10px 0 10px auto; padding: 7px 14px; background: #dce6dd; }
+.old-call:enabled { color: #135333; background: #c5e8d4; }
+.evidence-card { display: grid; gap: 5px; padding: 12px 20px; text-align: left; background: #fff; }
+.evidence-card span, .record-date { color: #566a5e; font-size: .8rem; }
+.investigation-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #f5faf5; }
+.investigation-bar p { flex: 1; margin: 0; font-size: .85rem; }
+.investigation-bar button { flex: none; padding: 5px 10px; background: #dcefe1; }
+.investigation {
+  width: min(92vw, 480px);
+  max-height: 85svh;
+  padding: 18px;
+  border: 0;
+  border-radius: 16px;
+  color: #26352f;
+  background: #f5faf5;
+}
+.investigation::backdrop { background: #14231ed0; }
+.investigation-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.investigation-header h2 { margin: 0; font-size: 1.2rem; }
+.investigation button { padding: 6px 12px; background: #e0eee4; }
+.investigation .investigation-action { width: 100%; margin-top: 16px; background: #a4e0b5; }
+.compare-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr)); gap: 10px; }
+.record-card { margin-top: 12px; padding: 12px; border: 1px solid #d6e5d9; border-radius: 10px; background: white; }
+.record-card h3 { margin-top: 0; font-size: .9rem; }
+.record-author { display: flex; align-items: center; gap: 6px; font-weight: 650; }
+.record-author img { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; }
+.record-bubble { margin-bottom: 0; padding: 8px; border-radius: 8px; background: #d9f1df; line-height: 1.55; }
+.shared-evidence { background: #8edfa7; }
+.playtest-end .old-call { margin: 16px auto 0; }

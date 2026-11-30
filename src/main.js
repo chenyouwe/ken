@@ -1,6 +1,6 @@
 import './style.css';
 import { conversations } from './history.js';
-import { dialogue } from './dialogue.js';
+import { clueText, dialogue } from './dialogue.js';
 
 const SAVE_KEY = 'yuxiaoting-chat:v1';
 const chat = document.querySelector('#chat');
@@ -22,6 +22,19 @@ const featurePanel = document.querySelector('#feature-panel');
 const moments = document.querySelector('#moments');
 const callSubtitle = document.querySelector('#call-subtitle');
 const callControls = document.querySelector('#call-controls');
+const evidenceMessage = document.querySelector('#evidence-message');
+const evidenceButton = document.querySelector('#open-evidence');
+const clueDay = document.querySelector('#clue-day');
+const clueButtons = [...clueDay.querySelectorAll('[data-clue]')];
+const clueDate = document.querySelector('#clue-date');
+const oldCall = document.querySelector('#old-call');
+const investigation = document.querySelector('#investigation');
+const investigationTitle = document.querySelector('#investigation-title');
+const investigationContent = document.querySelector('#investigation-content');
+const investigationAction = document.querySelector('#investigation-action');
+const investigationBar = document.querySelector('#investigation-bar');
+const clueHint = document.querySelector('#clue-hint');
+const playtestEnd = document.querySelector('#playtest-end');
 const callStatus = document.querySelector('.call-status');
 
 function monthsBeforeToday(months, dayOffset = 0) {
@@ -43,7 +56,16 @@ document.querySelectorAll('[data-months-ago]').forEach((element) => {
 document.querySelector('#last-date').textContent = dateLabel(monthsBeforeToday(3));
 document.querySelector('#today-date').textContent = dateLabel(new Date());
 
-const initial = () => ({ phase: 'reply', reply: '', result: '', messages: [], callAt: null, round: null, pending: [], nextRound: null });
+clueDay.querySelector('[data-clue="point"]').textContent = clueText;
+for (const row of clueDay.querySelectorAll('.message')) {
+  row.append(replyMessage.querySelector('.avatar-button').cloneNode(true));
+}
+
+const initial = () => ({
+  phase: 'reply', reply: '', result: '', messages: [], callAt: null,
+  round: null, pending: [], nextRound: null, evidenceIndex: null,
+  clueAttempts: 0, matched: false, accepted: null, oldCallChanged: false,
+});
 let state = initial();
 let timer;
 let callTimer;
@@ -53,11 +75,12 @@ let ringtoneTimer;
 let dialogueTimer;
 let dialogueOptionsOpen = false;
 let subtitleTimers = [];
+let investigationView;
 let historyStart = conversations.length;
 
 try {
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-  if (saved && ['reply', 'waiting', 'history', 'typing', 'call', 'connected', 'dialogue', 'done'].includes(saved.phase)
+  if (saved && ['reply', 'waiting', 'history', 'typing', 'call', 'connected', 'dialogue', 'investigate', 'done'].includes(saved.phase)
       && typeof saved.reply === 'string' && typeof saved.result === 'string') {
     state = { ...initial(), ...saved,
       messages: Array.isArray(saved.messages) ? saved.messages.flatMap((message) => {
@@ -72,10 +95,10 @@ try {
 }
 
 if (state.phase === 'typing') state.phase = 'history';
-if (state.phase === 'connected') {
-  state.phase = 'done';
-  state.result = '通话已断线。';
+if (state.phase === 'dialogue' && state.nextRound === 'end' && state.evidenceIndex === null) {
+  state.nextRound = 'investigate';
 }
+const resumeCall = state.phase === 'connected';
 if (['waiting', 'history'].includes(state.phase) && !Number.isFinite(state.callAt)) {
   state.callAt = Date.now() + 10000;
 }
@@ -90,11 +113,11 @@ function save() {
 
 function render() {
   const hasReply = state.phase !== 'reply';
-  const showHistory = ['history', 'call', 'connected', 'dialogue', 'done'].includes(state.phase);
+  const showHistory = ['history', 'call', 'connected', 'dialogue', 'investigate', 'done'].includes(state.phase);
 
   replyMessage.hidden = !hasReply;
   replyText.textContent = state.reply;
-  reveal.hidden = !['history', 'call', 'connected', 'dialogue', 'done'].includes(state.phase);
+  reveal.hidden = !['history', 'call', 'connected', 'dialogue', 'investigate', 'done'].includes(state.phase);
   history.hidden = !showHistory;
   incomingCall.hidden = !['call', 'connected'].includes(state.phase);
   callControls.hidden = state.phase === 'connected';
@@ -103,21 +126,31 @@ function render() {
   document.querySelector('.call-caption').textContent = state.phase === 'connected' ? '语音通话' : '语音邀请';
   result.hidden = !state.result;
   result.textContent = state.result;
-  compose.readOnly = state.phase === 'reply';
+  compose.readOnly = ['reply', 'investigate'].includes(state.phase);
   compose.placeholder = state.phase === 'reply' ? '点击选择回复' : '写一条消息';
-  send.disabled = state.phase === 'reply' || state.pending.length > 0 || !compose.value.trim();
+  send.disabled = compose.readOnly || state.pending.length > 0 || !compose.value.trim();
   sentMessages.replaceChildren();
   for (const message of state.messages) {
     const row = document.createElement('div');
     row.className = `message ${message.from}`;
-    const bubble = document.createElement('p');
-    bubble.textContent = message.text;
+    const bubble = document.createElement(message.evidence ? 'button' : 'p');
+    if (message.evidence) {
+      bubble.type = 'button';
+      bubble.className = 'evidence-card shared-evidence';
+      bubble.addEventListener('click', () => openInvestigation('compare'));
+    }
+    bubble.textContent = message.evidence ? '聊天记录对照 · 查看 ↗' : message.text;
     const selector = message.from === 'mine' ? '#reply-message [data-open-own-moments]' : '[data-open-moments]';
     const avatar = document.querySelector(selector).cloneNode(true);
     if (message.from === 'mine') row.append(bubble, avatar);
     else row.append(avatar, bubble);
     sentMessages.append(row);
   }
+  evidenceMessage.hidden = state.evidenceIndex === null;
+  if (!evidenceMessage.hidden) {
+    sentMessages.insertBefore(evidenceMessage, sentMessages.children[state.evidenceIndex] ?? null);
+  }
+  renderInvestigation();
   dialogueOptions.replaceChildren();
   const round = dialogue[state.round];
   dialogueOptions.hidden = !dialogueOptionsOpen || state.phase !== 'dialogue' || !round || state.pending.length > 0;
@@ -231,11 +264,15 @@ function playPending() {
   if (!state.pending.length) {
     state.round = state.nextRound;
     state.nextRound = null;
-    if (state.round === 'end') {
+    if (state.round === 'investigate') {
+      state.phase = 'investigate';
+      state.evidenceIndex = state.messages.length;
+    } else if (state.round === 'end') {
       state.phase = 'done';
-
+      state.oldCallChanged = state.evidenceIndex !== null;
     }
     render();
+    chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
     return;
   }
   dialogueTimer = setTimeout(() => {
@@ -249,12 +286,13 @@ function playPending() {
 
 function startConversation(accepted) {
   state.phase = 'dialogue';
+  state.accepted = accepted;
   state.result = accepted ? '通话已断线。' : '你拒绝了语音邀请。';
   state.round = null;
   state.nextRound = 'identity';
   state.pending = (accepted
-    ? ['刚才信号不好。', '萤萤，你能听见我说话吗？']
-    : ['对不起，是不是吓到你了？', '我只是……想确认一下是不是你。']
+    ? ['刚才信号不好。', '你听得到我吗？']
+    : ['是不是吓到你了？', '我只是想确认一下，是不是你。']
   ).map((text) => ({ from: 'theirs', text }));
   render();
   playPending();
@@ -264,13 +302,12 @@ function respond(message, selectedChoice) {
   const round = dialogue[state.round];
   if (state.phase !== 'dialogue' || !round || state.pending.length) return;
   dialogueOptionsOpen = false;
-  state.messages.push({ from: 'mine', text: message });
-  const replies = selectedChoice ? selectedChoice.replies : ['我知道你有很多问题。', '我们慢慢说。'];
+  state.messages.push({ from: 'mine', text: message, evidence: selectedChoice?.evidence === true });
+  const replies = selectedChoice ? selectedChoice.replies : round.freeReplies;
   state.pending = replies.map((text) => ({ from: 'theirs', text }));
-  if (round.follow) {
-    round.follow.forEach((text, index) => {
-      state.pending.push({ from: round.followFrom?.[index] || 'theirs', text });
-    });
+  for (const text of round.follow ?? []) state.pending.push({ from: 'theirs', text });
+  if (state.round === 'evidence' && state.accepted === false) {
+    state.pending.push({ from: 'theirs', text: '我还以为你接起来了。' });
   }
   state.round = null;
   state.nextRound = round.next;
@@ -279,12 +316,112 @@ function respond(message, selectedChoice) {
   playPending();
 }
 
+function renderInvestigation() {
+  const searching = state.phase === 'investigate';
+  for (const button of clueButtons) button.disabled = !searching;
+  investigationBar.hidden = !searching;
+  clueHint.textContent = state.matched
+    ? '已找到对应消息，打开截图核对发送人。'
+    : ['在原记录里找出与截图相同的消息。', '再找找文字完全一样的那条。'][state.clueAttempts]
+      ?? '留意「回个点」这几个字。';
+  oldCall.disabled = !state.oldCallChanged;
+  oldCall.textContent = state.oldCallChanged ? '语音通话 · 已接通' : '语音通话 · 未接听';
+  playtestEnd.hidden = !state.oldCallChanged;
+}
+
+function recordCard(title, sender) {
+  const record = document.createElement('article');
+  record.className = 'record-card';
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const time = document.createElement('p');
+  time.className = 'record-date';
+  time.textContent = clueDate.textContent;
+  const author = document.createElement('p');
+  author.className = 'record-author';
+  author.textContent = sender;
+  const avatar = document.querySelector(sender === '我发出' ? '#reply-message img' : '.identity img').cloneNode();
+  author.prepend(avatar);
+  const bubble = document.createElement('p');
+  bubble.className = 'record-bubble';
+  bubble.textContent = clueText;
+  record.append(heading, time, author, bubble);
+  return record;
+}
+
+function openInvestigation(view) {
+  investigationView = view;
+  investigationAction.hidden = true;
+  investigationContent.replaceChildren();
+  if (view === 'call') {
+    investigationTitle.textContent = '旧通话记录';
+    const summary = document.createElement('p');
+    summary.textContent = clueDate.textContent + ' · 已接通';
+    const subtitle = document.createElement('blockquote');
+    subtitle.textContent = '萤萤，听得到吗？';
+    investigationContent.append(summary, subtitle);
+  } else if (view === 'compare') {
+    investigationTitle.textContent = '对照聊天记录';
+    const records = document.createElement('div');
+    records.className = 'compare-records';
+    records.append(recordCard('我的原记录', '我发出'), recordCard('晓婷的截图 · 会话 萤萤', '晓婷发出'));
+    investigationContent.append(records);
+    investigationAction.hidden = state.phase !== 'investigate';
+    investigationAction.textContent = '发送人不同';
+  } else {
+    investigationTitle.textContent = '旧聊天截图';
+    investigationContent.append(recordCard('晓婷的截图 · 会话 萤萤', '晓婷发出'));
+    investigationAction.hidden = false;
+    investigationAction.textContent = '对照原记录';
+  }
+  if (!investigation.open) investigation.showModal();
+}
+
+function openEvidence() {
+  openInvestigation(state.matched ? 'compare' : 'snapshot');
+}
+
+evidenceButton.addEventListener('click', openEvidence);
+document.querySelector('#reopen-evidence').addEventListener('click', openEvidence);
+oldCall.addEventListener('click', () => openInvestigation('call'));
+document.querySelector('#open-changed-call').addEventListener('click', () => openInvestigation('call'));
+clueDay.addEventListener('click', (event) => {
+  const candidate = event.target.closest('[data-clue]');
+  if (!candidate || state.phase !== 'investigate') return;
+  if (candidate.dataset.clue === 'point') {
+    state.matched = true;
+    save();
+    openInvestigation('compare');
+    renderInvestigation();
+  } else {
+    state.clueAttempts = Math.min(state.clueAttempts + 1, 2);
+    save();
+    renderInvestigation();
+  }
+});
+
+investigationAction.addEventListener('click', () => {
+  investigation.close();
+  if (investigationView === 'snapshot') {
+    clueDay.scrollIntoView({ block: 'start' });
+    clueButtons[0].focus({ preventScroll: true });
+    return;
+  }
+
+  if (state.phase !== 'investigate' || !state.matched) return;
+  state.phase = 'dialogue';
+  state.round = 'evidence';
+  render();
+  chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+  compose.focus({ preventScroll: true });
+});
+
 dialogueOptions.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   const round = dialogue[state.round];
   const choice = round?.choices.find((item) => item.text === button.textContent);
-  if (choice) respond(choice.text, choice);
+  if (choice) respond(choice.message ?? choice.text, choice);
 });
 
 compose.addEventListener('click', () => {
@@ -304,11 +441,11 @@ compose.addEventListener('input', () => {
     dialogueOptionsOpen = false;
     dialogueOptions.hidden = true;
   }
-  send.disabled = state.pending.length > 0 || !compose.value.trim();
+  send.disabled = compose.readOnly || state.pending.length > 0 || !compose.value.trim();
 });
 function sendMessage() {
   const message = compose.value.trim();
-  if (state.phase === 'reply' || !message) return;
+  if (compose.readOnly || !message) return;
   if (state.phase === 'dialogue' && state.pending.length) return;
   compose.value = '';
   if (state.phase === 'dialogue') {
@@ -408,6 +545,8 @@ document.querySelector('#reset').addEventListener('click', () => {
   clearTimeout(dialogueTimer);
   subtitleTimers.forEach(clearTimeout);
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (investigation.open) investigation.close();
+  evidenceMessage.remove();
   state = initial();
   options.hidden = true;
   dialogueOptionsOpen = false;
@@ -431,7 +570,9 @@ if (state.phase === 'waiting') {
   });
 }
 scheduleCall();
-if (state.phase === 'dialogue') playPending();
+if (resumeCall) startConversation(true);
+else if (state.phase === 'dialogue') playPending();
+if (['investigate', 'done'].includes(state.phase)) chat.scrollTop = chat.scrollHeight;
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) scheduleCall();
 });

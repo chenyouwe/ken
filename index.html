@@ -20,8 +20,13 @@
         <p class="timestamp" data-months-ago="36" data-days-before="3" data-time="18:42"></p>
         <div class="message theirs"><button type="button" class="avatar-button" data-open-moments aria-label="查看余晓婷的朋友圈"><img class="mini-avatar" src="/src/avatars/下载 (1).png" alt=""></button><p>我明天回家一趟，冰箱里的菜记得吃。</p></div>
         <div class="message mine"><p>知道啦，路上注意安全。</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
-        <p class="timestamp" data-months-ago="36" data-time="20:16"></p>
-        <div class="message mine"><p>你到家了吗？</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
+        <div id="clue-day" class="clue-day">
+          <p id="clue-date" class="timestamp" data-months-ago="36" data-time="20:16"></p>
+          <div class="message mine"><button class="clue-message" data-clue="arrival" type="button" disabled>你到家了吗？</button></div>
+          <div class="message mine"><button class="clue-message" data-clue="light" type="button" disabled>玄关的灯给你留着。</button></div>
+          <div class="message mine"><button class="clue-message" data-clue="point" type="button" disabled></button></div>
+          <button id="old-call" class="old-call" type="button" disabled>语音通话 · 未接听</button>
+        </div>
         <p class="timestamp" data-months-ago="36" data-days-after="5" data-time="19:30"></p>
         <div class="message mine"><p>☎ 语音通话未接听</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
         <div class="message mine"><p>晓婷，你单位说你辞职了。</p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
@@ -40,7 +45,21 @@
       <div id="reply-message" class="message mine" hidden><p id="reply-text"></p><button type="button" class="avatar-button" data-open-own-moments aria-label="查看自己的朋友圈"><img class="mini-avatar" src="/src/avatars/下载.png" alt=""></button></div>
       <div id="result" class="result" hidden></div>
       <div id="sent-messages"></div>
+      <div id="evidence-message" class="message theirs" hidden>
+        <button id="open-evidence" class="evidence-card" type="button">旧聊天截图 <span>查看记录 ↗</span></button>
+      </div>
+      <div id="playtest-end" class="playtest-end" hidden>
+        <button id="open-changed-call" class="old-call" type="button">三年前的通话记录已更新 · 查看</button>
+      </div>
     </section>
+    <dialog id="investigation" class="investigation" aria-labelledby="investigation-title">
+      <header class="investigation-header">
+        <h2 id="investigation-title"></h2>
+        <form method="dialog"><button type="submit">关闭</button></form>
+      </header>
+      <div id="investigation-content"></div>
+      <button id="investigation-action" class="investigation-action" type="button" hidden></button>
+    </dialog>
     <section id="incoming-call" class="incoming-call" role="dialog" aria-modal="true" aria-labelledby="caller-name" hidden>
       <div class="call-heading">
         <span class="call-caption">语音邀请</span>
@@ -56,6 +75,10 @@
         <button id="accept-call" class="call-control" type="button"><span class="call-icon accept-icon" aria-hidden="true">✓</span><span>接听</span></button>
       </div>
     </section>
+    <div id="investigation-bar" class="investigation-bar" hidden>
+      <p id="clue-hint" role="status"></p>
+      <button id="reopen-evidence" type="button">查看截图</button>
+    </div>
     <div id="dialogue-options" class="reply-options" aria-label="快捷回复" hidden></div>
     <div id="reply-options" class="reply-options" hidden>
       <button type="button">到家了。</button>
