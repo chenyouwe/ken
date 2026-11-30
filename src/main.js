@@ -1,13 +1,15 @@
 import './style.css';
 
-const key = 'alone-quiz:v1';
-const freshState = () => ({ step: -1, answers: [], correction: null, revised: false });
+const saveKey = 'alone-quiz:v2';
+const freshState = () => ({ step: -1, answers: [], resistance: 0, muted: false });
+const finalStep = 10;
 let state = freshState();
 
 try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  if (saved && Number.isInteger(saved.step) && saved.step >= -1 && saved.step <= 8 && Array.isArray(saved.answers)) {
-    state = saved;
+  const saved = JSON.parse(localStorage.getItem(saveKey));
+  if (saved && Number.isInteger(saved.step) && saved.step >= -1 && saved.step <= finalStep
+      && Array.isArray(saved.answers) && Number.isInteger(saved.resistance)) {
+    state = { ...freshState(), ...saved };
   }
 } catch {
   // The test also works with storage disabled.
@@ -20,66 +22,139 @@ const progress = document.querySelector('#progress');
 const meter = document.querySelector('#meter');
 const note = document.querySelector('#note');
 const restart = document.querySelector('#restart');
-const card = document.querySelector('#card');
+const sound = document.querySelector('#sound');
+const scare = document.querySelector('#scare');
+const scareText = document.querySelector('#scare-text');
 
 const objects = ['一盏小夜灯', '一把备用钥匙', '一只橡皮鸭'];
+const notes = ['我出门了，饭在锅里。', '吐司烤坏了，你别吃。', '冰箱在跟你说话。'];
+const noteReplies = [
+  '「知道。你关门之后，我才去盛的。」',
+  '「我把焦的那一面切下来了。碟子还在。」',
+  '「我知道。可它说，你根本没有出过门。」',
+];
+const alteredOptions = ['隔壁没有住人', '答题房间还有一人', '对方已提交本题'];
+const resistanceChoices = new Map([[4, 1], [5, 2], [7, 1], [8, 1]]);
+let timers = [];
+let audio;
+let playingScare = false;
 
-function getQuestions() {
-  const object = state.answers[0] ?? objects[0];
+function later(callback, delay) {
+  timers.push(window.setTimeout(callback, delay));
+}
+
+function unlockAudio() {
+  if (state.muted) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch {
+    // The visual effect still works.
+  }
+}
+
+function playImpact() {
+  if (state.muted || audio?.state !== 'running') return;
+  const length = Math.ceil(audio.sampleRate * .32);
+  const buffer = audio.createBuffer(1, length, audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  const thump = audio.createBiquadFilter();
+  thump.type = 'lowpass';
+  thump.frequency.value = 1250;
+  for (let index = 0; index < length; index += 1) {
+    const time = index / audio.sampleRate;
+    const noise = (Math.random() * 2 - 1) * Math.exp(-time * 26);
+    const bass = Math.sin(time * Math.PI * 140) * Math.exp(-time * 19);
+    samples[index] = .12 * noise + .24 * bass;
+  }
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(thump);
+  thump.connect(audio.destination);
+  source.start();
+}
+
+function questions() {
+  const object = objects[state.answers[0]] ?? objects[0];
+  const noteIndex = state.answers[2] ?? 0;
+  const doubtful = state.resistance >= 2;
   return [
-    ['一个人住的第一天，你会先带什么回家？', '只选一样。', objects],
-    ['如果把别人的吐司烤焦了，你怎么道歉？', '假设对方正在餐桌旁等。', ['重新烤一片', '刮掉黑的那面', '说这是烟熏风味']],
-    ['冰箱半夜嗡嗡响。它最有可能在做什么？', '请选择你第一时间想到的答案。', ['制冷', '练习合唱', '和楼下的冰箱聊天']],
-    ['凌晨有人敲门，你会怎么做？', '只敲了一下。', ['隔门问是谁', '从猫眼看', '关灯，等对方离开']],
-    ['如果敲门声来自房间里面呢？', state.correction === 'restored' ? '上一题已恢复。门还是开着。' : '上一题已保存。门是你自己开的。', ['看房门', '看衣柜', '看身后的墙']],
-    ['你刚搬进来时，带了什么？', `你刚才选了「${state.answers[4]}」。那里放着一件东西。`, [object, '我什么也没带', '我没搬进来']],
-    ['你看到的是哪一句？', state.answers[5] === object ? '刚才，有人把你选的东西放回了门口。' : '记录里有另一份答案。它选了你第一次带来的东西。', ['我一个人在家。', '我以为我一个人在家。']],
-    ['怎么处理这份测试结果？', state.answers[6] === '我一个人在家。' ? '受试人数已更新为 2。' : '系统正在确认另一位受试者。', ['封存结果', '清除记录']],
+    ['搬进去的第一晚，你会给半夜起床的自己留什么？', '想象那是一套刚收拾好的小房子。', objects],
+    ['吐司烤焦了，隔壁碰巧闻到味道。你会怎么解释？', '结果会用于评估你的应变能力。', ['承认忘了时间', '说是新口味', '问对方要不要续杯配烟熏吐司']],
+    ['出门前，你会在桌上留哪张便签？', state.answers[1] === 0 ? '已记录，你倾向于解释清楚。' : '已记录，你擅长给意外命名。', notes],
+    ['隔壁突然响了一声。你猜是什么掉了？', '请凭直觉选择。', ['遥控器', '晾衣架', '一只努力保持安静的猫']],
+    ['你刚才听见的，是隔壁吗？', '两份答卷在同一秒提交。第二份答卷的地址和你相同。', ['可能是系统出错', '我家只有我一个人']],
+    ['有人回了你留在桌上的话。', `你的便签「${notes[noteIndex]}」\n下面多了一行\n${noteReplies[noteIndex]}`, ['那是我写给自己的', '你是谁？', '你看见我出门了？']],
+    ['请确认第二份答卷上的物品。', `它写着「${object}」。你在第一题填过同一样东西。`, ['它见过我放在哪里', '它只是照抄了我的答卷']],
+    ['刚才那份答卷还在更新，你想打开吗？', doubtful ? '对方已看完你前面的解释，正在等你查看。' : '它只补写了一行。', ['打开', '让我先把这题做完']],
+    ['现在，你还认为自己适合独处吗？', state.answers[7] === 0 ? '它写道「等你做完，我再从桌子底下出来。」' : '你没打开记录。对方把纸条推到了桌沿。', ['我一直都是一个人', '我要先看看桌子底下']],
+    ['请选择报告的保存方式。', doubtful ? '第二位答题者没有同意与你合并。' : '另一份报告等你选完，再自动提交。', ['分开保存', '只删除我的记录']],
   ];
 }
 
+function showScare(text) {
+  playingScare = true;
+  scareText.textContent = text;
+  scare.hidden = false;
+  playImpact();
+  later(() => {
+    playingScare = false;
+    scare.hidden = true;
+  }, 900);
+}
+
+function choose(index) {
+  if (playingScare) return;
+  unlockAudio();
+  const step = state.step;
+  if (step === finalStep) {
+    state = { ...freshState(), muted: state.muted, step: 0 };
+  } else {
+    if (step >= 0) state.answers[step] = index;
+    if (resistanceChoices.get(step) === index) state.resistance += 1;
+    state.step += 1;
+  }
+  render(true);
+  if (step === 3) showScare('我也选好了。');
+  if (step === 7 && index === 0) showScare('你看到的是我的桌子。');
+}
+
 function render(focus = false) {
+  timers.forEach(clearTimeout);
+  timers = [];
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem(saveKey, JSON.stringify(state));
   } catch {
     // A refresh is optional.
   }
 
-  const { step, revised } = state;
-  const ended = step === 8;
+  const { step } = state;
   const opening = step === -1;
-  document.body.dataset.mood = step < 3 ? 'normal' : step < 5 ? 'uneasy' : 'dark';
-  progress.textContent = opening ? '答题前' : ended ? '答题结束' : `${String(step + 1).padStart(2, '0')} / 08`;
-  meter.style.width = `${Math.max(step, 0) / 8 * 100}%`;
+  const ended = step === finalStep;
+  document.body.dataset.mood = step < 4 ? 'normal' : 'uneasy';
+  progress.textContent = opening ? '答题前' : ended ? '答题结束' : `${String(step + 1).padStart(2, '0')} / 10`;
+  meter.style.width = `${Math.max(step, 0) * 10}%`;
   restart.hidden = opening;
-  note.textContent = opening ? '互动短篇 · 含轻度恐怖' : '';
-  card.classList.toggle('revised', revised);
+  note.textContent = opening ? '互动短篇 · 含突发画面与音效' : '';
+  sound.textContent = state.muted ? '声音关闭' : '声音开启';
+  sound.setAttribute('aria-pressed', String(!state.muted));
 
-  let question;
-  if (opening) {
-    question = ['你适合独处吗？', '八道题，测测你和一个人的房间有多合拍。', ['开始测试']];
-  } else if (revised) {
-    question = ['检测到答案不一致', `你选了「${state.answers[3]}」。\n已保存的答案：我已经开门了。`, ['恢复我的答案', '保留系统答案']];
-  } else if (ended) {
-    const kept = state.answers[7] === '封存结果';
-    question = [
-      kept ? '结果已封存' : '记录已清除',
-      kept
-        ? `下一位受试者已到门口。\n请把${state.answers[0]}留给她。`
-        : `系统里已经没有你的记录了。\n门口还有${state.answers[0]}，记得拿走。`,
-      ['再测一次'],
-    ];
-  } else {
-    question = getQuestions()[step];
-  }
-
+  const question = opening
+    ? ['你适合独处吗？', '十道题，生成你的独居习惯报告。', ['开始测试']]
+    : ended
+      ? [state.answers[9] === 0 ? '报告已保存' : '你的记录已删除', '本次作答已结束。', ['再测一次']]
+      : questions()[step];
   const [title, description, answers] = question;
   heading.textContent = title;
   detail.textContent = description;
+
   const buttons = answers.map((answer, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     const label = document.createElement('span');
+    label.className = 'answer-text';
     label.textContent = answer;
     if (answers.length > 1) {
       const marker = document.createElement('span');
@@ -89,33 +164,53 @@ function render(focus = false) {
       button.append(marker);
     }
     button.append(label);
-    button.addEventListener('click', () => choose(answer, index));
+    button.addEventListener('click', () => choose(index));
     return button;
   });
   answerList.replaceChildren(...buttons);
+
+  if (step === 3) {
+    buttons.forEach((button, index) => later(() => {
+      button.querySelector('.answer-text').textContent = alteredOptions[index];
+      button.classList.add('altered');
+    }, 1100 + index * 280));
+  }
+
+  if (ended) {
+    later(() => {
+      const object = objects[state.answers[0]] ?? objects[0];
+      const line = state.answers[9] === 0
+        ? (state.resistance >= 2 ? `怎么分？${object}还放在我们中间。` : `另一份报告已签收。附带物品：${object}。`)
+        : (state.resistance >= 2 ? '你走了，这份我还要填完。' : '另一位答题者还在填写。');
+      const reveal = document.createElement('p');
+      reveal.className = 'report-extra';
+      reveal.setAttribute('role', 'status');
+      reveal.textContent = line;
+      answerList.before(reveal);
+    }, 1150);
+  }
+
+  document.querySelector('.report-extra')?.remove();
   if (focus) heading.focus({ preventScroll: true });
 }
 
-function choose(answer, index) {
-  if (state.step === 8) {
-    state = freshState();
-    state.step = 0;
-  } else if (state.revised) {
-    state.correction = index === 0 ? 'restored' : 'system';
-    state.revised = false;
-    state.step += 1;
-  } else if (state.step === 3) {
-    state.answers[3] = answer;
-    state.revised = true;
-  } else {
-    if (state.step >= 0) state.answers[state.step] = answer;
-    state.step += 1;
+sound.addEventListener('click', () => {
+  if (playingScare) return;
+  state.muted = !state.muted;
+  unlockAudio();
+  sound.textContent = state.muted ? '声音关闭' : '声音开启';
+  sound.setAttribute('aria-pressed', String(!state.muted));
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(state));
+  } catch {
+    // The toggle remains available for this playthrough.
   }
-  render(true);
-}
+});
 
 restart.addEventListener('click', () => {
-  state = freshState();
+  playingScare = false;
+  scare.hidden = true;
+  state = { ...freshState(), muted: state.muted };
   render(true);
 });
 

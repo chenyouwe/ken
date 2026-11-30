@@ -23,19 +23,6 @@ body {
 
 body[data-mood="uneasy"] { --accent: #ad3542; }
 
-body[data-mood="dark"] .card {
-  color-scheme: dark;
-  --card: #22262d;
-  --ink: #f0f3f6;
-  --muted: #b3beca;
-  --edge: #58616d;
-  --accent: #ff9da5;
-  --focus: #79c0ff;
-  --selection: #343c45;
-}
-
-body[data-mood="dark"] .track { --accent: #ad3542; }
-
 .shell {
   width: min(100%, 632px);
   margin: auto;
@@ -128,16 +115,47 @@ footer button {
 }
 footer button:hover { text-decoration: underline; }
 
-.revised { animation: misprint 440ms ease-out; border-color: var(--accent); }
-.revised #detail { border-left: 2px solid var(--accent); padding-left: 10px; }
-
-@keyframes misprint {
-  0% { transform: translateX(-4px); }
-  30% { transform: translateX(2px); }
-  62% { transform: translateX(-1px); }
-  100% { transform: translateX(0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.controls { display: flex; flex: none; gap: 12px; }
+.answers button.altered { border-color: #ad3542; color: #8b2231; }
+.report-extra {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 2px solid #ad3542;
+  background: #fff1f2;
+  color: #731b27;
+}
+.scare {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #211018;
+  color: #fff3f5;
+  animation: collision 220ms ease-out both;
+}
+.scare-sheet {
+  width: min(94vw, 760px);
+  padding: 22px;
+  outline: 2px solid #ff94a1;
+  outline-offset: 7px;
+  transform: rotate(-3deg);
+}
+.scare-sheet span { display: block; color: #ffb5be; font-size: 1rem; }
+.scare-sheet strong {
+  display: block;
+  margin-top: 10px;
+  font-size: clamp(2.5rem, 10vw, 5rem);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+@keyframes collision {
+  0% { transform: translate(7px, -5px) scale(1.06); }
+  40% { transform: translate(-3px, 2px) scale(1.02); }
+  100% { transform: none; }
 }

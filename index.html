@@ -15,11 +15,20 @@
     <div class="track" aria-hidden="true"><i id="meter"></i></div>
     <section id="card" class="card" aria-labelledby="heading">
       <h1 id="heading" tabindex="-1">你适合独处吗？</h1>
-      <p id="detail">八道题，测测你和一个人的房间有多合拍。</p>
+      <p id="detail">十道题，生成你的独居习惯报告。</p>
       <div id="answers" class="answers"></div>
     </section>
-    <footer><span id="note"></span><button id="restart" type="button" hidden>重新开始</button></footer>
+    <footer>
+      <span id="note"></span>
+      <div class="controls">
+        <button id="sound" type="button" aria-pressed="true">声音开启</button>
+        <button id="restart" type="button" hidden>重新开始</button>
+      </div>
+    </footer>
   </main>
+  <div id="scare" class="scare" aria-hidden="true" hidden>
+    <div class="scare-sheet"><span>同住人 · 答卷已提交</span><strong id="scare-text"></strong></div>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
