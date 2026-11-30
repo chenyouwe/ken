@@ -8,4 +8,4 @@
 - 支持手机触控和键盘。界面动态用于表现题卡状态，无快速闪烁。系统开启减少动态效果时采用静态切换。
 - 游戏进度仅保存在浏览器本地。刷新续玩，重开清除当前进度。
 
-剧情与演出见 [STORY.md](STORY.md)。本地运行 `npm ci` 和 `npm run dev`。用 `npm run build -- --base=/ken/` 验证构建。项目在独立分支 `personality-quiz` 开发。
+剧情与演出见 [STORY.md](STORY.md)。本地运行 `npm ci` 和 `npm run dev`。用 `npm run build -- --base=/ken/` 验证构建。发布到 `main` 后，GitHub Actions 将问卷游戏构建并部署到 GitHub Pages 的 `/ken/`。
