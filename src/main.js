@@ -1,4 +1,5 @@
 import './style.css';
+import visitorUrl from './scare/visitor.webp';
 
 const saveKey = 'alone-quiz:v2';
 const freshState = () => ({ step: -1, answers: [], resistance: 0, muted: false });
@@ -17,6 +18,7 @@ try {
 
 const heading = document.querySelector('#heading');
 const detail = document.querySelector('#detail');
+const card = document.querySelector('#card');
 const answerList = document.querySelector('#answers');
 const progress = document.querySelector('#progress');
 const meter = document.querySelector('#meter');
@@ -24,7 +26,9 @@ const note = document.querySelector('#note');
 const restart = document.querySelector('#restart');
 const sound = document.querySelector('#sound');
 const scare = document.querySelector('#scare');
-const scareText = document.querySelector('#scare-text');
+const visitor = document.querySelector('#visitor');
+visitor.src = visitorUrl;
+visitor.decode().catch(() => {});
 
 const objects = ['一盏小夜灯', '一把备用钥匙', '一只橡皮鸭'];
 const notes = ['我出门了，饭在锅里。', '吐司烤坏了，你别吃。', '冰箱在跟你说话。'];
@@ -35,12 +39,30 @@ const noteReplies = [
 ];
 const alteredOptions = ['隔壁没有住人', '答题房间还有一人', '对方已提交本题'];
 const resistanceChoices = new Map([[4, 1], [5, 2], [7, 1], [8, 1]]);
+const cues = {
+  impact: { pitch: 110, filter: 3400, noise: .43, tone: .35, decay: 18 },
+  scrape: { pitch: 250, filter: 4500, noise: .31, tone: .12, decay: 23 },
+  knock: { pitch: 165, filter: 1350, noise: .19, tone: .27, decay: 38 },
+};
 let timers = [];
 let audio;
 let playingScare = false;
 
 function later(callback, delay) {
   timers.push(window.setTimeout(callback, delay));
+}
+
+function clearTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(state));
+  } catch {
+    // The test also works with storage disabled.
+  }
 }
 
 function unlockAudio() {
@@ -55,24 +77,31 @@ function unlockAudio() {
   }
 }
 
-function playImpact() {
+function playCue(name) {
   if (state.muted || audio?.state !== 'running') return;
-  const length = Math.ceil(audio.sampleRate * .32);
+  const cue = cues[name];
+  const length = Math.ceil(audio.sampleRate * .24);
   const buffer = audio.createBuffer(1, length, audio.sampleRate);
   const samples = buffer.getChannelData(0);
-  const thump = audio.createBiquadFilter();
-  thump.type = 'lowpass';
-  thump.frequency.value = 1250;
   for (let index = 0; index < length; index += 1) {
     const time = index / audio.sampleRate;
-    const noise = (Math.random() * 2 - 1) * Math.exp(-time * 26);
-    const bass = Math.sin(time * Math.PI * 140) * Math.exp(-time * 19);
-    samples[index] = .12 * noise + .24 * bass;
+    const phase = 2 * Math.PI * time * cue.pitch;
+    const tone = Math.sin(phase) * .7 + Math.sin(phase * 3.1) * .3;
+    const noise = (Math.random() * 2 - 1) * Math.exp(-time * 34);
+    const envelope = Math.min(time / .002, 1) * Math.exp(-time * cue.decay);
+    samples[index] = (cue.noise * noise + cue.tone * tone) * envelope;
   }
+  const filter = audio.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = cue.filter;
+  filter.Q.value = .7;
   const source = audio.createBufferSource();
   source.buffer = buffer;
-  source.connect(thump);
-  thump.connect(audio.destination);
+  source.connect(filter).connect(audio.destination);
+  source.onended = () => {
+    source.disconnect();
+    filter.disconnect();
+  };
   source.start();
 }
 
@@ -94,15 +123,39 @@ function questions() {
   ];
 }
 
-function showScare(text) {
+function lockQuestion() {
+  clearTimers();
   playingScare = true;
-  scareText.textContent = text;
-  scare.hidden = false;
-  playImpact();
+  answerList.inert = true;
+  saveState();
+}
+
+function showVisitor(index) {
+  lockQuestion();
+  const selected = answerList.children[index];
+  selected.classList.add('pending');
+  selected.querySelector('.answer-text').textContent = '正在提交…';
   later(() => {
-    playingScare = false;
-    scare.hidden = true;
-  }, 900);
+    scare.hidden = false;
+    playCue('impact');
+  }, 260);
+  later(() => {
+    scare.dataset.phase = 'dark';
+  }, 720);
+  later(() => render(true), 970);
+}
+
+function showIntrusion(index) {
+  lockQuestion();
+  const selected = answerList.children[index];
+  card.dataset.interruption = 'intrusion';
+  selected.classList.add('hijacked');
+  selected.querySelector('.answer-text').textContent = '我打开的是你这份。';
+  selected.querySelector('.marker').textContent = '›';
+  progress.textContent = '他人正在作答';
+  detail.textContent = '第 04 题被另一位答题者重新打开。';
+  playCue('scrape');
+  later(() => render(true), 1600);
 }
 
 function choose(index) {
@@ -116,19 +169,23 @@ function choose(index) {
     if (resistanceChoices.get(step) === index) state.resistance += 1;
     state.step += 1;
   }
-  render(true);
-  if (step === 3) showScare('我也选好了。');
-  if (step === 7 && index === 0) showScare('你看到的是我的桌子。');
+  if (step === 3) {
+    showVisitor(index);
+  } else if (step === 7 && index === 0) {
+    showIntrusion(index);
+  } else {
+    render(true);
+  }
 }
 
 function render(focus = false) {
-  timers.forEach(clearTimeout);
-  timers = [];
-  try {
-    localStorage.setItem(saveKey, JSON.stringify(state));
-  } catch {
-    // A refresh is optional.
-  }
+  clearTimers();
+  playingScare = false;
+  answerList.inert = false;
+  scare.hidden = true;
+  delete scare.dataset.phase;
+  delete card.dataset.interruption;
+  saveState();
 
   const { step } = state;
   const opening = step === -1;
@@ -177,6 +234,8 @@ function render(focus = false) {
   }
 
   if (ended) {
+    later(() => playCue('knock'), 1250);
+    later(() => playCue('knock'), 1520);
     later(() => {
       const object = objects[state.answers[0]] ?? objects[0];
       const line = state.answers[9] === 0
@@ -187,7 +246,7 @@ function render(focus = false) {
       reveal.setAttribute('role', 'status');
       reveal.textContent = line;
       answerList.before(reveal);
-    }, 1150);
+    }, 1750);
   }
 
   document.querySelector('.report-extra')?.remove();
@@ -200,16 +259,10 @@ sound.addEventListener('click', () => {
   unlockAudio();
   sound.textContent = state.muted ? '声音关闭' : '声音开启';
   sound.setAttribute('aria-pressed', String(!state.muted));
-  try {
-    localStorage.setItem(saveKey, JSON.stringify(state));
-  } catch {
-    // The toggle remains available for this playthrough.
-  }
+  saveState();
 });
 
 restart.addEventListener('click', () => {
-  playingScare = false;
-  scare.hidden = true;
   state = { ...freshState(), muted: state.muted };
   render(true);
 });
