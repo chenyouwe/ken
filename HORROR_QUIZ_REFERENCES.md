@@ -89,4 +89,4 @@
 | 《用户满意度调查》GRAY-47 | 第 19 题无论选什么，第 20 题都会原样再问一次，并宣布上次选择无效。 [重复作答源码](https://github.com/Moonnight514430/gray47-survey/blob/main/game.html#L733) |
 | `interactive-horror-quiz` | 猜错时当前按钮变成「不是这个哦」，这一项随即被锁定，其他项还能试。后面还能回看变黑的原题，用题目首字解一个谜。 [按钮源码](https://github.com/rlsama233/interactive-horror-quiz/blob/main/index.html#L542) · [回看与填空](https://github.com/rlsama233/interactive-horror-quiz/blob/main/index.html#L604) |
 
-本作第九题用短暂僵持、回答被抄两次、原按钮回话组成同一段交互。每次都由玩家的点击推进，对方第三次才把自己听到的次数说出来。另一项始终能选，选择会体现在下一题。
+本作第九题的一条支线把短暂僵持、原答案被抄两次、原按钮回话串成一段交互。对方第三次才把自己听到的次数说出来。继续按会进入签名题，另一项随时可以进入留座题。
