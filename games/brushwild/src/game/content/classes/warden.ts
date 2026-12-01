@@ -3,11 +3,11 @@ import { barrier, gain, heal, onCast, onHitDo, onKill, param, selfStatus, stat }
 
 export const WARDEN: ClassDef = {
   id: 'warden',
-  name: 'Warden',
-  tagline: 'The hearth’s shield',
-  about: 'Steel and stubbornness. Wardens fight up close, earn Resolve with every blow given or taken, and spend it on cuts that clear a ring of foes.',
+  name: '守卫',
+  tagline: '守护炉火的盾牌',
+  about: '以钢铁和毅力近身作战。守卫在攻击或受到攻击时积攒决心，再消耗决心挥击周围的敌人。',
   primary: 'might',
-  resource: { name: 'Resolve', max: 100, regen: 0, startFull: false, onHurt: 1.2, decay: [6, 4], color: '#b3341f' },
+  resource: { name: '决心', max: 100, regen: 0, startFull: false, onHurt: 1.2, decay: [6, 4], color: '#b3341f' },
   weapons: ['sword', 'axe', 'mace', 'greatsword', 'greataxe'],
   offhands: ['shield'],
   kit: 0,

@@ -3,11 +3,11 @@ import { gain, heal, onCast, param, selfStatus, stat } from './helpers';
 
 export const STRIDER: ClassDef = {
   id: 'strider',
-  name: 'Strider',
-  tagline: 'Who keeps the roads',
-  about: 'Bow, knife and quick feet. Striders shoot from range or cut up close, spend Breath that returns fast, and tumble out of every blow aimed at them.',
+  name: '行者',
+  tagline: '守望道路的人',
+  about: '善用弓、匕首和敏捷的步伐。行者可以远射或近战，消耗快速恢复的气息，翻滚避开敌人的攻击。',
   primary: 'grace',
-  resource: { name: 'Breath', max: 100, regen: 12, startFull: true, color: '#3d7332' },
+  resource: { name: '气息', max: 100, regen: 12, startFull: true, color: '#3d7332' },
   weapons: ['bow', 'dagger'],
   offhands: ['quiver'],
   kit: 3,

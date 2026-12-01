@@ -3,11 +3,11 @@ import { gain, heal, onCast, onHitDo, param, selfStatus, stat } from './helpers'
 
 export const CYBORG: ClassDef = {
   id: 'cyborg',
-  name: 'Cyborg',
-  tagline: 'Who was trained on everything',
-  about: 'Arrived from somewhere past the edge of the map at level 99 with every skill maxed. Lasers, orbital strikes and a pocket singularity, all running on Compute that refills faster than anyone can spend it.',
+  name: '机械人',
+  tagline: '受过万般训练的人',
+  about: '来自地图边缘之外，初始等级为 99，所有技能均已升满。使用激光、轨道打击和微型奇点，消耗快速恢复的算力。',
   primary: 'mind',
-  resource: { name: 'Compute', max: 400, regen: 80, startFull: true, color: '#2fa8c8' },
+  resource: { name: '算力', max: 400, regen: 80, startFull: true, color: '#2fa8c8' },
   weapons: ['cannon'],
   offhands: [],
   kit: 4,

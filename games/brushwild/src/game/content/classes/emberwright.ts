@@ -3,11 +3,11 @@ import { barrier, gain, onCast, onCastTag, param, selfStatus, stat } from './hel
 
 export const EMBERWRIGHT: ClassDef = {
   id: 'emberwright',
-  name: 'Emberwright',
-  tagline: 'Keeper of the old fires',
-  about: 'Fire, frost and storm, drawn out of the air. Emberwrights keep their distance, spend Focus that returns on its own, and burn, freeze and shock whole packs at once.',
+  name: '炎术师',
+  tagline: '古老火焰的守护者',
+  about: '从空气中召唤火焰、寒霜和风暴。炎术师保持距离作战，消耗会自动恢复的专注，对成群敌人施加灼烧、冰冻和电击。',
   primary: 'mind',
-  resource: { name: 'Focus', max: 100, regen: 8, startFull: true, color: '#48608f' },
+  resource: { name: '专注', max: 100, regen: 8, startFull: true, color: '#48608f' },
   weapons: ['staff', 'wand'],
   offhands: ['focus'],
   kit: 2,
