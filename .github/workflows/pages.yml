@@ -19,14 +19,33 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v5
+      - name: Check out arcade source
+        uses: actions/checkout@v5
+        with:
+          ref: f494dd149cdb11644781350462de9fd8bf3ae956
+          path: .arcade-source
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .arcade-source/games/brushwild/package-lock.json
+            .arcade-source/games/little-city/package-lock.json
       - uses: actions/configure-pages@v5
         id: pages
       - run: npm ci
       - run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/"
+      - name: Build self-hosted arcade
+        working-directory: .arcade-source
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm run setup
+          npm run build
+      - name: Include arcade in Pages artifact
+        run: cp -a .arcade-source/dist/arcade dist/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
