@@ -152,3 +152,5 @@ strong {
   background: #222532;
   pointer-events: none;
 }
+
+.chase { --shade: #694334; --glow: #9b6040; }

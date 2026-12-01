@@ -80,7 +80,7 @@ const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.ran
 
 // ── which language (src/i18n) ────────────────────────────────────────────
 // Before anything says a word: ?lang= (a preview), the player's choice in the menu, the browser's languages.
-await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
+await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: ['zh'], path: location.pathname }));
 // The festival the winter brings follows the language: the Spring Festival for Chinese speakers.
 setFestivalStyle(festivalStyleFor(currentLang()));
 // The tab's name in the player's language (a link shared in another opens with that language's title).

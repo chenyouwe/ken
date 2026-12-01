@@ -20,6 +20,7 @@ python3 -m http.server 8000 --directory dist
 | --- | --- | --- |
 | Brushwild | `games/brushwild/src/` | [941a400，MIT](https://github.com/kevintngo/procedural-rpg/tree/941a4008cf7bc64f50de5932458c148a7cbf927d) |
 | Little City | `games/little-city/src/` | [b8fa39b，MIT](https://github.com/yaoderek/littlecity.io/tree/b8fa39b5779db8dd8d6b21bc5f3175aff5e144a4) |
+| 红土追车 | `games/red-clay-chase/js/` | [a929a53，MIT](https://github.com/noclipepe/red-clay-chase/tree/a929a5327982b9d220c31e751316b385a11c6b1f) |
 
 Brushwild 和 Little City将主画布渲染比例上限降到 1.5。Little City 的建造玩法使用站内资源，当前构建关闭上游论坛和分析。上游许可证保留在各源码目录中。
 

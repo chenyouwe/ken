@@ -1,6 +1,7 @@
 const games = {
   brushwild: 'Brushwild',
   'little-city': 'Little City',
+  'red-clay-chase': '红土追车',
 };
 
 const game = new URLSearchParams(location.search).get('game');
@@ -11,7 +12,7 @@ const link = document.querySelector('#launch-link');
 
 if (Object.prototype.hasOwnProperty.call(games, game)) {
   const name = games[game];
-  const destination = './games/' + game + '/index.html';
+  const destination = './games/' + game + '/index.html' + (game === 'red-clay-chase' ? '?q=low' : '');
   title.textContent = name;
   document.title = name + ' · 掌游';
   link.href = destination;

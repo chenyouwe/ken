@@ -33,6 +33,7 @@ buildViteGame('brushwild', [
   'preact', '@preact/signals', '@preact/signals-core',
 ]);
 buildViteGame('little-city', ['three', 'posthog-js']);
+cpSync(path.join(gameRoot, 'red-clay-chase'), path.join(gameOutput, 'red-clay-chase'), { recursive: true });
 
 for (const file of ['index.html', 'style.css', 'play.html', 'play.js', 'lobby.js']) {
   copyFileSync(path.join(root, file), path.join(output, file));

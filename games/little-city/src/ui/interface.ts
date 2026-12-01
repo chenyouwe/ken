@@ -42,7 +42,7 @@ import { createGhostPace, ghostFor, ghostForLand, ghostForRun } from './ghost';
 import { createGuide, type Guide } from './guide';
 import { areaCorner, clampLength, createScrollSteps, growthOf, maxLengthOf, planRun, type Run } from './length';
 import { createMarkers } from './markers';
-import { COFFEE_URL, createMenu } from './menu';
+import { createMenu } from './menu';
 import { createTownsSheet, type TownsHost } from './towns';
 import { createForumButton, FORUM_URL, forumGuideSection, type ForumAppHost, type ForumButton } from './forum-button';
 import { faceZone, pickCell, type Pick } from './pick';
@@ -817,18 +817,6 @@ export function createInterface(host: InterfaceHost): Interface {
       keyHint(mac ? '\u2318Z' : 'Ctrl Z', t('undo')),
     ]),
   );
-  // The tip jar (Derek, 2026-11-25: the menu is too hidden; "a small icon in the corner or just link txt
-  // that says buy me a coffee"). Small and quiet, never in the way: bottom right on a wide screen, under
-  // the left buttons where the tray takes the bottom (ui.css); on a phone it is the menu's last row instead
-  // (menu.ts). Gone while flying, like everything else.
-  const coffee = el('a', {
-    class: 'lc-coffee',
-    html: icon('coffee'),
-    attrs: { href: COFFEE_URL, target: '_blank', rel: 'noopener', 'data-ui': 'coffee' },
-    on: { click: () => track('coffee_clicked', { from: 'corner' }) },
-  });
-  coffee.append(el('span', { text: t('Buy me a coffee') }));
-  root.append(coffee);
   const slots = Math.max(...DRAWER_IDS.map((d) => drawerItems(d).length));
   tray.el.style.setProperty('--lc-slots', String(slots));
   (host.parent ?? document.body).append(root);
