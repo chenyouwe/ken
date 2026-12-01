@@ -36,7 +36,7 @@ export class Plates {
       this.float(d.target, String(d.amount), d.target.kind === 'player' ? 'hurt' : d.dot ? 'dot' : d.crit ? 'crit' : '');
     });
     bus.on('miss', (d) => { if (game.settings.damageNumbers !== 'off') this.float(d.target, d.text, 'miss'); });
-    bus.on('xp', (d) => { const p = game.player; if (game.settings.damageNumbers === 'all') this.floatAt(p.x, p.y + 2.5, p.z, `+${d.amount} xp`, 'xp'); });
+    bus.on('xp', (d) => { const p = game.player; if (game.settings.damageNumbers === 'all') this.floatAt(p.x, p.y + 2.5, p.z, `+${d.amount} 经验`, 'xp'); });
     bus.on('heal', (d) => { if (d.entity.kind === 'player' && !d.focus && d.amount && d.amount > 2) this.floatAt(d.entity.x, d.entity.y + 2.1, d.entity.z, `+${Math.round(d.amount)}`, 'heal'); });
     bus.on('zone:enter', () => this.clear());
     bus.on('character:loaded', () => this.clear());
@@ -138,7 +138,7 @@ export class Plates {
           const m = e as Monster;
           el.className = 'np' + (m.boss ? ' boss' : m.elite ? ' elite' : '');
           const affixes = m.affixes.map((a) => ELITE_AFFIXES[a]?.name).filter(Boolean).join(' · ');
-          el.innerHTML = `${esc(m.name)}<small>Lv ${m.level}</small>${affixes ? `<em>${esc(affixes)}</em>` : ''}<span class="mini"><i></i><b></b></span>`;
+          el.innerHTML = `${esc(m.name)}<small>等级 ${m.level}</small>${affixes ? `<em>${esc(affixes)}</em>` : ''}<span class="mini"><i></i><b></b></span>`;
         } else if (e.kind === 'npc') {
           el.className = 'np npc';
           el.innerHTML = `${esc(e.name)}<small>${esc((e as Npc).title)}</small>`;

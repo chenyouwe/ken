@@ -9,15 +9,15 @@ function words(id: string): string {
   const second = skillDef(c.bar[1] ?? '')?.name ?? 'your second skill';
   const k = bindingLabel;
   switch (id) {
-    case 'walk': return touch ? 'Push the stick to walk to the ring, or tap the ground there.' : pad ? 'Push the left stick to walk to the ring.' : 'Click the ground to walk to the ring. W A S D walk too.';
-    case 'look': return touch ? 'Drag the picture to turn the view. Pinch to zoom.' : pad ? 'Push the right stick to turn the view.' : 'Hold the right mouse button and drag to turn the view. The wheel zooms.';
-    case 'fight': return touch ? `Tap the big button to attack the Sproutling with ${basic}.` : pad ? `Press ${k('interact')} to attack the Sproutling with ${basic}.` : `Click the Sproutling to attack it with ${basic}.`;
-    case 'skill': return touch ? `Tap the ringed button: ${second}.` : `Press ${k('slot2')} for ${second}.`;
-    case 'bounty': return touch ? 'Tap the warden and take a bounty from their board.' : 'Click the warden and take a bounty from their board.';
-    case 'tip:dodge': return `Hatching on the ground means a blow is coming there. Step out of it, or press ${touch ? 'the Evade button' : k('evade')} to roll through.`;
-    case 'tip:tonic': return touch ? 'Low on health: tap the red flask.' : `Low on health: press ${k('potion')} to drink a tonic.`;
-    case 'tip:points': return touch ? 'A skill point to spend: open the skill tree.' : `A skill point to spend: press ${k('skills')} for the skill tree.`;
-    case 'tip:loot': return touch ? 'You found gear: open your inventory to wear it.' : `You found gear: press ${k('inventory')} to compare it and wear it.`;
+    case 'walk': return touch ? "推动摇杆走到圆圈处，也可点按地面。" : pad ? "推动左摇杆走到圆圈处。" : "点击地面走到圆圈处，也可用 WASD 移动。";
+    case 'look': return touch ? "拖动画面旋转视角，双指缩放。" : pad ? "推动右摇杆旋转视角。" : "按住鼠标右键拖动来旋转视角，滚轮缩放。";
+    case 'fight': return touch ? `点按大按钮，用「${basic}」攻击嫩芽怪。` : pad ? `按 ${k('interact')}，用「${basic}」攻击嫩芽怪。` : `点击嫩芽怪，用「${basic}」攻击。`;
+    case 'skill': return touch ? `点按带圆环的按钮，释放「${second}」。` : `按 ${k('slot2')} 释放「${second}」。`;
+    case 'bounty': return touch ? "点按守卫，在告示板上接取悬赏。" : "点击守卫，在告示板上接取悬赏。";
+    case 'tip:dodge': return `地上的斜线预示即将落下的攻击。走出范围，或用${touch ? '闪避键' : k('evade')}翻滚躲开。`;
+    case 'tip:tonic': return touch ? "生命不足：点按红色药瓶。" : `生命不足：按 ${k('potion')} 喝药剂。`;
+    case 'tip:points': return touch ? "获得技能点：打开技能树分配。" : `获得技能点：按 ${k('skills')} 打开技能树分配。`;
+    case 'tip:loot': return touch ? "找到了装备：打开物品栏穿戴。" : `找到了装备：按 ${k('inventory')} 打开物品栏，比较并穿戴。`;
     default: return '';
   }
 }
@@ -42,17 +42,17 @@ export function GuidePlate() {
   }, [msg]);
   useEffect(() => g.bus.on('guide:done', (d) => {
     if (d.quiet) return;
-    if (d.skipped) log('First steps skipped. The menu has them.');
-    else toast('You know the way now', 'Esc opens the menu, and How to Play.', 4);
+    if (d.skipped) log("已跳过新手指引。可从菜单重新开启。");
+    else toast("你已掌握基本操作", "Esc 打开菜单，也可查看游戏玩法。", 4);
   }), []);
   if (!msg) return null;
   return (
-    <section id="guide" class={`plate ${msg.tip ? 'tip' : ''}`} aria-label="What to try next">
+    <section id="guide" class={`plate ${msg.tip ? 'tip' : ''}`} aria-label="接下来可以尝试">
       <div class="words">
-        {!msg.tip && <div class="label">First steps · {(msg.index ?? 0) + 1} of {msg.total}</div>}
+        {!msg.tip && <div class="label">新手指引 · {(msg.index ?? 0) + 1} / {msg.total}</div>}
         <p role="status" aria-live="polite">{words(msg.id)}</p>
       </div>
-      {!msg.tip && <button type="button" class="btn" aria-label="Skip the first steps" onClick={() => g.bus.emit('guide:skip')}>Skip</button>}
+      {!msg.tip && <button type="button" class="btn" aria-label="跳过新手指引" onClick={() => g.bus.emit('guide:skip')}>跳过</button>}
     </section>
   );
 }
@@ -78,6 +78,6 @@ export function GuideArrow() {
     if (t !== arrowRef.current) setArrow((arrowRef.current = t));
   }), []);
   if (!arrow) return null;
-  return <div id="guide-arrow" aria-hidden="true" style={{ transform: arrow }}><svg viewBox="0 0 44 44"><path d="M6 22h26M22 10l12 12-12 12" fill="none" stroke="#f1ebdc" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /><path d="M6 22h26M22 10l12 12-12 12" fill="none" stroke="#d64634" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" /></svg></div>;
+  return <div id="guide-arrow" aria-hidden="true" style={{ transform: arrow }}><svg viewBox="0 0 44 44"><path d="M6 22h26M22 10l12 12-12 12" fill="无" stroke="#f1ebdc" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /><path d="M6 22h26M22 10l12 12-12 12" fill="无" stroke="#d64634" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" /></svg></div>;
 }
 const arrowRef: { current: string | null } = { current: null };

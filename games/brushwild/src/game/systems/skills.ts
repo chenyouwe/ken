@@ -95,7 +95,7 @@ export class Skills {
     const g = this.game, p = g.player, P = s.params, def = s.def;
     if (p.dead || g.status.stopped(p) || p.dash) return false;
     if ((p.cooldowns[def.id] ?? 0) > 0) return false;
-    if (!this.canAfford(s)) { if (!quiet) this.deny(`Not enough ${p.build.cls.resource.name}.`); return false; }
+    if (!this.canAfford(s)) { if (!quiet) this.deny(`${p.build.cls.resource.name}不足。`); return false; }
 
     const aim = this.aim(def, target);
     p.resource -= P.cost ?? 0;

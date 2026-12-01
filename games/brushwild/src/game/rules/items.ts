@@ -86,7 +86,7 @@ const pctText = (v: number) => `${+(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`;
 export function formatValue(v: number, format: 'pct' | 'int' | 'sec' | 'num' | 'whole'): string {
   if (format === 'pct') return pctText(v);
   if (format === 'int' || format === 'whole') return String(Math.round(v));
-  if (format === 'sec') return `${+v.toFixed(1)} seconds`;
+  if (format === 'sec') return `${+v.toFixed(1)} 秒`;
   return String(+v.toFixed(1));
 }
 
@@ -94,7 +94,7 @@ export interface AffixLine { text: string; range?: string; implicit?: boolean; g
 
 export function affixText(a: AffixDef, v: number, skill?: SkillId): string {
   const shown = a.whole || a.scale === 'flat' || a.scale === 'attr' ? String(Math.round(v)) : a.stat === 'lifeRegen' ? v.toFixed(1) : pctText(v);
-  return a.text.replace('{v}', shown).replace('{skill}', skill ? (skillDef(skill)?.name ?? skill) : 'a skill');
+  return a.text.replace('{v}', shown).replace('{skill}', skill ? (skillDef(skill)?.name ?? skill) : '一项技能');
 }
 
 export function affixLines(it: ItemInstance): AffixLine[] {
@@ -125,7 +125,90 @@ export function typeLine(it: ItemInstance): string {
   return `${tierName(it.ilvl)} ${b?.name ?? it.base}`;
 }
 
+const rarePrefix: Record<string, string> = {
+  Bramble: '荆丛',
+  Gloom: '幽暗',
+  Hearth: '炉火',
+  Ash: '灰烬',
+  Thorn: '棘刺',
+  Dusk: '薄暮',
+  Ember: '余烬',
+  Rime: '冰霜',
+  Storm: '风暴',
+  Moss: '苔藓',
+  Iron: '钢铁',
+  Hollow: '深谷',
+  Wren: '鹪鹩',
+  Briar: '野蔷薇',
+  Ink: '墨色',
+  Lantern: '提灯',
+  Cinder: '焦炭',
+  Tallow: '烛脂',
+  Raven: '渡鸦',
+  Fern: '青蕨',
+  Quill: '羽笔',
+  Saltmarsh: '盐沼',
+  Larch: '落叶松',
+  Kestrel: '红隼',
+};
+const rareSuffix: Record<string, string> = {
+  Bite: '咬痕',
+  Edge: '刀锋',
+  Fang: '尖牙',
+  Song: '战歌',
+  Reaver: '掠夺者',
+  Whisper: '低语',
+  Brand: '烙印',
+  Spite: '怨念',
+  Thorn: '尖刺',
+  Ward: '护符',
+  Bulwark: '壁垒',
+  Wall: '坚壁',
+  Eye: '之眼',
+  Lamp: '明灯',
+  Keeper: '守护者',
+  Crown: '冠冕',
+  Cowl: '兜帽',
+  Brow: '额饰',
+  Visage: '面具',
+  Hood: '风帽',
+  Coat: '外衣',
+  Mantle: '披风',
+  Shell: '甲壳',
+  Hide: '皮甲',
+  Carapace: '硬壳',
+  Grip: '握持',
+  Grasp: '擒拿',
+  Touch: '触感',
+  Knuckles: '指节',
+  Fist: '铁拳',
+  Stride: '步幅',
+  Legguards: '护腿',
+  Wraps: '裹腿',
+  Greaves: '胫甲',
+  Tread: '足印',
+  Step: '脚步',
+  Road: '长路',
+  Trail: '小径',
+  Heels: '后跟',
+  Charm: '饰符',
+  Locket: '挂坠',
+  Heart: '心印',
+  Token: '信物',
+  Talisman: '护身符',
+  Loop: '环扣',
+  Band: '指环',
+  Coil: '盘环',
+  Circle: '圆环',
+  Seal: '封印',
+};
+
 export function displayName(it: ItemInstance): string {
+  if (it.unique && UNIQUE[it.unique]) return UNIQUE[it.unique].name;
+  if (it.name && it.rarity === 'rare') {
+    const [first, last] = it.name.split(' ');
+    if (rarePrefix[first] && rareSuffix[last]) return rarePrefix[first] + rareSuffix[last];
+  }
   if (it.name) return it.name;
   const b = BASE[it.base];
   if (it.rarity === 'magic' && it.affixes.length) return `${AFFIX[it.affixes[0].id]?.adj ?? ''} ${typeLine(it)}`.trim();
@@ -149,11 +232,11 @@ export function salvageYield(it: ItemInstance): { id: string; n: number }[] {
 
 export function canEquip(cls: ClassDef, it: ItemInstance, level: number): { ok: boolean; reason?: string } {
   const b = BASE[it.base];
-  if (!b) return { ok: false, reason: 'Unknown item.' };
-  if (b.kind === 'weapon' && !cls.weapons.includes(b.type!)) return { ok: false, reason: `A ${cls.name} cannot wield a ${b.name.toLowerCase()}.` };
-  if (b.kind === 'offhand' && !cls.offhands.includes(b.type!)) return { ok: false, reason: `A ${cls.name} cannot use a ${b.name.toLowerCase()}.` };
+  if (!b) return { ok: false, reason: '未知物品。' };
+  if (b.kind === 'weapon' && !cls.weapons.includes(b.type!)) return { ok: false, reason: `${cls.name}无法使用武器「${b.name}」。` };
+  if (b.kind === 'offhand' && !cls.offhands.includes(b.type!)) return { ok: false, reason: `${cls.name}无法使用副手装备「${b.name}」。` };
   const req = requiredLevel(it);
-  if (level < req) return { ok: false, reason: `Requires level ${req}.` };
+  if (level < req) return { ok: false, reason: `需要达到 ${req} 级。` };
   return { ok: true };
 }
 

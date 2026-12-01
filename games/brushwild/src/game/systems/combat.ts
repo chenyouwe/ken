@@ -128,7 +128,7 @@ export class Combat {
     const g = this.game, p = g.player;
     if (p.dead || p.invuln > 0) return;
     if (Math.hypot(p.x - m.x, p.z - m.z) > m.def.range + m.radius + 0.55) {
-      g.bus.emit('miss', { target: p, text: 'Dodged' });
+      g.bus.emit('miss', { target: p, text: '闪避' });
       return;
     }
     this.hurtHero(m, 1);
@@ -137,12 +137,12 @@ export class Combat {
   hurtHero(m: Monster, mult = 1, quiet = false, element: Element = 'physical'): boolean {
     const g = this.game, p = g.player;
     if (p.dead) return false;
-    if (p.invuln > 0) { if (!quiet) g.bus.emit('miss', { target: p, text: 'Untouched' }); return false; }
+    if (p.invuln > 0) { if (!quiet) g.bus.emit('miss', { target: p, text: '免疫' }); return false; }
     const night = 1 + 0.2 * g.stakes.night();
     const res = resolveHit(this.monsterAttacker(m), this.heroDefender(Math.hypot(p.x - m.x, p.z - m.z)), {
       base: m.atk * mult * night * (0.85 + g.rng.next() * 0.3), element, tags: [], canCrit: false,
     }, g.rng);
-    if (res.dodged) { if (!quiet) g.bus.emit('miss', { target: p, text: 'Dodged' }); return false; }
+    if (res.dodged) { if (!quiet) g.bus.emit('miss', { target: p, text: '闪避' }); return false; }
     this.damage(p, res.amount, m, false, element, res.blocked);
     if (m.affixes.includes('frostbound')) g.status.apply(p, 'chill', 2, 0.3);
     if (m.affixes.includes('vampiric')) m.hp = Math.min(m.maxHp, m.hp + res.amount * 1.5);

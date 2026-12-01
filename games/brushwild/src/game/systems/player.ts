@@ -71,7 +71,7 @@ export class PlayerSystem {
   drink(): boolean {
     const g = this.game, p = g.player, c = p.char;
     if (p.dead || p.potionCd > 0) return false;
-    if (c.potions <= 0) { g.bus.emit('log', { text: 'No tonics left. Waystones refill them.' }); g.bus.emit('deny'); return false; }
+    if (c.potions <= 0) { g.bus.emit('log', { text: '药剂已用完，可在传送石补充。' }); g.bus.emit('deny'); return false; }
     if (p.hp >= p.maxHp) return false;
     c.potions--;
     p.potionCd = 1.2;
@@ -198,7 +198,7 @@ export class PlayerSystem {
         g.bus.emit('attune', { x: site.x, y: g.world.surface(site.x, site.z), z: site.z, name: site.name });
       } else if (p.char.potions < p.build.derived.potionCharges && p.calm > 2) {
         p.char.potions = p.build.derived.potionCharges;
-        g.bus.emit('log', { text: 'Your tonics are refilled.' });
+        g.bus.emit('log', { text: '药剂已补满。' });
       }
     }
     p.safe = !!(site && site.safe && d < site.safe);

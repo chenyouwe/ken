@@ -49,7 +49,7 @@ export const SPECIALS: Record<SpecialDef['kind'], Special<any>> = {
         m.lift = 0;
         g.bus.emit('slam', { x: m.x, y: m.y, z: m.z, r: s.r });
         if (Math.hypot(g.player.x - m.x, g.player.z - m.z) < s.r + 0.2) g.combat.hurtHero(m, sp.mult, false, sp.element);
-        else g.bus.emit('miss', { target: g.player, text: 'Dodged' });
+        else g.bus.emit('miss', { target: g.player, text: '闪避' });
         s.phase = 2; s.t = 0;
         return still;
       }
@@ -85,7 +85,7 @@ export const SPECIALS: Record<SpecialDef['kind'], Special<any>> = {
         const hit = !p.dead && Math.hypot(p.x - m.x, p.z - m.z) < m.radius + p.radius + 0.3;
         if (hit) { g.combat.hurtHero(m, sp.mult, false, sp.element); s.phase = 2; s.t = 0; return still; }
         if (s.left <= 0 || s.stuck > 0.08) {
-          g.bus.emit('miss', { target: m, text: 'Winded' });
+          g.bus.emit('miss', { target: m, text: '力竭' });
           m.ai.stun = num(sp.winded, 1.4);
           rest(m);
           return finished;
@@ -166,7 +166,7 @@ export const SPECIALS: Record<SpecialDef['kind'], Special<any>> = {
           s.done = true; s.t = 0;
           g.bus.emit('slam', { x: m.x, y: m.y, z: m.z, r: s.r, heavy: true });
           if (!p.dead && Math.hypot(p.x - m.x, p.z - m.z) < s.r) g.combat.hurtHero(m, sp.mult, false, sp.element);
-          else if (!p.dead && Math.hypot(p.x - m.x, p.z - m.z) < s.r + 3) g.bus.emit('miss', { target: p, text: 'Dodged' });
+          else if (!p.dead && Math.hypot(p.x - m.x, p.z - m.z) < s.r + 3) g.bus.emit('miss', { target: p, text: '闪避' });
         }
         return still;
       }
@@ -181,7 +181,7 @@ export const SPECIALS: Record<SpecialDef['kind'], Special<any>> = {
     begin(g, m, sp): GuardState {
       m.guard = true;
       const hold = num(sp.hold, 1.5) * g.settings.telegraphScale;
-      g.bus.emit('miss', { target: m, text: 'Guarding' });
+      g.bus.emit('miss', { target: m, text: '格挡' });
       g.bus.emit('guard', { entity: m, t: hold });
       return { t: 0, warned: false, r: num(sp.r) * reach(m), snapped: false };
     },

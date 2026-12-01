@@ -32,7 +32,7 @@ export class Stakes {
 
   private leave(x: number, z: number, n: number, resting: boolean): void {
     const d = this.game.loot.spawn({ type: 'gold', n }, x, z, x, z, true);
-    d.satchel = true; d.scale = 1.5; d.name = `Your glint ×${n}`;
+    d.satchel = true; d.scale = 1.5; d.name = `遗落的闪金 ×${n}`;
     if (resting) { d.age = 1; d.grow = 1; }
   }
 

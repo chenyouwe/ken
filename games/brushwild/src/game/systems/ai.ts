@@ -144,8 +144,8 @@ export class MonsterAI {
     }
     if (m.boss && ai.phase !== 2 && m.hp < m.maxHp * 0.5) {
       ai.phase = 2;
-      g.bus.emit('miss', { target: m, text: 'Enraged' });
-      g.bus.emit('log', { text: `<em>${m.name}</em> calls for help!` });
+      g.bus.emit('miss', { target: m, text: '激怒' });
+      g.bus.emit('log', { text: `<em>${m.name}</em>正在呼唤援军！` });
       g.shake(0.6);
       g.spawner.summonAround(m, 3);
     }

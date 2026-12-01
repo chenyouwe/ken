@@ -6,6 +6,7 @@ import { classArt } from './art';
 import { bindingLabel } from './hud';
 import { CLASS_LIST, CLASSES, skillDef } from '../game/content/classes';
 import { DIFFICULTY } from '../game/content/monsters';
+import { BASES } from '../game/content/items';
 import { ATTRIBUTE_INFO } from '../game/rules/stats';
 import type { ClassId, Difficulty } from '../game/types';
 import type { HeroSummary } from '../game/save/store';
@@ -35,7 +36,7 @@ export function Title({ session }: { session: Session }) {
         <h1>笔绘荒野</h1>
         <p class="tag">用笔与纸描绘的开放世界</p>
         <div class="title-actions">
-          {last ? <button ref={first} type="button" class="primary" onClick={() => session.play(last.id)}>Continue · {last.name}, level {last.level} {CLASSES[last.classId].name}</button>
+          {last ? <button ref={first} type="button" class="primary" onClick={() => session.play(last.id)}>继续 · {last.name}，等级 {last.level} {CLASSES[last.classId].name}</button>
             : <button ref={first} type="button" class="primary" onClick={() => (ui.screen.value = 'create')}>开始冒险</button>}
           {heroes.length > 0 && <button type="button" onClick={() => (ui.screen.value = 'heroes')}>选择角色</button>}
           {heroes.length > 0 && <button type="button" onClick={() => (ui.screen.value = 'create')}>创建角色</button>}
@@ -58,9 +59,9 @@ export function Heroes({ session }: { session: Session }) {
           {heroes.map((h) => (
             <li class="hero">
               <button type="button" class="hero-play" onClick={() => session.play(h.id)}>
-                <strong>{h.name}</strong><span>Level {h.level} {CLASSES[h.classId].name} · {DIFFICULTY[h.difficulty as Difficulty]?.name ?? 'Normal'} · {Math.floor(h.played / 3600)}h {Math.floor(h.played / 60) % 60}m</span>
+                <strong>{h.name}</strong><span>等级 {h.level} {CLASSES[h.classId].name} · {DIFFICULTY[h.difficulty as Difficulty]?.name ?? "普通"} · {Math.floor(h.played / 3600)} 小时 {Math.floor(h.played / 60) % 60} 分钟</span>
               </button>
-              <button type="button" class="btn danger small" aria-label={`Let ${h.name} go`} onClick={() => confirmThen(`Let ${h.name} go?`, `${h.name}, level ${h.level}, and everything they carry will be gone for good. The stash is kept.`, 'Let them go', () => session.remove(h.id), true)}>Let go</button>
+              <button type="button" class="btn danger small" aria-label={`删除「${h.name}」`} onClick={() => confirmThen(`删除「${h.name}」？`, `将永久删除 ${h.level} 级角色「${h.name}」及其随身物品，储物箱内容会保留。`, "删除角色", () => session.remove(h.id), true)}>删除</button>
             </li>
           ))}
         </ul>
@@ -91,7 +92,7 @@ export function Create({ session }: { session: Session }) {
           {CLASS_LIST.map((k) => (
             <button type="button" role="radio" aria-checked={k.id === cls} class={`class-card ${k.id === cls ? 'on' : ''}`} onClick={() => pick(k.id)}>
               <Painting class="class-art" deps={k.id} paint={(px) => classArt(k.id, px)} />
-              <strong>{k.name}{k.startLevel ? <em class="class-level">Lv {k.startLevel}</em> : null}</strong><small>{k.tagline}</small>
+              <strong>{k.name}{k.startLevel ? <em class="class-level">等级 {k.startLevel}</em> : null}</strong><small>{k.tagline}</small>
               <span class="class-skills">{k.start.map((id) => { const d = skillDef(id)!; return <Icon svg={skillIcon(d.icon, d.element)} />; })}</span>
             </button>
           ))}
@@ -100,15 +101,15 @@ export function Create({ session }: { session: Session }) {
         <div class="sheet">
           <div><span>主要属性</span>{ATTRIBUTE_INFO[c.primary].name}</div>
           <div><span>战斗资源</span>{c.resource.name}</div>
-          <div><span>使用武器</span>{c.weapons.join(', ')}</div>
+          <div><span>使用武器</span>{c.weapons.map((kind) => BASES.find((item) => item.kind === 'weapon' && item.type === kind)?.name ?? kind).join('、')}</div>
           {c.startLevel
-            ? <div><span>初始状态</span>Level {c.startLevel}, every skill maxed</div>
-            : <div><span>初始技能</span>{c.start.map((id) => skillDef(id)!.name).join(' and ')}</div>}
+            ? <div><span>初始状态</span>等级 {c.startLevel}，所有技能已升满</div>
+            : <div><span>初始技能</span>{c.start.map((id) => skillDef(id)!.name).join('、')}</div>}
         </div>
-        <Swatches label={cls === 'emberwright' ? 'Robe' : cls === 'cyborg' ? 'Armour' : 'Tunic'} list={TUNICS} value={look.tunic} onPick={(i) => setLook({ ...look, tunic: i })} />
+        <Swatches label={cls === 'emberwright' ? "法袍" : cls === 'cyborg' ? "盔甲" : "上衣"} list={TUNICS} value={look.tunic} onPick={(i) => setLook({ ...look, tunic: i })} />
         {cls !== 'cyborg' && <Swatches label="发型" list={HAIRS} value={look.hair} onPick={(i) => setLook({ ...look, hair: i })} />}
         <label class="name-field"><span>名字</span><input type="text" maxLength={20} value={name} placeholder={c.heroName ?? c.name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} /></label>
-        <Choice label="难度" hint={DIFFICULTY[diff].desc + ' It can be changed later, in a town.'} value={diff} options={Object.entries(DIFFICULTY).filter(([k]) => k !== 'nightmare').map(([k, v]) => [k, v.name]) as [Difficulty, string][]} onChange={setDiff} />
+        <Choice label="难度" hint={DIFFICULTY[diff].desc + ' 之后可在城镇内调整难度。'} value={diff} options={Object.entries(DIFFICULTY).filter(([k]) => k !== 'nightmare').map(([k, v]) => [k, v.name]) as [Difficulty, string][]} onChange={setDiff} />
         <div class="pair">
           <button type="button" class="btn" onClick={back}>返回</button>
           <button type="button" class="btn primary" onClick={() => session.create(cls, name, diff, look)}>开始</button>
@@ -134,7 +135,7 @@ export function PauseMenu({ session }: { session: Session }) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => { first.current?.focus(); }, []);
   return (
-    <section class="overlay plate menu" role="dialog" aria-label="Menu">
+    <section class="overlay plate menu" role="dialog" aria-label="菜单">
       <h2>已暂停</h2>
       <button ref={first} type="button" class="btn primary" onClick={() => closeAll()}>返回游戏</button>
       <button type="button" class="btn" onClick={() => openPanel('skills')}>技能树</button>
@@ -150,32 +151,32 @@ export function Help() {
   const g = getGame();
   const k = bindingLabel;
   const rows: [string, string][] = g.touch ? [
-    ['Stick', 'Your left thumb walks. Push it part-way to stroll.'],
-    ['Tap', 'Tap the picture to walk to a spot, attack a creature or talk to townsfolk.'],
-    ['Big button', 'Uses your first skill on the nearest creature, talks, or opens a door. Hold it to keep fighting.'],
-    ['Round buttons', 'Your other skills, a tonic and Evade.'],
-    ['Drag / pinch', 'Turn and tilt the view, and zoom.'],
+    ["摇杆", "左拇指控制移动。轻推摇杆可慢走。"],
+    ["点按", "点按画面可行走、攻击怪物或与居民交谈。"],
+    ["大按键", "对最近的怪物施放第一个技能，也可交谈或开门。按住可持续战斗。"],
+    ["圆形按键", "其他技能、药剂和闪避。"],
+    ["拖动或双指缩放", "旋转、俯仰和缩放视角。"],
   ] : [
-    ['Left click', `Walk; click a creature to fight it with your first skill (${k('slot1')}).`],
-    [`${k('slot2')}, ${k('slot3')}–${k('slot6')}`, 'Your other skills. They aim at your target, or at the cursor.'],
-    [k('evade'), 'Evade: a quick roll, untouchable while it lasts. Every hero has it.'],
-    [k('potion'), 'Drink a tonic. Waystones refill them.'],
-    [k('interact'), 'Attack the nearest creature, talk, or use a door.'],
-    ['W A S D', 'Walk by hand.'],
-    [`${k('standStill')} + click`, 'Attack where you point without moving.'],
-    ['Right drag, Q / E, wheel', 'Turn, tilt and zoom the view.'],
-    [`${k('inventory')} · ${k('character')} · ${k('skills')}`, 'Inventory, character sheet, skill tree.'],
-    [`${k('map')} · ${k('journal')} · Esc`, 'Map and waystones, journal, menu.'],
-    [k('showLabels'), 'Hold to label every item on the ground, and see each line’s possible range in tooltips.'],
+    ["鼠标左键", `点击地面移动，点击怪物用首个技能（${k('slot1')}）攻击。`],
+    [`${k('slot2')}, ${k('slot3')}–${k('slot6')}`, "其他技能会朝目标或光标所在位置施放。"],
+    [k('evade'), "快速翻滚，期间免受攻击。每位角色都能使用。"],
+    [k('potion'), "喝一瓶药剂。传送石可以补满药剂。"],
+    [k('interact'), "攻击最近的敌人、对话或开门。"],
+    ['W A S D', "手动行走。"],
+    [`${k('standStill')} + 点击`, "原地攻击指向的位置。"],
+    ["右键拖动、Q / E、滚轮", "旋转、俯仰和缩放视角。"],
+    [`${k('inventory')} · ${k('character')} · ${k('skills')}`, "物品栏、角色属性、技能树。"],
+    [`${k('map')} · ${k('journal')} · Esc`, "地图、传送石、日志和菜单。"],
+    [k('showLabels'), "按住即可标出地面物品，并在提示框显示词缀范围。"],
   ];
   return (
-    <section class="overlay plate help" role="dialog" aria-label="How to play">
-      <header><h2>游戏玩法</h2><div class="head-actions"><button type="button" class="x" aria-label="Close" onClick={() => closePanel('help')}>×</button></div></header>
+    <section class="overlay plate help" role="dialog" aria-label="游戏玩法">
+      <header><h2>游戏玩法</h2><div class="head-actions"><button type="button" class="x" aria-label="关闭" onClick={() => closePanel('help')}>×</button></div></header>
       <div class="body">
         <div class="keys-list">{rows.map(([a, b]) => <><kbd>{a}</kbd><span>{b}</span></>)}</div>
-        <p class="dim">Every level gives a skill point for the skill tree. Basic skills build your resource; Core skills spend it. Each skill can be enhanced, then upgraded one of two ways.</p>
-        <p class="dim">Gear comes in five rarities: Common, Magic, Rare, Legendary (with a power of its own) and Unique. Compare in the tooltip; smiths salvage what you do not want and enchant what you keep.</p>
-        <p class="dim">Mustard hatching on the ground means a blow is coming there: step out of it, or Evade through it. The farther from Hearthmere, the stronger the wilds; crypts and hollows hold an Inkbound and a hoard.</p>
+        <p class="dim">每次升级获得一个技能点。基础技能积累资源，核心技能消耗资源。每项技能可先强化，再选择一种进阶。</p>
+        <p class="dim">装备分为普通、魔法、稀有、传奇和独特五种品质。提示框可以对比装备。铁匠能分解闲置装备，也能给保留的装备附魔。</p>
+        <p class="dim">地上的黄色斜纹表示该处即将受到攻击，可走开或闪避。离炉泽镇越远，敌人越强。墓穴和洞窟里有墨缚者和宝藏。</p>
       </div>
     </section>
   );

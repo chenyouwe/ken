@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#f2ede3" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>Little City: A hand-drawn city builder in your browser</title>
-    <meta name="description" content="A hand-drawn town diorama builder, free in your browser. Place a few blocks, watch them turn into a town, then watch it come to life." />
+    <title>手绘小城 · 浏览器建造游戏</title>
+    <meta name="description" content="在浏览器里搭建一座手绘小镇。放下几块积木，看它们变成房屋，看小镇慢慢热闹起来。" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
-    <meta name="application-name" content="Little City" />
+    <meta name="application-name" content="手绘小城" />
     <meta name="author" content="Derek Yao" />
-    <meta name="apple-mobile-web-app-title" content="Little City" />
+    <meta name="apple-mobile-web-app-title" content="手绘小城" />
     <!-- Link previews (iMessage, Discord, Slack, X). Crawlers need absolute URLs and do not run scripts,
          so every link shows this one picture, whichever town the link carries. -->
     <!-- The preview is the promo video: apps that play link videos (Discord, Slack, iMessage, Telegram) show it; X shows the still. -->
@@ -41,16 +41,16 @@
     </style>
   </head>
   <body>
-    <canvas id="town" aria-label="Little City: your town, drawn in ink and pencil"></canvas>
+    <canvas id="town" aria-label="手绘小城：用钢笔和彩铅画出你的小镇"></canvas>
     <!-- What the page is, for search engines and screen readers: the game itself is the canvas above.
          Kept true to the game (tools/seo/site.ts has the long version, published at /about/). -->
     <main class="lc-about">
-      <h1>Little City: a hand-drawn city builder in your browser</h1>
-      <p>A hand-drawn town diorama builder, free in your browser. Place a few blocks, watch them turn into a town, then watch it come to life.</p>
-      <p>A house beside a tall tower becomes a chapel. Four blocks stacked by the sea become a lighthouse. Then people move in: the miller carries flour to the bakery, boats go out for fish, and some days there's a market or a wedding on the square. The seasons turn and the lamps come on at dusk.</p>
-      <p>Or grow a whole town on a new island, a harbour town, a castle town or a farming village, and just watch it.</p>
-      <p>Works on computers, iPhone, iPad and Android. Made by Derek Yao.</p>
-      <nav><a href="./about/" tabindex="-1">About Little City</a> · <a href="./guide/" tabindex="-1">The almanac: every special building and how to get it</a></nav>
+      <h1>手绘小城 · 浏览器建造游戏</h1>
+      <p>在浏览器里搭建一座手绘小镇。放下几块积木，看它们变成房屋，看小镇慢慢热闹起来。</p>
+      <p>房屋紧挨高塔就会变成小教堂。海边堆叠四个方块，就能建起灯塔。居民陆续搬来，磨坊工人把面粉送去面包房，渔船出海捕鱼，广场上有时还会办集市或婚礼。四季流转，天黑时街灯亮起。</p>
+      <p>你可以在新岛屿上建造港口小镇、城堡小镇或农庄村落，然后静静地看它运转。</p>
+      <p>支持电脑、iPhone、iPad 和安卓设备。制作：Derek Yao。</p>
+      <nav><a href="./about/" tabindex="-1">关于手绘小城</a> · <a href="./guide/" tabindex="-1">建筑图鉴：特别建筑与解锁方法</a></nav>
     </main>
     <div class="lc-loading" role="status" data-state="loading">
       <svg viewBox="0 0 200 120" aria-hidden="true">
@@ -64,7 +64,7 @@
         <path pathLength="1" style="--i:7" d="M168 22 L180 15 M172 30 L186 29 M170 38 L181 44" />
         <path pathLength="1" style="--i:8" d="M70 108 C80 105 88 110 99 107 M104 112 C112 109 118 113 128 110" />
       </svg>
-      <p class="lc-loading-line">Drawing your town…</p>
+      <p class="lc-loading-line">正在画你的小镇…</p>
     </div>
     <script>
       // The loading line in the player's language, before the game's code arrives. Picks the language the
@@ -82,10 +82,10 @@
         };
         var tags = [];
         try { tags.push(new URLSearchParams(location.search).get('lang') || '', localStorage.getItem('little-city.lang') || ''); } catch (e) {}
-        tags = tags.concat(navigator.languages || [navigator.language || ''], location.pathname.split('/')[1] || '');
+        tags.push('zh');
         for (var i = 0; i < tags.length; i++) {
           var base = String(tags[i]).toLowerCase().split(/[-_]/)[0];
-          if (base === 'en') return null;
+          if (base === 'en') return ['Drawing your town…', "This browser couldn't draw the town. Try reloading, or another browser.", 'en'];
           if (words[base]) return words[base];
         }
         return null;

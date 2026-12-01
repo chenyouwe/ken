@@ -123,7 +123,7 @@ export class Loot {
     } else if (loot.type === 'material') { addMaterial(c, loot.id, loot.n); rare = true; }
     else {
       if (addToBag(c, loot.item) < 0) {
-        if (!d.warned) { d.warned = true; g.bus.emit('log', { text: 'Your bag is full.' }); g.bus.emit('deny'); }
+        if (!d.warned) { d.warned = true; g.bus.emit('log', { text: '背包已满。' }); g.bus.emit('deny'); }
         return false;
       }
       rare = loot.item.rarity !== 'common';

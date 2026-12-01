@@ -75,18 +75,18 @@ export interface Verdict { ok: boolean; reason?: string }
 
 export function canAllocate(tree: Tree, a: Allocation, id: string, available: number): Verdict {
   const n = tree.nodes.get(id);
-  if (!n) return { ok: false, reason: 'No such skill.' };
-  if (available <= 0) return { ok: false, reason: 'No skill points to spend. Gain a level.' };
-  if (rankOf(a, id) >= n.max) return { ok: false, reason: 'Already at its highest rank.' };
+  if (!n) return { ok: false, reason: '没有这项技能。' };
+  if (available <= 0) return { ok: false, reason: '技能点不足，升级后可以获得更多。' };
+  if (rankOf(a, id) >= n.max) return { ok: false, reason: '已达到最高等级。' };
   if (!clusterOpen(tree, a, n.cluster)) {
     const c = CLUSTERS[clusterIndex.get(n.cluster)!];
-    return { ok: false, reason: `Spend ${c.req - pointsAbove(tree, a, n.cluster)} more points in the branches above to open ${c.name}.` };
+    return { ok: false, reason: `在前置分支再分配 ${c.req - pointsAbove(tree, a, n.cluster)} 点，即可解锁「${c.name}」。` };
   }
-  if (n.requires && rankOf(a, n.requires) < 1) return { ok: false, reason: `Requires ${tree.nodes.get(n.requires)!.name}.` };
+  if (n.requires && rankOf(a, n.requires) < 1) return { ok: false, reason: `需要先学习「${tree.nodes.get(n.requires)!.name}」。` };
   if (n.exclusive) {
     for (const other of tree.nodes.values()) {
       if (other.id !== id && other.exclusive === n.exclusive && rankOf(a, other.id) > 0) {
-        return { ok: false, reason: `You have chosen ${other.name}. Refund it to choose this instead.` };
+        return { ok: false, reason: `你已经选择「${other.name}」。退还该技能的点数后才能改选。` };
       }
     }
   }
@@ -95,19 +95,19 @@ export function canAllocate(tree: Tree, a: Allocation, id: string, available: nu
 
 export function canRefund(tree: Tree, a: Allocation, id: string, locked: readonly string[] = []): Verdict {
   const n = tree.nodes.get(id);
-  if (!n || rankOf(a, id) <= 0) return { ok: false, reason: 'No points to refund.' };
+  if (!n || rankOf(a, id) <= 0) return { ok: false, reason: '没有可退还的点数。' };
   const after: Allocation = { ...a, [id]: rankOf(a, id) - 1 };
   if (after[id] === 0) {
     delete after[id];
     for (const other of tree.nodes.values()) {
-      if (other.requires === id && rankOf(after, other.id) > 0) return { ok: false, reason: `Refund ${other.name} first.` };
+      if (other.requires === id && rankOf(after, other.id) > 0) return { ok: false, reason: `请先退还「${other.name}」的点数。` };
     }
-    if (locked.includes(id)) return { ok: false, reason: 'Keep at least one Basic skill.' };
+    if (locked.includes(id)) return { ok: false, reason: '至少保留一个基础技能。' };
   }
   for (const [other, r] of Object.entries(after)) {
     if (r <= 0) continue;
     const node = tree.nodes.get(other);
-    if (node && !clusterOpen(tree, after, node.cluster)) return { ok: false, reason: `${node.name} would no longer have enough points above it.` };
+    if (node && !clusterOpen(tree, after, node.cluster)) return { ok: false, reason: `退还后，「${node.name}」的前置点数将不足。` };
   }
   return { ok: true };
 }

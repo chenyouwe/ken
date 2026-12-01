@@ -5,7 +5,7 @@ export function createContext(canvas) {
     antialias: false, alpha: false, depth: false, stencil: false,
     powerPreference: 'high-performance', preserveDrawingBuffer: false,
   });
-  if (!gl) throw new Error('This game needs WebGL2, which this browser does not provide.');
+  if (!gl) throw new Error('当前浏览器不支持游戏所需的 WebGL 2，请换一个浏览器试试。');
   const caps = {
     floatTargets: !!gl.getExtension('EXT_color_buffer_float'),
     halfFloatTargets: !!gl.getExtension('EXT_color_buffer_half_float'),

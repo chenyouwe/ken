@@ -155,7 +155,7 @@ describe('skill tree', () => {
   it('starts the cyborg at level 99 with a legal, fully maxed tree', () => {
     const cls = CLASSES.cyborg, tree = buildTree(cls), c = newCharacter('cyborg', '', 1);
     expect(c.level).toBe(99);
-    expect(c.name).toBe('Thariq');
+    expect(c.name).toBe('塔里克');
     for (const s of cls.skills) expect(c.tree[s.id] ?? 0).toBe(s.category === 'ultimate' && s.id !== 'scalinglaw' ? 0 : 5);
     for (const [id, rank] of Object.entries(c.tree)) {
       const node = tree.nodes.get(id)!;

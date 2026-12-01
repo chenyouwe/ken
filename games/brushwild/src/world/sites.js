@@ -10,8 +10,8 @@ export function registerSiteKind(id, build, weight = 1, suits = null) {
 
 export const faceToward = (px, pz, tx, tz) => Math.atan2(-(tx - px), tz - pz);
 
-const ROOTS = ['Ald', 'Bram', 'Cor', 'Dun', 'Eld', 'Fen', 'Gar', 'Hal', 'Ith', 'Kel', 'Lor', 'Mar', 'Nor', 'Oak', 'Pen', 'Quil', 'Ros', 'Sel', 'Tor', 'Ul', 'Ver', 'Wyn', 'Ash', 'Brin', 'Cal', 'Thorn'];
-const ENDS = ['wick', 'stead', 'mere', 'holt', 'ford', 'combe', 'garth', 'low', 'den', 'by', 'rest', 'hollow', 'well', 'moor', 'reach'];
+const ROOTS = ['赤', '荆', '白', '灰', '古', '芦', '石', '苍', '青', '霜', '鹿', '苔', '北', '橡', '墨', '羽', '蔷薇', '星', '高', '银', '翠', '风', '烬', '桦', '松', '棘'];
+const ENDS = ['镇', '庄', '泽', '林', '渡', '谷', '园', '原', '巢', '湾', '栖地', '窟', '泉', '野', '岸'];
 export function placeName(i, j, seed) {
   return ROOTS[Math.floor(hash01(i, j, seed + 601) * ROOTS.length)] + ENDS[Math.floor(hash01(i, j, seed + 602) * ENDS.length)];
 }
@@ -94,12 +94,12 @@ const townsfolk = (x, z, names) => [
 ];
 
 registerSiteKind('town', ({ x, z }) => ({
-  name: 'Hearthmere', r: 26, fade: 22, h: 3.0, plaza: 13.5, clear: 27, safe: 30, waystone: true, town: true,
+  name: '炉泽镇', r: 26, fade: 22, h: 3.0, plaza: 13.5, clear: 27, safe: 30, waystone: true, town: true,
   structures: townLayout(x, z, 0),
-  npcs: townsfolk(x, z, ['Odette', 'Bram', 'Tamsin', 'Pell']),
+  npcs: townsfolk(x, z, ['奥黛特', '布拉姆', '塔姆辛', '佩尔']),
 }));
 
-const FIRST = ['Agnes', 'Wat', 'Hild', 'Osric', 'Maud', 'Edda', 'Rolf', 'Ysolde', 'Gil', 'Bertha', 'Cuthbert', 'Lise', 'Aldo', 'Nell', 'Piers', 'Ines'];
+const FIRST = ['阿格妮丝', '沃特', '希尔德', '奥斯里克', '莫德', '埃达', '罗尔夫', '伊索尔德', '吉尔', '贝莎', '卡斯伯特', '莉丝', '阿尔多', '内尔', '皮尔斯', '伊内丝'];
 registerSiteKind('market', (c) => {
   if (!(c.natural > 0.9 && c.natural < 17)) return null;
   const { x, z } = c;
@@ -122,7 +122,7 @@ registerSiteKind('shrine', (c) => {
     structures.push({ id: 'stone', x: sx, z: sz, rot: faceToward(sx, sz, x, z), seed: c.rand(20 + k) });
   }
   structures.push({ id: 'signpost', x: x + 6.4, z: z + 1.6, rot: c.rand(2) * 6.28 });
-  return { name: `${c.name} Shrine`, r: 9.5, fade: 10, h: c.natural, plaza: 4.6, clear: 10.5, safe: 0, waystone: true, structures, npcs: [] };
+  return { name: `${c.name}神龛`, r: 9.5, fade: 10, h: c.natural, plaza: 4.6, clear: 10.5, safe: 0, waystone: true, structures, npcs: [] };
 }, 3);
 
 registerSiteKind('camp', (c) => {
@@ -138,9 +138,9 @@ registerSiteKind('camp', (c) => {
   structures.push({ id: 'signpost', x: x + 1.6, z: z + 6.6, rot: c.rand(3) * 6.28 });
   const [nx, nz] = corners[skip];
   return {
-    name: `${c.name} Camp`, r: 11, fade: 9, h: c.natural, plaza: 3.2, ground: 'dirt', clear: 12, safe: 14,
+    name: `${c.name}营地`, r: 11, fade: 9, h: c.natural, plaza: 3.2, ground: 'dirt', clear: 12, safe: 14,
     structures,
-    npcs: [{ id: 'tinker', name: `${c.name.slice(0, 3)}a the Tinker`, role: 'tinker', x: x + nx * 0.45, z: z + nz * 0.45 }],
+    npcs: [{ id: 'tinker', name: `${c.name}的修补匠`, role: 'tinker', x: x + nx * 0.45, z: z + nz * 0.45 }],
   };
 }, 2);
 
@@ -153,7 +153,7 @@ registerSiteKind('ruin', (c) => {
     const a = (22.5 + k * 45) * Math.PI / 180;
     structures.push({ id: 'pillar', x: x + Math.cos(a) * 7, z: z + Math.sin(a) * 7, rot: c.rand(20 + k) * 6.28, seed: c.rand(30 + k) });
   }
-  return { name: `Ruins of ${c.name}`, r: 10.5, fade: 10, h: c.natural, plaza: 8.6, clear: 12, safe: 0, den: true, structures, npcs: [] };
+  return { name: `${c.name}遗迹`, r: 10.5, fade: 10, h: c.natural, plaza: 8.6, clear: 12, safe: 0, den: true, structures, npcs: [] };
 }, 2);
 
 registerSiteKind('farm', (c) => {
@@ -172,7 +172,7 @@ registerSiteKind('farm', (c) => {
     const [px, pz] = at(dx, dz);
     structures.push({ id: 'haystack', x: px, z: pz, rot: c.rand(10 + k) * 6.28, seed: c.rand(20 + k), scale: 0.85 + 0.3 * c.rand(30 + k) });
   }
-  return { name: `${c.name} Farm`, r: 13, fade: 10, h: c.natural, plaza: 5, ground: 'dirt', clear: 14.5, safe: 16, structures, npcs: [] };
+  return { name: `${c.name}农场`, r: 13, fade: 10, h: c.natural, plaza: 5, ground: 'dirt', clear: 14.5, safe: 16, structures, npcs: [] };
 }, 2, ['meadow', 'wheat', 'amberwood', 'birchwood', 'grove']);
 
 const CAVE_COUNTRIES = ['pinewood', 'highland', 'frost', 'cinder', 'capwood', 'marsh', 'shore'];
@@ -188,7 +188,7 @@ registerSiteKind('dungeon', (c) => {
     { id: cave ? 'rock' : 'stone', x: x + 6.5, z: z - 2.5, rot: c.rand(5) * 6.28, seed: c.rand(6), scale: 0.7 },
   ];
   return {
-    name: cave ? (/hollow$/i.test(c.name) ? `Caves of ${c.name}` : `${c.name} Hollow`) : `Crypt of ${c.name}`, r: 9, fade: 9, h: c.natural, plaza: 4.5, ground: 'dirt', clear: 10.5, safe: 0,
+    name: cave ? (/窟$/.test(c.name) ? `${c.name}洞穴` : `${c.name}洞窟`) : `${c.name}墓穴`, r: 9, fade: 9, h: c.natural, plaza: 4.5, ground: 'dirt', clear: 10.5, safe: 0,
     structures, npcs: [], delve: cave ? 'cave' : 'crypt', door: { x, z: z + 2.1 }, biome: c.biome,
   };
 }, 1.6);

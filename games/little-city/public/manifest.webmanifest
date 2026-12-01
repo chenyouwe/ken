@@ -1,7 +1,7 @@
 {
-  "name": "Little City",
-  "short_name": "Little City",
-  "description": "A hand-drawn town diorama builder. Place a few blocks, watch them turn into a town, then watch it come to life.",
+  "name": "手绘小城",
+  "short_name": "手绘小城",
+  "description": "搭建手绘小镇，看房屋拔地而起，居民陆续搬来。",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

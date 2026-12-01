@@ -87,7 +87,7 @@ export async function moveIn(p: Parcel, storage: Storage | null): Promise<number
       if (m) n = Math.max(n, Number(m[1]));
     }
     const now = Date.now();
-    await put({ id: crypto.randomUUID(), code, name: `Town ${n + 1}`, created: now, updated: now });
+    await put({ id: crypto.randomUUID(), code, name: t('Town {n}', { n: n + 1 }), created: now, updated: now });
   };
 
   const get = (k: string): string | null => storage?.getItem(k) ?? null;
@@ -138,7 +138,7 @@ function enter(open: string): void {
 
 async function main(): Promise<void> {
   // The player's language, as the game picks it (main.ts); English if it cannot be had.
-  await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language] }));
+  await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: ['zh'] }));
   const say = document.getElementById('say');
   const fail = (): void => {
     if (!say) return;

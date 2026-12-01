@@ -7,7 +7,7 @@
   const ROWS = [
     { k: 'preset', label: '画质预设', opts: [['auto', '自动'], ['low', '低'], ['medium', '中'], ['high', '高']], other: '自定义' },
     { k: 'res', label: '渲染分辨率', opts: [[0.5, '50%'], [0.6, '60%'], [0.7, '70%'], [0.8, '80%'], [0.9, '90%'], [1, '100%']], num: v => Math.round(v * 100) + '%' },
-    { k: 'aa', label: '抗锯齿', opts: [[0, '关'], [2, '2x'], [4, '4x']] },
+    { k: 'aa', label: '抗锯齿', opts: [[0, '关'], [2, '2 倍'], [4, '4 倍']] },
     { k: 'shadows', label: '阴影', opts: [[0, '关'], [1, '低'], [2, '中'], [3, '高']] },
     { k: 'refl', label: '反射', opts: [[0, '关'], [1, '低'], [2, '中'], [3, '高']] },
     { k: 'fx', label: '环境遮蔽与阳光', opts: [[0, '关'], [1, '开']] },
@@ -16,7 +16,7 @@
     { k: 'police', label: '警车追逐', opts: [[0, '关'], [1, '开']] },
     { k: 'fps', label: '显示帧率', opts: [[0, '关'], [1, '开']] },
   ];
-  const KEYS = [['W  /  ↑', '加速'], ['S  /  ↓', '刹车、倒车'], ['A  D  /  ← →', '转向'], ['Space', '手刹'], ['E', '向后看（点按或按住）'], ['Q', '切换乘客动作'], ['R', '回到道路'], ['M', '切换声音'], ['Esc', '暂停菜单']];
+  const KEYS = [['W  /  ↑', '加速'], ['S  /  ↓', '刹车、倒车'], ['A  D  /  ← →', '转向'], ['空格', '手刹'], ['E', '向后看（点按或按住）'], ['Q', '切换乘客动作'], ['R', '回到道路'], ['M', '切换声音'], ['Esc', '暂停菜单']];
   const TAPS = [['◀  ▶', '转向'], ['▼', '刹车、倒车'], ['▲', '加速（车辆会自动保持约 97 公里/小时）'], ['手刹', '手刹'], ['⇅', '按住向后看'], ['♪', '切换乘客动作'], ['↺', '回到道路'], ['☰', '暂停菜单']];
   G.Menu = function (api) {
     const self = this, root = document.getElementById('menu'), list = document.getElementById('menuRows'), info = document.getElementById('menuInfo'), fpsEl = document.getElementById('fps'), title = document.getElementById('menuTitle');

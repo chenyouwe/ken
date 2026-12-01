@@ -10,12 +10,12 @@ const NEAR = 26, FAR = 58, DESPAWN = 82;
 const NIGHT_ELDERS = 0.08;
 
 const NPC_LOOKS: Record<NpcRole, { extra: number; colors: [number, number, number][]; title: string }> = {
-  alchemist: { extra: 1, colors: [[150, 178, 120], [222, 178, 110], [122, 62, 44]], title: 'Alchemist' },
-  warden: { extra: 2, colors: [[84, 108, 156], [116, 156, 138], [150, 142, 132]], title: 'Warden' },
-  smith: { extra: 1, colors: [[74, 77, 94], [176, 128, 84], [226, 188, 130]], title: 'Smith' },
-  stash: { extra: 1, colors: [[176, 128, 84], [226, 188, 130], [74, 77, 94]], title: 'Stash-keeper' },
-  tinker: { extra: 1, colors: [[176, 128, 84], [116, 156, 138], [150, 142, 132]], title: 'Tinker' },
-  sage: { extra: 2, colors: [[136, 90, 120], [226, 176, 52], [232, 226, 212]], title: 'Sage' },
+  alchemist: { extra: 1, colors: [[150, 178, 120], [222, 178, 110], [122, 62, 44]], title: '炼金师' },
+  warden: { extra: 2, colors: [[84, 108, 156], [116, 156, 138], [150, 142, 132]], title: '守卫' },
+  smith: { extra: 1, colors: [[74, 77, 94], [176, 128, 84], [226, 188, 130]], title: '铁匠' },
+  stash: { extra: 1, colors: [[176, 128, 84], [226, 188, 130], [74, 77, 94]], title: '仓库管理员' },
+  tinker: { extra: 1, colors: [[176, 128, 84], [116, 156, 138], [150, 142, 132]], title: '修补匠' },
+  sage: { extra: 2, colors: [[136, 90, 120], [226, 176, 52], [232, 226, 212]], title: '贤者' },
 };
 
 export interface SpawnOptions { rank?: MonsterRank; affixes?: string[]; resident?: boolean; name?: string; hide?: [number, number, number] }
@@ -90,12 +90,12 @@ export class Spawner {
     const aff = Combat.affixNumbers(affixes);
     const variant = g.world.biome(x, z).variant as { prefix: string; pencil: [number, number, number] } | undefined;
     const hide = o.hide ?? (variant ? variant.pencil : def.colors[0]);
-    const kindName = variant ? `${variant.prefix} ${def.name}` : def.name;
+    const kindName = variant ? `${variant.prefix}${def.name}` : def.name;
     const size = RANK_SCALE[rank].size;
     const elite = rank !== 'normal';
     const deep = rank === 'boss' ? 0.65 : elite ? 0.45 : 0;
     const coat = hide.map((c, i) => c * (1 - deep) + [74, 77, 94][i] * deep) as [number, number, number];
-    const name = o.name ?? (rank === 'boss' ? `${kindName}, the Inkbound` : elite ? `Elder ${kindName}` : kindName);
+    const name = o.name ?? (rank === 'boss' ? `墨缚者「${kindName}」` : elite ? `${kindName}长老` : kindName);
     const m: Monster = {
       ...baseEntity('monster', def.archetype),
       kind: 'monster',

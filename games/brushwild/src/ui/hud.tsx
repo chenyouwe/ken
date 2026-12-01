@@ -13,7 +13,7 @@ import { pointsEarned, pointsSpent } from '../game/rules/tree';
 import { BAR_SIZE } from '../game/state/character';
 import type { Monster } from '../game/types';
 
-const HOURS: [number, string][] = [[5, 'Dawn'], [8, 'Morning'], [12, 'Midday'], [17, 'Afternoon'], [20, 'Dusk'], [24, 'Night']];
+const HOURS: [number, string][] = [[5, "黎明"], [8, "上午"], [12, "正午"], [17, "下午"], [20, "黄昏"], [24, "夜间"]];
 const SLOTS: ActionId[] = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'];
 const pct = (v: number) => `scaleX(${Math.max(0, Math.min(1, v)).toFixed(3)})`;
 
@@ -33,15 +33,15 @@ function Status() {
   const boon = c.journey.boon;
   const statuses = p.statuses.filter((s) => s.id !== 'warded' || p.barrier > 0);
   return (
-    <section id="status" class="plate" aria-label="Your hero">
-      <div class="badge" title="Level">{c.level}</div>
+    <section id="status" class="plate" aria-label="你的角色">
+      <div class="badge" title="等级">{c.level}</div>
       <div class="bars">
         <div class="who"><span id="pname">{c.name}</span>
           {boon && <span class="boon">{BOONS[boon.id]?.name} {Math.floor(boon.left / 60)}:{String(Math.max(0, Math.ceil(boon.left) % 60)).padStart(2, '0')}</span>}
-          <span class="coin" title="Glint">{c.gold}</span></div>
+          <span class="coin" title="闪金">{c.gold}</span></div>
         <div class="meter">
           <Icon svg={glyph('heart', '#d8584a')} />
-          <div class={`bar hp ${g.low ? 'low' : ''}`} role="meter" aria-label="Health" aria-valuemin={0} aria-valuemax={p.maxHp} aria-valuenow={Math.ceil(p.hp)}>
+          <div class={`bar hp ${g.low ? 'low' : ''}`} role="meter" aria-label="生命" aria-valuemin={0} aria-valuemax={p.maxHp} aria-valuenow={Math.ceil(p.hp)}>
             <i style={{ transform: pct(p.hp / p.maxHp) }} />
             {p.barrier > 0 && <i class="ward" style={{ transform: pct(p.barrier / p.maxHp) }} />}
           </div>
@@ -54,8 +54,8 @@ function Status() {
           </div>
           <b>{Math.floor(p.resource)} {res.name}</b>
         </div>
-        <div class="bar xp" role="meter" aria-label="Experience toward the next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpFrac * 100)}><i style={{ transform: pct(xpFrac) }} /></div>
-        {statuses.length > 0 && <ul class="buffs" aria-label="Effects on you">
+        <div class="bar xp" role="meter" aria-label="升到下一级所需的经验" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpFrac * 100)}><i style={{ transform: pct(xpFrac) }} /></div>
+        {statuses.length > 0 && <ul class="buffs" aria-label="当前效果">
           {statuses.map((s) => {
             const def = STATUSES[s.id];
             return <li class={def.kind} title={`${def.name}: ${def.desc}`}>
@@ -77,10 +77,10 @@ function Target() {
   if (!m) return null;
   const affixes = m.affixes.map((a) => ELITE_AFFIXES[a]?.name).filter(Boolean).join(' · ');
   return (
-    <section id="target" class={`plate ${m.boss ? 'boss' : ''}`} aria-label="Your target">
-      <div class="who"><span>{m.name}</span><span class="dim">Level {m.level}</span></div>
+    <section id="target" class={`plate ${m.boss ? 'boss' : ''}`} aria-label="当前目标">
+      <div class="who"><span>{m.name}</span><span class="dim">等级 {m.level}</span></div>
       {affixes && <div class="affixes">{affixes}</div>}
-      <div class="bar hp" role="meter" aria-label={`${m.name} health`} aria-valuemin={0} aria-valuemax={m.maxHp} aria-valuenow={Math.ceil(m.hp)}>
+      <div class="bar hp" role="meter" aria-label={`${m.name}的生命值`} aria-valuemin={0} aria-valuemax={m.maxHp} aria-valuenow={Math.ceil(m.hp)}>
         <i style={{ transform: pct(m.hp / m.maxHp) }} />
         {m.barrier > 0 && <i class="ward" style={{ transform: pct(m.barrier / m.maxHp) }} />}
       </div>
@@ -97,10 +97,10 @@ function Compass() {
     const site = g.world.sites.near(p.x, p.z);
     if (site && Math.hypot(site.x - p.x, site.z - p.z) < site.clear + 6) place = site.name;
   }
-  const clock = z ? (z.cleared ? 'Cleared' : `${Math.max(0, z.total - z.killed)} remain`) : HOURS.find((h) => g.hour < h[0])?.[1] ?? 'Night';
+  const clock = z ? (z.cleared ? "已清理" : `剩余 ${Math.max(0, z.total - z.killed)} 只`) : HOURS.find((h) => g.hour < h[0])?.[1] ?? "夜间";
   return (
-    <section id="compass" aria-label="Map and place">
-      <button type="button" id="map-ring" title="Map and waystones" aria-label={`Map: waystones and places found, key ${bindingLabel('map')}`} onClick={(e) => { togglePanel('map'); if (e.detail) (e.currentTarget as HTMLElement).blur(); }} />
+    <section id="compass" aria-label="地图和地点">
+      <button type="button" id="map-ring" title="地图和传送石" aria-label={`地图：传送石与已发现地点，快捷键 ${bindingLabel('map')}`} onClick={(e) => { togglePanel('map'); if (e.detail) (e.currentTarget as HTMLElement).blur(); }} />
       <div id="place" class="plate small"><span id="zone">{place}</span><span id="clock" class="dim">{clock}</span></div>
     </section>
   );
@@ -109,12 +109,12 @@ function Compass() {
 function Tracker() {
   const g = getGame(), j = g.player.char.journey, z = g.zones.progress;
   const lines: string[] = [];
-  if (z) lines.push(z.cleared ? 'The boss is slain. Leave when ready.' : z.bossAlive ? 'Find and slay the Inkbound' : 'Clear the halls');
+  if (z) lines.push(z.cleared ? "首领已被击败，准备好后即可离开。" : z.bossAlive ? "找到并击败墨缚者" : "清理大厅");
   if (j.bounty) lines.push(g.bounties.track(j.bounty));
   if (!lines.length) return null;
   return (
-    <section id="tracker" class="plate small" aria-label="Objectives">
-      <div class="label">{z ? 'Dungeon' : 'Bounty'}</div>
+    <section id="tracker" class="plate small" aria-label="目标">
+      <div class="label">{z ? "地牢" : "悬赏"}</div>
       {lines.map((l) => <div class="tracker-text">{l}</div>)}
     </section>
   );
@@ -122,7 +122,7 @@ function Tracker() {
 
 function Log() {
   return (
-    <section id="log" role="log" aria-live="polite" aria-label="Messages">
+    <section id="log" role="log" aria-live="polite" aria-label="消息">
       {ui.log.value.map((l) => <p key={l.id} class={l.old ? 'old' : ''} dangerouslySetInnerHTML={{ __html: l.html }} />)}
     </section>
   );
@@ -179,21 +179,21 @@ function Hotbar() {
   const talk = !!act && act.kind === 'npc';
   const fire = (i: number) => g.controls.useSlot(i);
   return (
-    <section id="hotbar" aria-label="Skills and tonics">
+    <section id="hotbar" aria-label="技能和药剂">
       {Array.from({ length: BAR_SIZE }, (_, i) => {
         const s = g.skills.skillInSlot(i);
         if (g.touch && i === 0) return null;
         const cd = s ? g.skills.cooldown(s.def.id) : { frac: 0, left: 0 };
         const state = !s ? 'locked' : !g.skills.canAfford(s) ? 'dry' : '';
         return <Slot cls={`s${g.touch ? i - 1 : i}`} icon={s ? skillIcon(s.def.icon, s.def.element) : glyph('star', '#e8e2d4')} keyLabel={bindingLabel(SLOTS[i])}
-          title={s ? `${s.def.name}${s.params.cost ? ` (${s.params.cost} ${p.build.cls.resource.name})` : ''}` : `Empty slot ${i + 1}: put a skill here from the skill tree`}
+          title={s ? `${s.def.name}${s.params.cost ? ` (${s.params.cost} ${p.build.cls.resource.name})` : ''}` : `空栏位 ${i + 1}：从技能树添加技能`}
           onUse={() => (s ? fire(i) : togglePanel('skills'))} cooldown={cd.frac} state={state} />;
       })}
       <div class="sep" />
-      <Slot cls="d0" icon={glyph('flask', '#c63e3a')} keyLabel={bindingLabel('potion')} title="Drink a tonic" onUse={() => g.playerSystem.drink()} count={c.potions} cooldown={p.potionCd / 1.2} state={c.potions ? '' : 'empty'} />
-      <Slot cls="d1" icon={ACT_ICONS.evade} keyLabel={bindingLabel('evade')} title="Evade" onUse={() => g.skills.evade(p.intent.moveX, p.intent.moveZ)} cooldown={p.evadeCd / 4} />
+      <Slot cls="d0" icon={glyph('flask', '#c63e3a')} keyLabel={bindingLabel('potion')} title="喝药剂" onUse={() => g.playerSystem.drink()} count={c.potions} cooldown={p.potionCd / 1.2} state={c.potions ? '' : 'empty'} />
+      <Slot cls="d1" icon={ACT_ICONS.evade} keyLabel={bindingLabel('evade')} title="闪避" onUse={() => g.skills.evade(p.intent.moveX, p.intent.moveZ)} cooldown={p.evadeCd / 4} />
       {g.touch && <ActButton talk={talk} idle={!act} />}
-      {g.touch && <Slot cls="next" icon={ACT_ICONS.next} keyLabel="Tab" title="Next target" onUse={() => g.controls.cycleTarget()} />}
+      {g.touch && <Slot cls="next" icon={ACT_ICONS.next} keyLabel="Tab" title="下一个目标" onUse={() => g.controls.cycleTarget()} />}
     </section>
   );
 }
@@ -202,7 +202,7 @@ function ActButton({ talk, idle }: { talk: boolean; idle: boolean }) {
   const g = getGame();
   const s = g.skills.skillInSlot(0);
   return (
-    <button type="button" class={`slot act ${talk ? 'talk' : idle ? 'idle' : ''}`} title={talk ? 'Talk' : 'Attack'} aria-label={talk ? 'Talk' : 'Attack the nearest creature'}
+    <button type="button" class={`slot act ${talk ? 'talk' : idle ? 'idle' : ''}`} title={talk ? "对话" : "攻击"} aria-label={talk ? "对话" : "攻击最近的敌人"}
       onPointerDown={(e) => { g.input.acting = true; g.controls.act(); try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {} }}
       onPointerUp={() => (g.input.acting = false)} onPointerCancel={() => (g.input.acting = false)} onLostPointerCapture={() => (g.input.acting = false)}
       onClick={(e) => { if (e.detail === 0) g.controls.act(); }}>
@@ -215,16 +215,16 @@ function Menu() {
   const g = getGame(), c = g.player.char;
   const points = pointsEarned(c.level, c.bonusPoints) - pointsSpent(c.tree);
   const items: [string, string, string, boolean][] = [
-    ['character', 'Character', bindingLabel('character'), false],
-    ['inventory', 'Inventory', bindingLabel('inventory'), c.bag.some((i) => i?.fresh)],
-    ['skills', 'Skill tree', bindingLabel('skills'), points > 0],
-    ['journal', 'Journal', bindingLabel('journal'), false],
-    ['menu', 'Menu', 'Esc', false],
+    ['character', "角色", bindingLabel('character'), false],
+    ['inventory', "物品栏", bindingLabel('inventory'), c.bag.some((i) => i?.fresh)],
+    ['skills', "技能树", bindingLabel('skills'), points > 0],
+    ['journal', "日志", bindingLabel('journal'), false],
+    ['menu', "菜单", 'Esc', false],
   ];
   return (
-    <nav id="menu" aria-label="Menus">
+    <nav id="menu" aria-label="菜单">
       {items.map(([id, title, key, alert]) => (
-        <button type="button" class={`${alert ? 'alert' : ''} ${isOpen(id as never) ? 'on' : ''}`} title={`${title} (${key})`} aria-label={`${title}, key ${key}${alert ? ', something new' : ''}`}
+        <button type="button" class={`${alert ? 'alert' : ''} ${isOpen(id as never) ? 'on' : ''}`} title={`${title} (${key})`} aria-label={`${title}，快捷键 ${key}${alert ? '，有新内容' : ''}`}
           onClick={(e) => { g.bus.emit('ui:toggle', id); if (e.detail) (e.currentTarget as HTMLElement).blur(); }}>
           <Icon svg={MENU_ICONS[id]} />
         </button>
@@ -266,16 +266,16 @@ export function useCaptions(): void {
     const side = (x: number, z: number) => {
       const p = g.player, cam = g.camera, dx = x - p.x, dz = z - p.z;
       const r = dx * cam.right[0] + dz * cam.right[2], f = -(dx * cam.fwd[0] + dz * cam.fwd[2]);
-      return Math.abs(r) > Math.abs(f) ? (r > 0 ? 'right' : 'left') : f > 0 ? 'ahead' : 'behind';
+      return Math.abs(r) > Math.abs(f) ? (r > 0 ? '右侧' : '左侧') : f > 0 ? '前方' : '后方';
     };
     const say = (text: string) => { if (g.settings.captions) log(`<span class="caption">[${text}]</span>`); };
     const offs = [
-      g.bus.on('monster:special', (m) => say(`${m.name} gathers itself, ${side(m.x, m.z)}`)),
-      g.bus.on('lowhealth', () => say('Your heart pounds: health is low')),
-      g.bus.on('boss:spawn', (m) => say(`${m.name} stirs`)),
-      g.bus.on('nightfall', () => say('Night sounds rise')),
-      g.bus.on('item:legendary', () => say('A bell rings: something rare has fallen')),
-      g.bus.on('monster:alert', (m) => { if (m.elite) say(`${m.name} has seen you, ${side(m.x, m.z)}`); }),
+      g.bus.on('monster:special', (m) => say(`${m.name}正在蓄力，${side(m.x, m.z)}`)),
+      g.bus.on('lowhealth', () => say("心跳加快：生命值过低")),
+      g.bus.on('boss:spawn', (m) => say(`${m.name}苏醒了`)),
+      g.bus.on('nightfall', () => say("夜间的声音渐渐响起")),
+      g.bus.on('item:legendary', () => say("铃声响起：有稀有物品掉落")),
+      g.bus.on('monster:alert', (m) => { if (m.elite) say(`${m.name}发现了你，${side(m.x, m.z)}`); }),
     ];
     return () => offs.forEach((f) => f());
   }, []);
@@ -284,7 +284,7 @@ export function useCaptions(): void {
 function Fps() {
   const g = getGame();
   if (!g.settings.showFps) return null;
-  return <div id="fps" aria-hidden="true">{Math.round(g.fps)} fps · {Math.round(g.renderer.scale * 100)}%</div>;
+  return <div id="fps" aria-hidden="true">{Math.round(g.fps)} 帧/秒 · {Math.round(g.renderer.scale * 100)}%</div>;
 }
 
 export function Hud() {

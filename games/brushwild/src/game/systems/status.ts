@@ -54,7 +54,7 @@ export class StatusSystem {
     if (id === 'chill' && t.kind === 'monster' && s.potency >= FREEZE_AT) {
       this.clear(t, ['chill']);
       this.apply(t, 'freeze', 1.5);
-      g.bus.emit('miss', { target: t, text: 'Frozen' });
+      g.bus.emit('miss', { target: t, text: '冻结' });
     }
     if (t.kind === 'player' && def.mods) t.dirty = true;
   }

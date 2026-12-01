@@ -32,10 +32,10 @@ export class Totals {
 }
 
 export const ATTRIBUTE_INFO: Record<Attr, { name: string; hint: string }> = {
-  might: { name: 'Might', hint: 'Armor. Wardens hit harder with it.' },
-  grace: { name: 'Grace', hint: 'Dodge and critical strikes. Striders hit harder with it.' },
-  vigor: { name: 'Vigor', hint: 'Health and its recovery, for everyone.' },
-  mind: { name: 'Mind', hint: 'Resistance to the elements. Emberwrights hit harder with it.' },
+  might: { name: "力量", hint: 'Armor. Wardens hit harder with it.' },
+  grace: { name: "敏捷", hint: 'Dodge and critical strikes. Striders hit harder with it.' },
+  vigor: { name: "活力", hint: 'Health and its recovery, for everyone.' },
+  mind: { name: "心智", hint: 'Resistance to the elements. Emberwrights hit harder with it.' },
 };
 
 export function baseAttributes(primary: Attr, level: number): Record<Attr, number> {

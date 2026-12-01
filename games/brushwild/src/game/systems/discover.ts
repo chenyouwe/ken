@@ -65,10 +65,10 @@ export class Discover {
   travel(i: number): boolean {
     const g = this.game, p = g.player, way = p.char.journey.ways[i];
     if (!way || p.dead || this.trip) return false;
-    if (p.calm < 4) { g.bus.emit('log', { text: 'Not in the middle of a fight.' }); g.bus.emit('deny'); return false; }
+    if (p.calm < 4) { g.bus.emit('log', { text: '战斗中无法传送。' }); g.bus.emit('deny'); return false; }
     this.trip = { way, t: 0, moved: false };
     g.look.fadeGoal = 0;
-    g.bus.emit('travel', { name: way.name });
+    g.bus.emit('travel', { name: way.name === 'Hearthmere' ? '炉泽镇' : way.name });
     return true;
   }
 
@@ -86,7 +86,7 @@ export class Discover {
         g.hazards.clear();
         g.fillWorld();
         g.look.fadeGoal = 1;
-        g.bus.emit('travel:arrive', { x: p.x, y: p.y, z: p.z, name: t.way.name });
+        g.bus.emit('travel:arrive', { x: p.x, y: p.y, z: p.z, name: t.way.name === 'Hearthmere' ? '炉泽镇' : t.way.name });
       }
       if (t.t > 1.3) this.trip = null;
       return;
@@ -94,7 +94,7 @@ export class Discover {
     if (g.paused || p.dead) return;
     if (j.boon) {
       j.boon.left -= dt;
-      if (j.boon.left <= 0) { g.bus.emit('log', { text: `${BOONS[j.boon.id]?.name ?? 'The boon'} fades.` }); j.boon = null; p.dirty = true; }
+      if (j.boon.left <= 0) { g.bus.emit('log', { text: `${BOONS[j.boon.id]?.name ?? '祝福'}的效果已结束。` }); j.boon = null; p.dirty = true; }
     }
     if (w !== g.overworld) return;
     if ((this.timer -= dt) > 0) return;
@@ -135,7 +135,7 @@ export class Discover {
     this.note(f.key, f.x, f.z);
     const [cx, cz] = g.world.openFind(f);
     g.renderer.worldTex.refresh(cx, cz);
-    g.bus.emit('found', { kind: 'cache', name: 'A cache', count: this.count(), x: f.x, y, z: f.z });
+    g.bus.emit('found', { kind: 'cache', name: '藏匿物资', count: this.count(), x: f.x, y, z: f.z });
   }
 
   private bless(f: { key: string; x: number; z: number; i: number; j: number; name: string }): void {

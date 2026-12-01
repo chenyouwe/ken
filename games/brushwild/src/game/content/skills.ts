@@ -80,13 +80,13 @@ export interface ClassDef {
 export type ClusterId = SkillCategory | 'key';
 
 export const CLUSTERS: { id: ClusterId; name: string; req: number }[] = [
-  { id: 'basic', name: 'Basic', req: 0 },
-  { id: 'core', name: 'Core', req: 1 },
-  { id: 'defensive', name: 'Defensive', req: 4 },
-  { id: 'mobility', name: 'Mobility', req: 7 },
-  { id: 'mastery', name: 'Mastery', req: 11 },
-  { id: 'ultimate', name: 'Ultimate', req: 16 },
-  { id: 'key', name: 'Key Passive', req: 22 },
+  { id: 'basic', name: "基础", req: 0 },
+  { id: 'core', name: "核心", req: 1 },
+  { id: 'defensive', name: "防御", req: 4 },
+  { id: 'mobility', name: "位移", req: 7 },
+  { id: 'mastery', name: "精通", req: 11 },
+  { id: 'ultimate', name: "终极", req: 16 },
+  { id: 'key', name: "关键被动", req: 22 },
 ];
 
 export const SKILL_MAX_RANK = 5;

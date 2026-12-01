@@ -7,7 +7,7 @@ import { materialCount, spendMaterial } from '../rules/inventory';
 
 const POOL = ['sproutling', 'puffcap', 'bristlehog', 'wisp', 'shellsnap', 'cragling'];
 const GOODS = ['sprout_leaf', 'puff_spore', 'hog_bristle', 'snap_claw', 'wisp_ember', 'crag_shard'];
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const quantity = (n: number, word: string) => `${word} ×${n}`;
 
 interface Kind {
   offer(g: Game, c: Character, k: number): Omit<Bounty, 'kind' | 'have'> | null;
@@ -25,8 +25,8 @@ const KINDS: Record<Bounty['kind'], Kind> = {
       const need = 4 + k * 2 + Math.floor(c.level / 2);
       return { monster: id, name: def.name, need, xp: Math.round(def.xp * need * 0.9 * (1 + c.level * 0.25)), glint: Math.round((10 + def.xp) * need * 0.35) };
     },
-    title: (b) => `Cull ${plural(b.need, b.name!)}`,
-    track: (b) => `${b.name}s: ${b.have} / ${b.need}`,
+    title: (b) => `击败 ${quantity(b.need, MONSTERS[b.monster!]?.name ?? b.name!)}`,
+    track: (b) => `${(b.monster ? MONSTERS[b.monster]?.name : MATERIAL[b.item!]?.name) ?? b.name}：${b.have} / ${b.need}`,
   },
   gather: {
     offer(_g, c, k) {
@@ -35,8 +35,8 @@ const KINDS: Record<Bounty['kind'], Kind> = {
       const need = 3 + Math.floor(c.level / 3);
       return { item, name: it.name, need, xp: Math.round(it.value * need * 2.2 * (1 + c.level * 0.2)), glint: Math.round(it.value * need * 2.5) };
     },
-    title: (b) => `Bring ${plural(b.need, b.name!)}`,
-    track: (b) => `${b.name}s: ${b.have} / ${b.need}`,
+    title: (b) => `上交 ${quantity(b.need, MATERIAL[b.item!]?.name ?? b.name!)}`,
+    track: (b) => `${(b.monster ? MONSTERS[b.monster]?.name : MATERIAL[b.item!]?.name) ?? b.name}：${b.have} / ${b.need}`,
     have: (g, b) => Math.min(b.need, materialCount(g.player.char, b.item!)),
     pay: (g, b) => { spendMaterial(g.player.char, b.item!, b.need); },
   },
@@ -49,8 +49,8 @@ const KINDS: Record<Bounty['kind'], Kind> = {
       const far = Math.hypot(ruin.x, ruin.z);
       return { key: ruin.key, x: ruin.x, z: ruin.z, place: ruin.name, need: 1, xp: Math.round(70 + far * 0.25 + c.level * 20), glint: Math.round(40 + far * 0.08 + c.level * 8) };
     },
-    title: (b) => `Slay the elder in the ${b.place}`,
-    track: (b) => (b.have ? 'The elder is slain' : `The elder in the ${b.place}`),
+    title: (b) => `击败${b.place}的长老`,
+    track: (b) => (b.have ? '已击败长老' : `${b.place}的长老`),
   },
   scout: {
     offer(g, c) {
@@ -61,8 +61,8 @@ const KINDS: Record<Bounty['kind'], Kind> = {
       const far = Math.hypot(site.x, site.z);
       return { key: site.key, x: site.x, z: site.z, place: site.name, need: 1, xp: Math.round(30 + far * 0.2 + c.level * 8), glint: Math.round(20 + far * 0.07) };
     },
-    title: (b) => `Find ${b.place} and report back`,
-    track: (b) => (b.have ? `${b.place} is found` : `Find ${b.place}`),
+    title: (b) => `找到${b.place}并回报`,
+    track: (b) => (b.have ? `已找到${b.place}` : `寻找${b.place}`),
     have: (g, b) => (g.player.char.journey.found[b.key!] ? 1 : 0),
   },
   delve: {
@@ -75,8 +75,8 @@ const KINDS: Record<Bounty['kind'], Kind> = {
       const far = Math.hypot(hole.x, hole.z);
       return { key: hole.key, x: hole.x, z: hole.z, place: hole.name, need: 1, xp: Math.round(120 + far * 0.3 + c.level * 25), glint: Math.round(60 + far * 0.1 + c.level * 10) };
     },
-    title: (b) => `Clear ${b.place}`,
-    track: (b) => (b.have ? `${b.place} is cleared` : `Clear ${b.place}`),
+    title: (b) => `清理${b.place}`,
+    track: (b) => (b.have ? `已清理${b.place}` : `清理${b.place}`),
     have: (g, b) => (g.player.char.journey.dungeons[b.key!] ? 1 : 0),
   },
 };
@@ -102,7 +102,7 @@ export class Bounties {
   }
 
   title(b: Bounty): string { return KINDS[b.kind ?? 'cull'].title(b); }
-  track(b: Bounty): string { return b.have >= b.need ? 'Done: return to a warden' : KINDS[b.kind ?? 'cull'].track(b); }
+  track(b: Bounty): string { return b.have >= b.need ? '已完成：向守卫回报' : KINDS[b.kind ?? 'cull'].track(b); }
 
   accept(i: number): void {
     const j = this.game.player.char.journey;
@@ -111,7 +111,7 @@ export class Bounties {
     j.bounty = { ...o };
     this.progress();
     this.game.bus.emit('bounty:changed');
-    this.game.bus.emit('log', { text: `Bounty taken: ${this.title(j.bounty)}.` });
+    this.game.bus.emit('log', { text: `已接取悬赏：${this.title(j.bounty)}。` });
   }
 
   abandon(): void {
@@ -122,7 +122,7 @@ export class Bounties {
   private done(b: Bounty): void {
     b.have = b.need;
     this.game.bus.emit('bounty:changed');
-    this.game.bus.emit('log', { text: 'Bounty complete. Return to a warden.', big: true });
+    this.game.bus.emit('log', { text: '悬赏已完成，请向守卫回报。', big: true });
   }
 
   onKill(m: Monster): void {

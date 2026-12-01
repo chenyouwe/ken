@@ -8,38 +8,38 @@ export interface ActionInfo {
 }
 
 export const ACTIONS = {
-  moveUp: { label: 'Walk forward', group: 'Movement' },
-  moveDown: { label: 'Walk back', group: 'Movement' },
-  moveLeft: { label: 'Walk left', group: 'Movement' },
-  moveRight: { label: 'Walk right', group: 'Movement' },
-  evade: { label: 'Evade', group: 'Movement' },
-  interact: { label: 'Attack nearest / talk / use', group: 'Movement' },
+  moveUp: { label: '向前移动', group: 'Movement' },
+  moveDown: { label: '向后移动', group: 'Movement' },
+  moveLeft: { label: '向左移动', group: 'Movement' },
+  moveRight: { label: '向右移动', group: 'Movement' },
+  evade: { label: '闪避', group: 'Movement' },
+  interact: { label: '攻击最近的敌人／交谈／使用', group: 'Movement' },
 
-  slot1: { label: 'Skill slot 1 (primary)', group: 'Combat', mouse: true },
-  slot2: { label: 'Skill slot 2', group: 'Combat', mouse: true },
-  slot3: { label: 'Skill slot 3', group: 'Combat', mouse: true },
-  slot4: { label: 'Skill slot 4', group: 'Combat', mouse: true },
-  slot5: { label: 'Skill slot 5', group: 'Combat', mouse: true },
-  slot6: { label: 'Skill slot 6', group: 'Combat', mouse: true },
-  potion: { label: 'Drink a tonic', group: 'Combat' },
-  nextTarget: { label: 'Next target', group: 'Combat' },
-  standStill: { label: 'Stand still (attack in place)', group: 'Combat' },
+  slot1: { label: '快捷技能1（主技能）', group: 'Combat', mouse: true },
+  slot2: { label: '快捷技能2', group: 'Combat', mouse: true },
+  slot3: { label: '快捷技能3', group: 'Combat', mouse: true },
+  slot4: { label: '快捷技能4', group: 'Combat', mouse: true },
+  slot5: { label: '快捷技能5', group: 'Combat', mouse: true },
+  slot6: { label: '快捷技能6', group: 'Combat', mouse: true },
+  potion: { label: '喝药剂', group: 'Combat' },
+  nextTarget: { label: '切换目标', group: 'Combat' },
+  standStill: { label: '原地攻击', group: 'Combat' },
 
-  camLeft: { label: 'Turn view left', group: 'Camera' },
-  camRight: { label: 'Turn view right', group: 'Camera' },
-  camUp: { label: 'Tilt view up', group: 'Camera' },
-  camDown: { label: 'Tilt view down', group: 'Camera' },
-  zoomIn: { label: 'Zoom in', group: 'Camera' },
-  zoomOut: { label: 'Zoom out', group: 'Camera' },
+  camLeft: { label: '向左旋转视角', group: 'Camera' },
+  camRight: { label: '向右旋转视角', group: 'Camera' },
+  camUp: { label: '抬高视角', group: 'Camera' },
+  camDown: { label: '压低视角', group: 'Camera' },
+  zoomIn: { label: '放大', group: 'Camera' },
+  zoomOut: { label: '缩小', group: 'Camera' },
 
-  inventory: { label: 'Inventory', group: 'Interface' },
-  character: { label: 'Character', group: 'Interface' },
-  skills: { label: 'Skill tree', group: 'Interface' },
-  map: { label: 'Map and waystones', group: 'Interface' },
-  journal: { label: 'Quest journal', group: 'Interface' },
-  view: { label: 'View controls', group: 'Interface' },
-  showLabels: { label: 'Show all item labels (hold)', group: 'Interface' },
-  menu: { label: 'Menu / close', group: 'Interface' },
+  inventory: { label: '物品栏', group: 'Interface' },
+  character: { label: '角色属性', group: 'Interface' },
+  skills: { label: '技能树', group: 'Interface' },
+  map: { label: '地图和传送石', group: 'Interface' },
+  journal: { label: '任务日志', group: 'Interface' },
+  view: { label: '视角控制', group: 'Interface' },
+  showLabels: { label: '按住显示地面物品', group: 'Interface' },
+  menu: { label: '菜单／关闭', group: 'Interface' },
 } satisfies Record<string, ActionInfo>;
 
 export type ActionId = keyof typeof ACTIONS;
@@ -107,12 +107,12 @@ export const DEFAULT_PAD: PadBindings = {
 };
 
 const NAMES: Record<string, string> = {
-  Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click',
-  Space: 'Space', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backquote: '`',
-  ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl',
-  AltLeft: 'Alt', AltRight: 'Right Alt', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+  Mouse0: '鼠标左键', Mouse1: '鼠标中键', Mouse2: '鼠标右键',
+  Space: '空格', Escape: 'Esc', Tab: 'Tab', Enter: '回车', Backquote: '`',
+  ShiftLeft: 'Shift', ShiftRight: '右 Shift', ControlLeft: 'Ctrl', ControlRight: '右 Ctrl',
+  AltLeft: 'Alt', AltRight: '右 Alt', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
   Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
-  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: 'Caps Lock',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: '大写锁定',
 };
 
 export function keyName(code: string | null | undefined): string {
@@ -120,11 +120,11 @@ export function keyName(code: string | null | undefined): string {
   if (NAMES[code]) return NAMES[code];
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
-  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  if (code.startsWith('Numpad')) return '小键盘 ' + code.slice(6);
   return code;
 }
 
 export function padName(b: PadButton | null | undefined): string {
   if (!b) return '';
-  return ({ Up: 'D-pad ↑', Down: 'D-pad ↓', Left: 'D-pad ←', Right: 'D-pad →', Back: 'View', Start: 'Menu' } as Record<string, string>)[b] ?? b;
+  return ({ Up: '方向键 ↑', Down: '方向键 ↓', Left: '方向键 ←', Right: '方向键 →', Back: '视图键', Start: '菜单键' } as Record<string, string>)[b] ?? b;
 }

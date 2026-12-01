@@ -8,19 +8,19 @@ const C = WORLD.CELL;
 export const FIND_KINDS = {
   cache: {
     weight: 5, clear: 4.5,
-    name: () => 'Cache',
+    name: () => '藏匿物资',
     build: (x, z, r) => [{ id: 'chest', x, z, rot: r(1) * 6.28 }, { id: 'cairn', x: x + (r(2) < 0.5 ? C : -C), z: z + (r(3) < 0.5 ? C : 0), rot: r(4) * 6.28, scale: 1.25 }],
   },
   stones: {
     weight: 3, clear: 7,
-    name: (n) => `${n} Stones`,
+    name: (n) => `${n}石阵`,
     build: (x, z, r) => [{ id: 'crystal', x, z, rot: r(1) * 6.28, scale: 1.3 },
       { id: 'stone', x: x + C, z: z + C, rot: 0.8, seed: r(2), scale: 0.62 }, { id: 'stone', x: x - C, z: z + C, rot: -0.8, seed: r(3), scale: 0.62 },
       { id: 'stone', x, z: z - C, rot: 3.14, seed: r(4), scale: 0.62 }],
   },
   beacon: {
     weight: 2, clear: 8,
-    name: (n) => `${n} Beacon`,
+    name: (n) => `${n}烽标`,
     build: (x, z, r) => [{ id: 'beacon', x, z, rot: r(1) * 6.28 }, { id: 'signpost', x: x + C, z: z + C, rot: r(2) * 6.28 }],
   },
 };

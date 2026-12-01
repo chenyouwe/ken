@@ -8,17 +8,17 @@ import { addMaterial, addToBag, firstFree, fromStash, materialCount, spendMateri
 const fail = (reason: string): Outcome => ({ ok: false, reason });
 
 export const TONIC_TIERS = [
-  { name: 'Red Tonic', heal: '45%', needs: {}, glint: 0 },
-  { name: 'Strong Tonic', heal: '56%', needs: { sprout_leaf: 6, puff_spore: 4 }, glint: 120 },
-  { name: 'Potent Tonic', heal: '67%', needs: { hog_bristle: 6, wisp_ember: 4 }, glint: 600 },
-  { name: 'Hearth Tonic', heal: '79%', needs: { crag_shard: 8, snap_claw: 6, inkstone: 1 }, glint: 2400 },
-  { name: 'Elder Tonic', heal: '90%', needs: { crag_shard: 14, wisp_ember: 10, inkstone: 3 }, glint: 9000 },
+  { name: '红药剂', heal: '45%', needs: {}, glint: 0 },
+  { name: '强化药剂', heal: '56%', needs: { sprout_leaf: 6, puff_spore: 4 }, glint: 120 },
+  { name: '强效药剂', heal: '67%', needs: { hog_bristle: 6, wisp_ember: 4 }, glint: 600 },
+  { name: '炉火药剂', heal: '79%', needs: { crag_shard: 8, snap_claw: 6, inkstone: 1 }, glint: 2400 },
+  { name: '长老药剂', heal: '90%', needs: { crag_shard: 14, wisp_ember: 10, inkstone: 3 }, glint: 9000 },
 ];
 
 export const GAMBLE_KINDS: { id: string; name: string; slot: string }[] = [
-  { id: 'weapon', name: 'Weapon', slot: 'weapon' }, { id: 'offhand', name: 'Off-hand', slot: 'offhand' },
-  { id: 'helm', name: 'Helm', slot: 'helm' }, { id: 'chest', name: 'Chest', slot: 'chest' }, { id: 'gloves', name: 'Gloves', slot: 'gloves' },
-  { id: 'legs', name: 'Legs', slot: 'legs' }, { id: 'boots', name: 'Boots', slot: 'boots' }, { id: 'amulet', name: 'Amulet', slot: 'amulet' }, { id: 'ring', name: 'Ring', slot: 'ring' },
+  { id: 'weapon', name: '武器', slot: 'weapon' }, { id: 'offhand', name: '副手', slot: 'offhand' },
+  { id: 'helm', name: '头盔', slot: 'helm' }, { id: 'chest', name: '胸甲', slot: 'chest' }, { id: 'gloves', name: '手套', slot: 'gloves' },
+  { id: 'legs', name: '腿甲', slot: 'legs' }, { id: 'boots', name: '靴子', slot: 'boots' }, { id: 'amulet', name: '护符', slot: 'amulet' }, { id: 'ring', name: '戒指', slot: 'ring' },
 ];
 
 export class Vendors {
@@ -29,7 +29,7 @@ export class Vendors {
 
   sell(index: number): Outcome {
     const c = this.game.player.char, it = c.bag[index];
-    if (!it) return fail('Nothing there.');
+    if (!it) return fail('这里没有物品。');
     c.bag[index] = null;
     const v = sellValue(it);
     c.gold += v;
@@ -48,11 +48,11 @@ export class Vendors {
 
   salvage(index: number): Outcome {
     const c = this.game.player.char, it = c.bag[index];
-    if (!it) return fail('Nothing there.');
+    if (!it) return fail('这里没有物品。');
     c.bag[index] = null;
     for (const m of salvageYield(it)) addMaterial(c, m.id, m.n);
     this.game.bus.emit('trade', { made: 'salvage' });
-    this.game.bus.emit('log', { text: `Salvaged: ${salvageYield(it).map((m) => `${m.n} ${MATERIAL[m.id].name}`).join(', ')}.` });
+    this.game.bus.emit('log', { text: `分解获得：${salvageYield(it).map((m) => `${MATERIAL[m.id].name} ×${m.n}`).join('、')}。` });
     this.changed();
     return { ok: true };
   }
@@ -73,15 +73,15 @@ export class Vendors {
 
   brewTonic(): Outcome {
     const g = this.game, c = g.player.char, next = this.nextTonic();
-    if (!next) return fail('Your tonics are as strong as they can be brewed.');
-    if (c.gold < next.glint) return fail('Not enough glint.');
-    for (const [id, n] of Object.entries(next.needs)) if (materialCount(c, id) < n) return fail(`You need ${n} ${MATERIAL[id].name}.`);
+    if (!next) return fail('药剂已升到最高等级。');
+    if (c.gold < next.glint) return fail('闪金不足。');
+    for (const [id, n] of Object.entries(next.needs)) if (materialCount(c, id) < n) return fail(`需要 ${n} 个${MATERIAL[id].name}。`);
     for (const [id, n] of Object.entries(next.needs)) spendMaterial(c, id, n);
     c.gold -= next.glint;
     c.potionTier++;
     c.potions = g.player.build.derived.potionCharges;
     g.bus.emit('trade', { made: 'tonic' });
-    g.bus.emit('log', { text: `Your tonics are now <em>${next.name}s</em>.` });
+    g.bus.emit('log', { text: `药剂已升级为<em>${next.name}</em>。` });
     this.changed();
     return { ok: true };
   }
@@ -97,11 +97,11 @@ export class Vendors {
 
   gamble(kind: string): Outcome {
     const g = this.game, c = g.player.char, price = this.gamblePrice();
-    if (c.gold < price) return fail('Not enough glint.');
-    if (firstFree(c.bag) < 0) return fail('Your bag is full.');
+    if (c.gold < price) return fail('闪金不足。');
+    if (firstFree(c.bag) < 0) return fail('背包已满。');
     const cls = g.player.build.cls;
     const pool = BASES.filter((b) => b.slot === kind && usableBy(cls, b));
-    if (!pool.length) return fail('The smith has nothing of that kind for you.');
+    if (!pool.length) return fail('铁匠没有这种装备。');
     const rarity = rollRarity(g.rng, { magicFind: 1.4, rank: 'chest', ilvl: c.level });
     const item = generateItem(g.rng, { ilvl: c.level, rarity: rarity === 'common' ? 'magic' : rarity, classId: c.classId, base: g.rng.pick(pool).id });
     c.gold -= price;
@@ -118,13 +118,13 @@ export class Vendors {
   enchant(where: { bag?: number; slot?: EquipSlot }, affixIndex: number): Outcome {
     const g = this.game, c = g.player.char;
     const it = where.bag !== undefined ? c.bag[where.bag] : where.slot ? c.equipment[where.slot] : null;
-    if (!it) return fail('Nothing there.');
-    if (it.rarity === 'unique') return fail('A unique cannot be changed.');
+    if (!it) return fail('这里没有物品。');
+    if (it.rarity === 'unique') return fail('独特装备无法重铸。');
     const cur = it.affixes[affixIndex];
-    if (!cur) return fail('No such affix.');
+    if (!cur) return fail('找不到该词缀。');
     const cost = this.enchantCost(it);
-    if (c.gold < cost.glint) return fail('Not enough glint.');
-    if (materialCount(c, 'thread') < cost.thread) return fail(`You need ${cost.thread} Gilded Thread.`);
+    if (c.gold < cost.glint) return fail('闪金不足。');
+    if (materialCount(c, 'thread') < cost.thread) return fail(`需要 ${cost.thread} 根镀金丝线。`);
     const roll = generateItem(g.rng, { ilvl: it.ilvl, rarity: 'rare', base: it.base, classId: c.classId });
     const taken = new Set(it.affixes.map((a) => a.id));
     const groups = new Set(it.affixes.filter((_, i) => i !== affixIndex).map((a) => AFFIX[a.id]?.group).filter(Boolean));

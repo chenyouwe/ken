@@ -27,16 +27,16 @@ export function compareItem(char: Character, item: ItemInstance, slot?: EquipSlo
   const after = compileBuild({ char: { ...char, equipment } });
   const a = before.derived, b = after.derived;
   const rows: Delta[] = [
-    { label: 'Damage', before: damageScore(before), after: damageScore(after), fmt: 'int', better: true },
-    { label: 'Toughness', before: toughScore(before), after: toughScore(after), fmt: 'int', better: true },
-    { label: 'Health', before: a.maxLife, after: b.maxLife, fmt: 'int', better: true },
-    { label: 'Armor', before: a.armor, after: b.armor, fmt: 'int', better: true },
-    { label: 'Critical chance', before: a.critChance, after: b.critChance, fmt: 'pct', better: true },
-    { label: 'Critical damage', before: a.critMult, after: b.critMult, fmt: 'pct', better: true },
-    { label: 'Attack speed', before: a.attackSpeed, after: b.attackSpeed, fmt: 'pct', better: true },
-    { label: 'Movement speed', before: a.moveSpeed, after: b.moveSpeed, fmt: 'pct', better: true },
-    { label: 'Cooldowns', before: a.cdr, after: b.cdr, fmt: 'pct', better: true },
-    { label: 'Resource', before: a.maxResource, after: b.maxResource, fmt: 'int', better: true },
+    { label: "伤害", before: damageScore(before), after: damageScore(after), fmt: 'int', better: true },
+    { label: "韧性", before: toughScore(before), after: toughScore(after), fmt: 'int', better: true },
+    { label: "生命", before: a.maxLife, after: b.maxLife, fmt: 'int', better: true },
+    { label: "护甲", before: a.armor, after: b.armor, fmt: 'int', better: true },
+    { label: "暴击几率", before: a.critChance, after: b.critChance, fmt: 'pct', better: true },
+    { label: "暴击伤害", before: a.critMult, after: b.critMult, fmt: 'pct', better: true },
+    { label: "攻击速度", before: a.attackSpeed, after: b.attackSpeed, fmt: 'pct', better: true },
+    { label: "移动速度", before: a.moveSpeed, after: b.moveSpeed, fmt: 'pct', better: true },
+    { label: "冷却时间", before: a.cdr, after: b.cdr, fmt: 'pct', better: true },
+    { label: "资源", before: a.maxResource, after: b.maxResource, fmt: 'int', better: true },
   ];
   return rows.filter((r) => Math.abs(r.after - r.before) > (r.fmt === 'pct' ? 0.0005 : 0.5));
 }
@@ -45,6 +45,6 @@ export function fmtDelta(d: Delta): string {
   const diff = d.after - d.before;
   const sign = diff > 0 ? '+' : '−';
   if (d.fmt === 'pct') return `${sign}${Math.abs(diff * 100).toFixed(1)}%`;
-  if (d.label === 'Damage' || d.label === 'Toughness') return `${sign}${Math.abs(d.before ? diff / d.before * 100 : 0).toFixed(1)}%`;
+  if (d.label === "伤害" || d.label === "韧性") return `${sign}${Math.abs(d.before ? diff / d.before * 100 : 0).toFixed(1)}%`;
   return `${sign}${Math.round(Math.abs(diff))}`;
 }

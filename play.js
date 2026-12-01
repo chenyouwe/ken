@@ -1,6 +1,6 @@
 const games = {
-  brushwild: 'Brushwild',
-  'little-city': 'Little City',
+  brushwild: '笔绘荒野',
+  'little-city': '手绘小城',
   'red-clay-chase': '红土追车',
 };
 
