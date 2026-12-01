@@ -1,0 +1,9 @@
+{
+  "name": "ken-arcade",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci --prefix games/brushwild && npm ci --prefix games/little-city",
+    "build": "node tools/build.mjs"
+  },
+  "engines": { "node": ">=22.12" }
+}

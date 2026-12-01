@@ -1,10 +1,7 @@
 const games = {
-  brushwild: ['Brushwild', 'https://kevintngo.github.io/procedural-rpg/'],
-  cinderwatch: ['Cinderwatch', 'https://kevintngo.github.io/cinderwatch/'],
-  'little-city': ['Little City', 'https://littlecity.io/'],
-  ramayana: ['Ramayana: The Sacred Fires', 'https://thaxnay.com/ramayana/'],
-  xiyou: ['西游 X', 'https://nisen0808-web.github.io/xiyou-td-play/'],
-  'cozy-bakery': ['Cozy Bakery', 'https://cozybakery.vercel.app/'],
+  brushwild: 'Brushwild',
+  cinderwatch: 'Cinderwatch',
+  'little-city': 'Little City',
 };
 
 const game = new URLSearchParams(location.search).get('game');
@@ -14,7 +11,8 @@ const progress = document.querySelector('#launch-progress');
 const link = document.querySelector('#launch-link');
 
 if (Object.hasOwn(games, game)) {
-  const [name, destination] = games[game];
+  const name = games[game];
+  const destination = './games/' + game + '/';
   title.textContent = name;
   document.title = name + ' · 掌游';
   link.href = destination;
@@ -34,7 +32,7 @@ if (Object.hasOwn(games, game)) {
     clearLaunch();
     history.replaceState({ launched: true }, '');
     progress.hidden = false;
-    status.textContent = '正在打开作者的试玩页…';
+    status.textContent = '正在打开游戏…';
     feedbackTimer = setTimeout(showFallback, 8000);
   }
 
@@ -47,7 +45,7 @@ if (Object.hasOwn(games, game)) {
   function scheduleLaunch() {
     if (document.hidden || history.state?.launched) return;
     clearLaunch();
-    // Wait for a painted loading page before starting external navigation.
+    // Wait for a painted loading page before starting navigation.
     nextFrame = requestAnimationFrame(() => {
       launchTimer = setTimeout(() => {
         if (document.hidden) return;
