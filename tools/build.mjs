@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, copyFileSync, mkdirSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -8,7 +8,6 @@ const output = path.join(root, 'dist', 'arcade');
 const gameRoot = path.join(root, 'games');
 const gameOutput = path.join(output, 'games');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const python = process.platform === 'win32' ? 'python' : 'python3';
 
 function buildViteGame(id, runtimePackages) {
   const source = path.join(gameRoot, id);
@@ -27,6 +26,7 @@ function buildViteGame(id, runtimePackages) {
   }
 }
 
+rmSync(output, { recursive: true, force: true });
 mkdirSync(gameOutput, { recursive: true });
 buildViteGame('brushwild', [
   '@fontsource/alegreya', '@fontsource/atkinson-hyperlegible', '@fontsource/patrick-hand',
@@ -34,12 +34,9 @@ buildViteGame('brushwild', [
 ]);
 buildViteGame('little-city', ['three', 'posthog-js']);
 
-const cinderSource = path.join(gameRoot, 'cinderwatch');
-const cinderOutput = path.join(gameOutput, 'cinderwatch');
-mkdirSync(cinderOutput, { recursive: true });
-execFileSync(python, [path.join(cinderSource, 'tools/build.py'), path.join(cinderOutput, 'index.html')], { stdio: 'inherit' });
-copyFileSync(path.join(cinderSource, 'LICENSE'), path.join(cinderOutput, 'LICENSE'));
-copyFileSync(path.join(cinderSource, 'vendor/LICENSE-three.txt'), path.join(cinderOutput, 'LICENSE-three.txt'));
+for (const id of ['2048', 'hextris', 'emoji-minesweeper']) {
+  cpSync(path.join(gameRoot, id), path.join(gameOutput, id), { recursive: true });
+}
 
 for (const file of ['index.html', 'style.css', 'play.html', 'play.js', 'lobby.js']) {
   copyFileSync(path.join(root, file), path.join(output, file));
