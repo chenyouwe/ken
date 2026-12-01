@@ -20,15 +20,12 @@ a:focus-visible { outline: 3px solid #efd68f; outline-offset: 4px; }
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   min-height: 4.5rem;
   border-bottom: 1px solid var(--edge);
 }
 
 .brand { font-size: 1.12rem; font-weight: 800; text-decoration: none; }
 .brand span { color: #efd68f; }
-.catalog { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: .88rem; }
 
 main { padding-block: clamp(2rem, 6vw, 4.5rem) 2rem; }
 h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 4.2rem); line-height: 1.15; }
@@ -118,4 +115,33 @@ footer { border-top: 1px solid var(--edge); padding-block: 1rem 2rem; color: var
   .game a { display: grid; grid-template-columns: 5rem minmax(0, 1fr); }
   .cover { aspect-ratio: auto; }
   .info { padding: .85rem; }
+}
+
+.launch {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.launch-panel {
+  width: min(100%, 32rem);
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: #1a1d27;
+}
+
+.launch-panel h1 { font-size: clamp(1.6rem, 6vw, 2.5rem); overflow-wrap: anywhere; }
+.launch-panel p { color: var(--muted); line-height: 1.6; }
+.launch-panel progress { width: 100%; height: .75rem; accent-color: #f0d99e; }
+.launch-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.launch-actions a { padding: .7rem .85rem; border-radius: .5rem; }
+.launch-link { background: #f0d99e; color: #201b11; text-decoration: none; font-weight: 700; }
+.launch-back { color: var(--muted); }
+.launch [hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-panel progress { visibility: hidden; }
 }
