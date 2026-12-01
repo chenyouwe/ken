@@ -50,13 +50,16 @@ if (Object.hasOwn(games, game)) {
       launchTimer = setTimeout(() => {
         if (document.hidden) return;
         onLaunch();
-        location.assign(destination);
+        location.replace(destination);
       }, 420);
     });
   }
 
   link.addEventListener('click', event => {
-    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onLaunch();
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onLaunch();
+    location.replace(destination);
   });
   window.addEventListener('pagehide', clearLaunch);
   window.addEventListener('pageshow', () => {
