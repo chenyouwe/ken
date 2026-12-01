@@ -22,7 +22,7 @@ jobs:
       - name: Check out arcade source
         uses: actions/checkout@v5
         with:
-          ref: c2774cbf1c82db7e06c101026770ceb71eb4d581
+          ref: 20c9e545e21bdc412a5ca67cea096f34c41cfa24
           path: .arcade-source
           persist-credentials: false
       - uses: actions/setup-node@v5
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/configure-pages@v5
         id: pages
       - run: npm ci
-      - run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/"
+      - run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/quiz/" --outDir dist/quiz
       - name: Build self-hosted arcade
         working-directory: .arcade-source
         env:
@@ -45,7 +45,10 @@ jobs:
           npm run setup
           npm run build
       - name: Include arcade in Pages artifact
-        run: cp -a .arcade-source/dist/arcade dist/
+        run: |
+          cp -a .arcade-source/dist/arcade/. dist/
+          mkdir -p dist/arcade
+          cp .github/arcade-redirect.html dist/arcade/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
