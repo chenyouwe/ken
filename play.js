@@ -1,8 +1,5 @@
 const games = {
   brushwild: 'Brushwild',
-  '2048': '2048',
-  hextris: 'Hextris',
-  'emoji-minesweeper': 'Emoji 扫雷',
   'little-city': 'Little City',
 };
 

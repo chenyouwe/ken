@@ -34,10 +34,6 @@ buildViteGame('brushwild', [
 ]);
 buildViteGame('little-city', ['three', 'posthog-js']);
 
-for (const id of ['2048', 'hextris', 'emoji-minesweeper']) {
-  cpSync(path.join(gameRoot, id), path.join(gameOutput, id), { recursive: true });
-}
-
 for (const file of ['index.html', 'style.css', 'play.html', 'play.js', 'lobby.js']) {
   copyFileSync(path.join(root, file), path.join(output, file));
 }
