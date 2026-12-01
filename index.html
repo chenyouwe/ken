@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#11131a">
   <title>掌游 · 手机网页游戏</title>
   <link rel="stylesheet" href="./style.css">
+  <script src="./lobby.js" defer></script>
 </head>
 <body>
   <header class="top">
@@ -14,21 +15,22 @@
   <main>
     <h1>手机网页游戏</h1>
     <p class="intro">选择一款游戏，浏览器后退即可回到大厅。</p>
+    <p id="lobby-status" class="lobby-status" role="status" hidden></p>
     <ul class="games">
       <li class="game brush">
-        <a class="game-content" href="./play.html?game=brushwild">
+        <a class="game-content" href="./games/brushwild/index.html">
           <div class="cover" aria-hidden="true"><span>⌁</span></div>
           <div class="info"><small>开放世界 RPG</small><h2>Brushwild</h2><p>穿过手绘风的城镇和地牢，挑选职业，收集装备。</p><strong>进入游戏 <span aria-hidden="true">↗</span></strong></div>
         </a>
       </li>
       <li class="game cinder">
-        <a class="game-content" href="./play.html?game=cinderwatch">
+        <a class="game-content" href="./games/cinderwatch/index.html">
           <div class="cover" aria-hidden="true"><span>♜</span></div>
           <div class="info"><small>等距视角塔防</small><h2>Cinderwatch</h2><p>沿敌人的行进路线布塔，也可以交给 AI 指挥官布防。</p><strong>进入游戏 <span aria-hidden="true">↗</span></strong></div>
         </a>
       </li>
       <li class="game little">
-        <a class="game-content" href="./play.html?game=little-city">
+        <a class="game-content" href="./games/little-city/index.html">
           <div class="cover" aria-hidden="true"><span>⌂</span></div>
           <div class="info"><small>沙盒建造</small><h2>Little City</h2><p>把几个方块摆在一起，看它们长成手绘小镇。</p><strong>进入游戏 <span aria-hidden="true">↗</span></strong></div>
         </a>

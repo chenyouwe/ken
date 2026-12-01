@@ -41,6 +41,6 @@ execFileSync(python, [path.join(cinderSource, 'tools/build.py'), path.join(cinde
 copyFileSync(path.join(cinderSource, 'LICENSE'), path.join(cinderOutput, 'LICENSE'));
 copyFileSync(path.join(cinderSource, 'vendor/LICENSE-three.txt'), path.join(cinderOutput, 'LICENSE-three.txt'));
 
-for (const file of ['index.html', 'style.css', 'play.html', 'play.js']) {
+for (const file of ['index.html', 'style.css', 'play.html', 'play.js', 'lobby.js']) {
   copyFileSync(path.join(root, file), path.join(output, file));
 }

@@ -140,3 +140,16 @@ strong {
 @media (prefers-reduced-motion: reduce) {
   .launch-panel progress { visibility: hidden; }
 }
+
+.lobby-status {
+  position: fixed;
+  z-index: 1;
+  inset: auto 1rem 1rem;
+  width: fit-content;
+  margin: auto;
+  padding: .6rem .9rem;
+  border: 1px solid var(--edge);
+  border-radius: .5rem;
+  background: #222532;
+  pointer-events: none;
+}

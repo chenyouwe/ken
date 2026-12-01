@@ -29,14 +29,31 @@
 <meta name="twitter:description" content="An open world drawn in pen and coloured pencil, entirely by shaders. Play it in your browser, on a desktop or a phone." />
 <meta name="twitter:image" content="https://kevintngo.github.io/procedural-rpg/static/og.jpg" />
 <meta name="twitter:image:alt" content="A small hero in a red tunic fights pencil-drawn creatures beside a blue-roofed cottage and a market stall. A paper card reads Brushwild, an open world drawn in pen and pencil." />
+<style>
+  #arcade-boot[hidden] { display: none; }
+  #arcade-boot { position: fixed; inset: 0; display: grid; place-content: center; gap: .8rem; z-index: 100; background: #1b1816; color: #f5eddb; text-align: center; font: 1rem system-ui, sans-serif; }
+  #arcade-boot a { color: inherit; padding: .75rem; }
+</style>
 </head>
 <body class="titled">
 <canvas id="view" role="img" aria-label="The world of Brushwild, drawn in pen and pencil"></canvas>
 <div id="app"></div>
+<div id="arcade-boot"><span role="status">正在初始化 Brushwild 的 3D 场景…</span><a href="../../">返回大厅</a></div>
 <div id="fatal" hidden>
   <div class="plate"><h2>Brushwild could not start</h2><p></p></div>
 </div>
 <noscript><p style="padding:2em;font:18px Georgia,serif">Brushwild needs JavaScript and WebGL 2 to draw its world.</p></noscript>
-<script type="module" src="/src/main.ts"></script>
+<script type="module">
+  const boot = document.getElementById('arcade-boot');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    import('/src/main.ts').then(() => {
+      if (!document.getElementById('fatal').hidden) throw new Error('WebGL 初始化失败');
+      boot.hidden = true;
+    }).catch((error) => {
+      console.error(error);
+      boot.querySelector('[role="status"]').textContent = 'Brushwild 启动失败，请返回大厅后重试。';
+    });
+  }));
+</script>
 </body>
 </html>

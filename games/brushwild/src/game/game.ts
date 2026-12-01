@@ -257,7 +257,7 @@ export class Game {
     w.prune(p.x, p.z);
     this.camera.still = this.reducedMotion;
     this.camera.update(real, [p.x, p.y + 1.0, p.z], this.renderer.size.cssW / this.renderer.size.cssH, (x: number, z: number) => w.surface(x, z));
-    if (!this.warmed) this.warmed = this.renderer.warm();
+    if (!this.warmed && (!this.touch || this.started)) this.warmed = this.renderer.warm();
     if (this.settings.quality === 'auto') this.renderer.adapt(ms);
     this.renderer.render(this.view.build(this.time));
     this.input.endFrame();

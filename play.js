@@ -10,9 +10,9 @@ const status = document.querySelector('#launch-status');
 const progress = document.querySelector('#launch-progress');
 const link = document.querySelector('#launch-link');
 
-if (Object.hasOwn(games, game)) {
+if (Object.prototype.hasOwnProperty.call(games, game)) {
   const name = games[game];
-  const destination = './games/' + game + '/';
+  const destination = './games/' + game + '/index.html';
   title.textContent = name;
   document.title = name + ' · 掌游';
   link.href = destination;
@@ -57,9 +57,7 @@ if (Object.hasOwn(games, game)) {
 
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
     onLaunch();
-    location.replace(destination);
   });
   window.addEventListener('pagehide', clearLaunch);
   window.addEventListener('pageshow', () => {
