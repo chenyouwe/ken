@@ -12,7 +12,7 @@ npm run build
 python3 -m http.server 8000 --directory dist
 ```
 
-预览地址是 `http://localhost:8000/arcade/`。将 `dist/arcade/` 整个目录上传到自己的静态站点即可，目录内使用相对路径。ken 现有 Pages 工作流会自动把这个目录放到 `/ken/arcade/`。
+预览地址是 `http://localhost:8000/arcade/`。将 `dist/arcade/` 整个目录上传到自己的静态站点即可，目录内使用相对路径。ken 现有 Pages 工作流会自动把这个目录放到 `/ken/`。
 
 ## 可修改的游戏源码
 
@@ -31,4 +31,4 @@ Brushwild 和 Little City将主画布渲染比例上限降到 1.5。Little City 
 1. 克隆作者仓库，核对许可证和触屏操作。用 `git rev-parse HEAD` 记录上游提交，再用 `git archive HEAD` 将运行源码、资源和许可证导入 `new-game` 的 `games/<游戏名>/`。
 2. 检查嵌套路径和外部运行依赖。资源使用相对路径，需联网的统计、广告或离线缓存按项目配置处理。在 `index.html` 加大厅卡片，在 `play.js` 补旧入口映射，再在 `tools/build.mjs` 登记该游戏。2048、Hextris 和 Emoji 扫雷是静态源码，构建时直接复制。
 3. 执行 `npm run setup` 和 `npm run build`。通过本地 HTTP 预览检查入口、触屏操作、资源请求和许可证。提交并推送 `new-game`，记录待发布提交的完整 SHA。
-4. 在 `main` 的 `.github/workflows/pages.yml` 中，把「Check out arcade source」的 `ref` 改为该 SHA，提交并推送。Actions 会构建指定版本并上传 Pages 产物。部署成功后访问 [游戏大厅](https://chenyouwe.github.io/ken/arcade/)。
+4. 在 `main` 的 `.github/workflows/pages.yml` 中，把「Check out arcade source」的 `ref` 改为该 SHA，提交并推送。Actions 会构建指定版本并上传 Pages 产物。部署成功后访问 [游戏大厅](https://chenyouwe.github.io/ken/)。
