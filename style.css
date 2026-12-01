@@ -76,9 +76,6 @@ h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 4.2rem); line-height: 1.15; }
 .brush { --shade: #386055; --glow: #63895b; }
 .cinder { --shade: #603747; --glow: #b36049; }
 .little { --shade: #36576c; --glow: #626ba1; }
-.rama { --shade: #6d3d32; --glow: #b87642; }
-.xiyou { --shade: #66405a; --glow: #956284; }
-.cozy { --shade: #6a4f37; --glow: #a7704a; }
 
 .info {
   display: flex;
@@ -145,5 +142,3 @@ footer { border-top: 1px solid var(--edge); padding-block: 1rem 2rem; color: var
 @media (prefers-reduced-motion: reduce) {
   .launch-panel progress { visibility: hidden; }
 }
-
-.unavailable { background: #333645; color: var(--muted); }

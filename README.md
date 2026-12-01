@@ -23,5 +23,3 @@ python3 -m http.server 8000 --directory dist
 | Little City | `games/little-city/src/` | [b8fa39b，MIT](https://github.com/yaoderek/littlecity.io/tree/b8fa39b5779db8dd8d6b21bc5f3175aff5e144a4) |
 
 手机上的三款游戏将主画布渲染比例上限降到 1.5。Little City 的建造玩法使用站内资源，当前构建关闭上游论坛和分析。上游许可证保留在各源码目录中。
-
-西游 X 的 [公开试玩仓库](https://github.com/nisen0808-web/xiyou-td-play) 未找到再发布许可。Ramayana 和 Cozy Bakery 暂未找到可构建的官方源码。首页为这三款显示「暂未上架」。
