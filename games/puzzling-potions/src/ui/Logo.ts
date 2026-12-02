@@ -1,4 +1,4 @@
-import { Container, Sprite } from 'pixi.js';
+import { Container, Text } from 'pixi.js';
 import gsap from 'gsap';
 
 /**
@@ -6,12 +6,22 @@ import gsap from 'gsap';
  */
 export class Logo extends Container {
     /** The logo image */
-    private image: Sprite;
+    private image: Text;
 
     constructor() {
         super();
         this.scale.set(0.5);
-        this.image = Sprite.from('logo-game');
+        this.image = new Text({
+            text: '魔药工坊',
+            style: {
+                fontFamily: ['PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+                fontSize: 108,
+                fontWeight: '900',
+                fill: 0xffe1a1,
+                stroke: { color: 0x331969, width: 13 },
+                dropShadow: { color: 0x1b1244, distance: 7, blur: 4 },
+            },
+        });
         this.image.anchor.set(0.5);
         this.addChild(this.image);
     }

@@ -20,11 +20,11 @@ export class ClosedScreen extends ConnectionScreen<ClosedData> {
     this.sheetDialog({
       accent: COLORS.danger,
       icon: kicked ? 'leave' : 'exit',
-      title: kicked ? `${hostName} removed you` : 'The party is over',
+      title: kicked ? `${hostName}已将你移出房间` : '房间已关闭',
       body: kicked
-        ? `You're out of ${hostName}'s party. If that was a mistake, ask ${hostName} for the code and join again.`
-        : `${hostName}, the host, left. Their tab ran the race, so it can't go on without them.`,
-      buttons: [{ label: 'Back to title', variant: 'primary', icon: 'back', onPress: leave, isDefault: true }],
+        ? `你已离开${hostName}的房间。若有误，可找房主索取房间码，再次加入。`
+        : `房主${hostName}已离开，比赛随房间关闭而结束。`,
+      buttons: [{ label: '返回主菜单', variant: 'primary', icon: 'back', onPress: leave, isDefault: true }],
       dim: kicked ? 0.66 : 0.72,
       h: 254,
       hp: kicked ? 270 : 250,

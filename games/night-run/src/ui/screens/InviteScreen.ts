@@ -49,7 +49,7 @@ export class InviteScreen extends MenuScreen<InviteData> {
     this.begin();
     // Everything stacks down from the copy, which wraps to one or two lines, so the sheet is drawn to fit it: the
     // copy first to measure it, then the panel under it.
-    const body = this.body(`You're joining ${from}'s party. Pick a name and you're in.`, 0, 0, k === 'l' ? 250 : iw);
+    const body = this.body(`选择一个名字，即可加入${from}的房间。`, 0, 0, k === 'l' ? 250 : iw);
     const bodyY = SHEET.body[k];
     // Landscape: the plate stands right of the copy, level with it.
     const plateY = k === 'l' ? bodyY - 16 : bodyY + Math.ceil(body.height) + 24;
@@ -65,24 +65,24 @@ export class InviteScreen extends MenuScreen<InviteData> {
     const cx = p.c.x + pad;
 
     this.put(crown, cx, p.c.y + SHEET.titleY + Math.round(0.46 * titleS - icon / 2));
-    this.title(`${from} invited you`, cx + icon + 12, p.c.y + SHEET.titleY, titleS);
+    this.title(`${from}邀请了你`, cx + icon + 12, p.c.y + SHEET.titleY, titleS);
     this.target.addChild(body);
     body.position.set(cx, p.c.y + bodyY);
     if (k === 'l') this.codePlate(cx + iw - 214, p.c.y + plateY, 214, plateH, 'idle', code);
     else this.codePlate(cx, p.c.y + plateY, k === 'd' ? 260 : iw, plateH, 'idle', code);
-    this.label('Your name', cx, p.c.y + labelY);
+    this.label('你的名字', cx, p.c.y + labelY);
     const field = this.nameField(cx, p.c.y + labelY + 20, iw, fieldH, this._name, color, onName, go);
     const by = p.c.y + buttonsY;
 
     if (k !== 'l' && !this.host.kit.touch) field.focus();
     if (k === 'p') {
-      this._join = this.button('Join the party', cx, by, iw, bh, 'primary', 'forward', go, true);
-      this.button('Not now', cx, by + bh + 10, iw, bh, 'secondary', null, notNow);
+      this._join = this.button('加入房间', cx, by, iw, bh, 'primary', 'forward', go, true);
+      this.button('暂不', cx, by + bh + 10, iw, bh, 'secondary', null, notNow);
     } else {
-      this.button('Not now', cx, by, 170, bh, 'secondary', null, notNow);
-      this._join = this.button('Join the party', cx + 190, by, iw - 190, bh, 'primary', 'forward', go, true);
+      this.button('暂不', cx, by, 170, bh, 'secondary', null, notNow);
+      this._join = this.button('加入房间', cx + 190, by, iw - 190, bh, 'primary', 'forward', go, true);
     }
-    if (this._busy) this._join.setLabel('Joining…');
+    if (this._busy) this._join.setLabel('正在加入…');
     this._join.setDisabled(!this._name.trim() || this._busy);
   }
 
@@ -97,7 +97,7 @@ export class InviteScreen extends MenuScreen<InviteData> {
 
     if (!name || this._busy) return;
     this._busy = true;
-    this._join?.setLabel('Joining…');
+    this._join?.setLabel('正在加入…');
     this._join?.setDisabled(true);
     this.host.kit.sound.play('confirm');
     if (name !== this.host.memory.name) {

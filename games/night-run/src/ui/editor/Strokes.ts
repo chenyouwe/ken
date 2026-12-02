@@ -198,7 +198,7 @@ export class Strokes {
       this._mode = { kind: 'armed', start: mode.target === 'start', from: this._index.get(press)! };
     } else {
       this._feedback.pulseEnds();
-      this._feedback.hint(doc.closed ? 'Drag from the road to reshape it.' : 'Start from a glowing end.', press);
+      this._feedback.hint(doc.closed ? '从赛道上拖动以调整形状。' : '从发光端点开始。', press);
       this._mode = { kind: 'dead' };
     }
 
@@ -290,7 +290,7 @@ export class Strokes {
         const i = this._index.get(this._at);
 
         if (i === undefined || !finishSpots(doc).includes(i)) {
-          this._feedback.bubble('The start needs a straight before and after it.', this._at);
+          this._feedback.bubble('起点前后各需一段直道。', this._at);
 
           return null;
         }
@@ -305,7 +305,7 @@ export class Strokes {
         const span = eraseSpan(doc, mode.touched);
 
         if (span === 'middle') {
-          this._feedback.bubble('Erase from an end, or reshape it.', this._at);
+          this._feedback.bubble('从端点擦除，或拖动修改形状。', this._at);
 
           return null;
         }
@@ -386,7 +386,7 @@ export class Strokes {
       const span = i === undefined ? [] : eraseSpan(doc, [i]);
 
       if (span === 'middle') {
-        this._feedback.bubble('Erase from an end, or reshape it.', press);
+        this._feedback.bubble('从端点擦除，或拖动修改形状。', press);
 
         return null;
       }
@@ -405,11 +405,11 @@ export class Strokes {
         return null;
       case 'grass':
         this._feedback.pulseEnds();
-        this._feedback.hint(doc.closed ? 'Drag from the road to reshape it.' : 'Start from a glowing end.', press);
+        this._feedback.hint(doc.closed ? '从赛道上拖动以调整形状。' : '从发光端点开始。', press);
 
         return null;
       case 'road':
-        this._feedback.hint('Drag out onto the grass and back to reshape it.', press);
+        this._feedback.hint('拖出赛道再拖回来，就能调整形状。', press);
 
         return null;
       default:
@@ -522,7 +522,7 @@ export class Strokes {
       this._at = c;
     }
 
-    this._feedback.hint('Drag out onto the grass and back to reshape it.', this._at);
+    this._feedback.hint('拖出赛道再拖回来，就能调整形状。', this._at);
   }
 
   /** A reroute's ghost: free cells from the road, until it comes back onto another road cell. */

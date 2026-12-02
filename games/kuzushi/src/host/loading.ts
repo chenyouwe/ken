@@ -51,7 +51,8 @@ export const attachLoader = (): Loader => {
     fail: (error) => {
       root.dataset.state = "error"
       write(".say", "加载失败")
-      write(".why", `${error instanceof Error ? error.message : error}`.split("\n")[0] ?? "")
+      console.error(error)
+      write(".why", "请刷新页面或更换浏览器。")
     }
   }
 }

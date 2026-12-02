@@ -71,7 +71,7 @@ export const createAltarPrompt = (project: Project): AltarPrompt => {
   content.position.set(1 + PAD.side, 1 + PAD.top)
 
   const key = keycap("E", { paint: "inverted", fixed: true })
-  const verb = textIn("TAKE", faces.style({ family: "condensed", weight: "500", size: 13, tracking: 0.4 }), PALETTE.paper)
+  const verb = textIn("拾取", faces.style({ family: "condensed", weight: "500", size: 13, tracking: 0.4 }), PALETTE.paper)
   const rule = new Graphics().rect(0, 0, 1, 1).fill({ color: PALETTE.paper, alpha: 0.18 })
   const styleName = textIn("", faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.36 }))
   const kanjiStyle = faces.style({ family: "jp", size: 34, shadow: glowOf(accentOf("courtyard")) }, PALETTE.paper)
@@ -86,7 +86,7 @@ export const createAltarPrompt = (project: Project): AltarPrompt => {
   const line = textIn("", lineStyle)
   const handRule = new Graphics().rect(0, 0, INNER, 1).fill({ color: PALETTE.paper, alpha: 0.12 })
   const handWordStyle = faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.34 })
-  const handWord = textIn("IN HAND", handWordStyle, PALETTE.concrete300)
+  const handWord = textIn("已装备", handWordStyle, PALETTE.concrete300)
   const handName = textIn("", handWordStyle, PALETTE.paper)
   const handKanji = textIn("", faces.style({ family: "jp", size: 14 }), PALETTE.paper)
   content.addChild(key, verb, rule, styleName, kanjiBody, name, line, handRule, handWord, handName, handKanji)

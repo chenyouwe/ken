@@ -31,18 +31,18 @@ interface LegendRow {
 const legendOf = (zone: ZoneId): ReadonlyArray<LegendRow> => {
   const info = zoneOf(zone)
   const marks: ReadonlyArray<readonly [RoomMark, string]> = [
-    ["start", "Start"],
-    ["weapon", "Altar"],
-    ["spring", "Spring"],
-    ["cache", "Cache"],
-    ...(info.number > 1 ? [["elite", "Elite"] as const] : []),
+    ["start", "起点"],
+    ["weapon", "祭坛"],
+    ["spring", "泉水"],
+    ["cache", "宝箱"],
+    ...(info.number > 1 ? [["elite", "精英"] as const] : []),
     ["boss", bossOf(info.boss).name],
-    ...(info.next === null ? [] : [["gate", "Gate"] as const])
+    ...(info.next === null ? [] : [["gate", "大门"] as const])
   ]
   return [
-    { state: "current", mark: null, label: "You" },
-    { state: "cleared", mark: null, label: "Cleared" },
-    { state: "seen", mark: null, label: "Seen" },
+    { state: "current", mark: null, label: "你" },
+    { state: "cleared", mark: null, label: "已清理" },
+    { state: "seen", mark: null, label: "已探索" },
     ...marks.map(([mark, label]) => ({ state: "seen" as const, mark, label }))
   ]
 }
@@ -81,7 +81,7 @@ export const createFullMap = (read: () => GameView, options: { readonly over?: b
   mapSlot.addChild(drawing.node)
   const rule = new Graphics()
   const legend = new Container({ label: "legend" })
-  const none = textIn("SANDBOX: NO ROOMS TO MAP", noneStyle, PALETTE.concrete300)
+  const none = textIn("自由练习场无可绘制房间", noneStyle, PALETTE.concrete300)
   const filled = [number, name, kanji, frame, mapSlot, rule, legend]
   node.addChild(...filled, none)
 
@@ -123,7 +123,7 @@ export const createFullMap = (read: () => GameView, options: { readonly over?: b
     if (map.zone !== zone) {
       zone = map.zone
       const info = zoneOf(map.zone)
-      number.text = `ZONE ${info.number}`
+      number.text = `第 ${info.number} 关`
       name.text = info.name.toUpperCase()
       kanji.text = info.kanji
       buildLegend(map.zone)

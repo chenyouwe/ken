@@ -545,7 +545,7 @@ export function slotCardSvg(options: SlotCardOptions = {}): SvgArt {
   }
   if (options.you) {
     const th = Math.max(15, Math.round(h * 0.24));
-    const run = glyphRun('YOU', 0.8);
+    const run = glyphRun('你', 0.8);
     const ts = th * 0.6;
     const tabW = runWidth(run, ts, 12) + th * 1.1;
     const tx0 = pad + bw + 20;

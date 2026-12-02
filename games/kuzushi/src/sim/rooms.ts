@@ -29,12 +29,12 @@ export interface RoomKindInfo {
 }
 
 export const ROOM_KINDS = {
-  start: { name: "Start", fight: false, marked: true },
-  combat: { name: "Combat", fight: true, marked: false },
-  elite: { name: "Elite", fight: true, marked: true },
-  weapon: { name: "Altar", fight: false, marked: true },
-  spring: { name: "Spring", fight: false, marked: true },
-  boss: { name: "Boss", fight: true, marked: true }
+  start: { name: "起点", fight: false, marked: true },
+  combat: { name: "战斗", fight: true, marked: false },
+  elite: { name: "精英", fight: true, marked: true },
+  weapon: { name: "祭坛", fight: false, marked: true },
+  spring: { name: "泉水", fight: false, marked: true },
+  boss: { name: "首领", fight: true, marked: true }
 } as const satisfies Record<RoomKind, RoomKindInfo>
 
 /** What a room's clear leaves where its last enemy fell, until picked up: a diamond (one diamond back) or FOCUS. */

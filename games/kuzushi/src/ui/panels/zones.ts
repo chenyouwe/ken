@@ -22,7 +22,7 @@ import { planSvg } from "../plan.ts"
 import { readRecords } from "../records.ts"
 
 /** What each zone's hazard is called on its card. */
-const HAZARD_NAMES = { none: "No hazard", beam: "Beam", collapse: "Collapse" } as const satisfies Record<ZoneHazard, string>
+const HAZARD_NAMES = { none: "无机关", beam: "光束", collapse: "坍塌" } as const satisfies Record<ZoneHazard, string>
 
 /** A card's inner padding, and its icons' size and spacing, px. */
 const PAD = 12
@@ -144,7 +144,7 @@ export const createZones = (options: { readonly launch: (zone: Zone) => void; re
     const open = new Container()
     const numeralOutline = new Text({ text: twoDigits(zone.number), style: numeralOutlineStyle, roundPixels: true })
     const numeral = new Text({ text: twoDigits(zone.number), style: numeralStyle, roundPixels: true })
-    const number = text(`ZONE ${zone.number}`, "small", accent)
+    const number = text(`第 ${zone.number} 关`, "small", accent)
     const kanji = text(zone.kanji, "kanji", PALETTE.concrete300)
     const plan = new Sprite(Texture.EMPTY)
     const swatch = new Graphics()
@@ -152,18 +152,18 @@ export const createZones = (options: { readonly launch: (zone: Zone) => void; re
     const foes = zone.roster.map((kind) => icon(enemyShape[kind], accent))
     const hazard = text(HAZARD_NAMES[zone.hazard].toUpperCase(), "small", zone.hazard === "none" ? PALETTE.concrete300 : accent)
     const rules = new Graphics()
-    const bossKey = text("BOSS", "small", PALETTE.concrete300)
+    const bossKey = text("首领", "small", PALETTE.concrete300)
     const bossKanji = text(boss.kanji, "kanji", PALETTE.concrete300)
     const bossIcon = icon(enemyShape[zone.boss], accent)
     const bossName = text(boss.name.toUpperCase(), "label")
-    const bestKey = text("BEST", "small", PALETTE.concrete300)
+    const bestKey = text("最佳", "small", PALETTE.concrete300)
     const best = text("--:--.--", "digits")
-    const run = zone.number === 1 ? { key: text("RUN", "small", PALETTE.concrete300), time: text("--:--.--", "digits"), rank: text("-", "digits", accent) } : null
+    const run = zone.number === 1 ? { key: text("通关", "small", PALETTE.concrete300), time: text("--:--.--", "digits"), rank: text("-", "digits", accent) } : null
     open.addChild(numeralOutline, numeral, number, kanji, plan, swatch, name, ...foes, hazard, rules, bossKey, bossKanji, bossIcon, bossName, bestKey, best, ...(run === null ? [] : [run.key, run.time, run.rank]))
     const locked = new Container()
     const lockNumber = new Text({ text: twoDigits(zone.number), style: lockStyle, roundPixels: true })
     lockNumber.alpha = 0.16
-    const lockWord = text("LOCKED", "small", PALETTE.concrete300)
+    const lockWord = text("未解锁", "small", PALETTE.concrete300)
     locked.addChild(lockNumber, lockWord)
     body.addChild(back, hatch, dashes, open, locked)
     slot.addChild(body)
@@ -391,11 +391,11 @@ export const createZones = (options: { readonly launch: (zone: Zone) => void; re
     card.dashes.clear().rect(0.5, 0.5, width - 1, height - 1).stroke({ width: 1, color: PALETTE.paper, alpha: 0.16 })
     card.lockNumber.visible = !narrow
     if (narrow) {
-      card.lockWord.text = `${twoDigits(card.zone.number)}   LOCKED`
+      card.lockWord.text = `${twoDigits(card.zone.number)}   未解锁`
       card.lockWord.position.set(PAD, Math.round((height - card.lockWord.height) / 2))
       return
     }
-    card.lockWord.text = "LOCKED"
+    card.lockWord.text = "未解锁"
     resize(lockStyle, Math.min(0.55 * width, 150), 0)
     const numberHeight = baselineOf(lockStyle)
     const top = Math.round((height - (numberHeight + 12 + card.lockWord.height)) / 2)

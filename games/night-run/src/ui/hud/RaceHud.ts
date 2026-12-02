@@ -204,7 +204,7 @@ export class RaceHud implements RaceHudApi {
     this._tower = new TimingTower(this._services);
     this._plate = new TimingPlate(this._services);
     this._pause = new HudButton(this._onPause);
-    this._pause.label = 'race menu';
+    this._pause.label = '比赛菜单';
     this._map = new MiniMap(this._textures);
     this._speed = new SpeedCluster(this._services);
     this._touch = new TouchControls(this._services, this._actions);
@@ -383,7 +383,7 @@ export class RaceHud implements RaceHudApi {
         if (this._scene.box.kind === 'landscape') this._motion.whip(this._placeGroup, -80, 0);
         this._finish.play(
           callout.place,
-          `${formatTime(callout.time)}${callout.personalBest ? ', a new best' : ''}`,
+          `${formatTime(callout.time)}${callout.personalBest ? '，刷新纪录' : ''}`,
           this._youCar(),
         );
         break;

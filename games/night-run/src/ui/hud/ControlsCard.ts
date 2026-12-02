@@ -1,3 +1,4 @@
+import { CAMERA_LABELS } from '../../CameraRig';
 import type { Text } from 'pixi.js';
 import { Container, Sprite, Texture } from 'pixi.js';
 
@@ -8,19 +9,19 @@ import { atAnchor, atFace, faceOf } from './sprites';
 import { BODY, BOARD_800, BOARD_900, fit, hudText, MIST, place, placeMiddle, resize } from './text';
 
 const KEY_ROWS: readonly (readonly [readonly string[], string])[] = [
-  [['W', 'S'], 'Drive, brake, reverse'],
-  [['A', 'D'], 'Steer (or the arrow keys)'],
-  [['C'], 'Camera'],
-  [['R'], 'Back on track'],
-  [['Esc'], 'Race menu'],
+  [['W', 'S'], '加速、刹车、倒车'],
+  [['A', 'D'], '转向（也可用方向键）'],
+  [['C'], '视角'],
+  [['R'], '回到赛道'],
+  [['Esc'], '比赛菜单'],
 ];
 /** What the stick does on the Chase, where it steers the truck, and on the other cameras, where it points on screen. */
-const CHASE_HELP = 'Push the stick to drive and slide it to steer. Pull it down to brake, lift your thumb to coast.';
+const CHASE_HELP = '上推摇杆加速，左右拖动转向，下拉刹车，松手滑行。';
 const SCREEN_HELP =
-  'Point the stick where you want to go on screen and the truck drives there flat out. Lift your thumb to coast.';
+  '将摇杆推向屏幕上想去的方向即可全速转向，松手滑行。';
 
 /**
- * "How to drive", over the grid during a player's first race in this tab: the keys, or the stick and camera when touch
+ * "驾驶说明", over the grid during a player's first race in this tab: the keys, or the stick and camera when touch
  * controls show. It sits where the countdown will be, above the player's truck, and whips out at the end of the
  * grid second, so it has gone by the time the countdown's 3 lands on the spot.
  */
@@ -46,8 +47,8 @@ export class ControlsCard extends Container {
   constructor(services: HudServices) {
     super();
     this._services = services;
-    this._title = hudText(BOARD_900, 26, 0xffffff, 'How to drive');
-    this._fades = hudText(BODY, 13, MIST, 'Leaves at 3');
+    this._title = hudText(BOARD_900, 26, 0xffffff, '驾驶说明');
+    this._fades = hudText(BODY, 13, MIST, '倒计时到 3 时收起');
     for (const [keys, what] of KEY_ROWS) {
       for (const key of keys) {
         const sprite = new Sprite();
@@ -65,7 +66,7 @@ export class ControlsCard extends Container {
     this._help = hudText(BODY, 14, 0xffffff, SCREEN_HELP);
     this._help.style.wordWrap = true;
     this._help.style.lineHeight = 18;
-    this._cameraWord = hudText({ family: 'driver', weight: '600' }, 15, 0xffffff, 'Camera');
+    this._cameraWord = hudText({ family: 'driver', weight: '600' }, 15, 0xffffff, '视角');
     this._touch.addChild(this._stick, this._knob, this._help, this._camera, this._cameraWord);
     this.addChild(this._plate, this._title, this._fades, this._keys, this._touch);
     this.visible = false;
@@ -150,7 +151,7 @@ export class ControlsCard extends Container {
    * @param camera - The camera's label, as the HUD frame names it.
    */
   public setCamera(camera: string): void {
-    const help = camera === 'Chase' ? CHASE_HELP : SCREEN_HELP;
+    const help = camera === CAMERA_LABELS.chase ? CHASE_HELP : SCREEN_HELP;
 
     if (this._help.text !== help) this._help.text = help;
   }

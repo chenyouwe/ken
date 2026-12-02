@@ -54,25 +54,25 @@ function isWarning(error: Shown | null): boolean {
 function errorCopy(error: Shown, code: string, wide: boolean): readonly [string, string] {
   switch (error) {
     case 'notFound':
-      return [`No party has the code ${code}.`, 'Check it with your host. A code works while their tab is open.'];
+      return [`找不到房间 ${code}。`, '请向房主确认。房主需保持游戏页面打开。'];
     case 'full':
-      return ['That party is full.', '8 people are already in it.'];
+      return ['房间已满。', '房间已有 8 人。'];
     case 'malformed':
     case 'typedBad':
-      return ['Codes are five letters.', 'No numbers, and no I or O.'];
+      return ['房间码由五个字母组成。', '房间码无数字，也无 I 或 O。'];
     case 'unreachable':
       return [
-        "Can't reach that party.",
+        "无法连接房间。",
         wide
-          ? `Party ${code} is open, but your connection to the host didn't get through. Some school and office networks block it.`
-          : `Party ${code} is open, but the connection didn't get through. Some networks block it.`,
+          ? `房间 ${code} 已开启，但当前网络无法连接房主。`
+          : `房间 ${code} 已开启，但当前网络无法连接。`,
       ];
     case 'version':
       return [
-        'Another version of Night Run.',
+        '游戏版本与房间不一致。',
         wide
-          ? "Reload this page and join again. If that doesn't do it, ask your host to reload theirs."
-          : 'Reload this page and join again, or ask your host to reload.',
+          ? "请刷新页面后再次加入。如果仍无法加入，请让房主也刷新页面。"
+          : '请刷新页面再加入，或让房主刷新页面。',
       ];
   }
 }
@@ -127,7 +127,7 @@ export class JoinScreen extends MenuScreen<JoinData> {
     const { k, W, H, S } = this;
     const err = this._error ? errorCopy(this._error, this._code, k === 'd') : null;
     const retry = this._error === 'unreachable';
-    const goLabel = this._busy ? 'Joining…' : retry ? 'Try again' : 'Join party';
+    const goLabel = this._busy ? '正在加入…' : retry ? '重试' : '加入房间';
     const back = (): void => void this.back();
     const go = (): void => this._go();
 
@@ -155,8 +155,8 @@ export class JoinScreen extends MenuScreen<JoinData> {
       const p = this.panel(x, y, w, h, { accent });
 
       this.iconBtn('back', p.c.x + 22, p.c.y + 24, 40, 'secondary', back);
-      this.title('Join a party', p.c.x + 84, p.c.y + 24, 40);
-      this.text('Type the 5-letter code your host sees on their screen.', p.c.x + 30, p.c.y + 92, {
+      this.title('加入房间', p.c.x + 84, p.c.y + 24, 40);
+      this.text('输入房主屏幕上显示的五位房间码。', p.c.x + 30, p.c.y + 92, {
         s: 16,
         c: COLORS.mist,
       });
@@ -202,8 +202,8 @@ export class JoinScreen extends MenuScreen<JoinData> {
       this.scrim('bottom', 0.95, 0.75);
       this.begin();
       this.iconBtn('back', S.l, S.t, 40, 'secondary', back);
-      this.title('Join a party', S.l + 66, S.t + 4, 32);
-      this.text('Type the code from your host.', S.l, S.t + 62, { s: 15, c: COLORS.mist });
+      this.title('加入房间', S.l + 66, S.t + 4, 32);
+      this.text('输入房主提供的房间码。', S.l, S.t + 62, { s: 15, c: COLORS.mist });
       this.begin();
       const cw = 56;
 
@@ -213,7 +213,7 @@ export class JoinScreen extends MenuScreen<JoinData> {
       if (retry) {
         this.into(this._errorGroup!);
         this._join = this.button(
-          'Try again',
+          '重试',
           S.l,
           S.t + 206 + eh + 16,
           W - S.l - S.r,
@@ -232,8 +232,8 @@ export class JoinScreen extends MenuScreen<JoinData> {
       this.scrim('left', 0.9, 0.8);
       this.begin();
       this.iconBtn('back', S.l, S.t, 36, 'secondary', back);
-      this.title('Join a party', S.l + 58, S.t + 3, 28);
-      this.text('Type the code from your host.', S.l, S.t + 54, { s: 14, c: COLORS.mist });
+      this.title('加入房间', S.l + 58, S.t + 3, 28);
+      this.text('输入房主提供的房间码。', S.l, S.t + 54, { s: 14, c: COLORS.mist });
       // The keypad takes the right, the cells and the error the left column; both narrow on a 16:9 or notched phone,
       // where the column keeps 332 px: the error plate's icon cell grows with its height and needs that room beside it.
       const kw = Math.min(390, W - S.l - S.r - 360);
@@ -247,7 +247,7 @@ export class JoinScreen extends MenuScreen<JoinData> {
 
       if (retry) {
         this.into(this._errorGroup!);
-        this._join = this.button('Try again', S.l, S.t + 180 + eh + 10, col, 46, 'primary', 'rematch', go, true);
+        this._join = this.button('重试', S.l, S.t + 180 + eh + 10, col, 46, 'primary', 'rematch', go, true);
       }
       this.begin();
       // The keys grow to span the safe height, level with the back button at the top and on the bottom margin as in
@@ -412,7 +412,7 @@ export class JoinScreen extends MenuScreen<JoinData> {
 
   private _keypad(x: number, y: number, w: number, kh: number, gap: number): void {
     const kw = (w - gap * 5) / 6;
-    // Labels scale with a key's shorter side, so a tall key on a narrow keypad keeps "Paste" inside its key.
+    // Labels scale with a key's shorter side, so a tall key on a narrow keypad keeps "粘贴" inside its key.
     const face = Math.min(kw, kh);
     const kit = this.host.kit;
 
@@ -431,9 +431,9 @@ export class JoinScreen extends MenuScreen<JoinData> {
     const del = keyButton(kit, wide, kh, 'action', { icon: 'backspace', size: face * 0.48 }, () =>
       this._type('Backspace'),
     );
-    const paste = keyButton(kit, wide, kh, 'action', { label: 'Paste', size: face * 0.34 }, () => this._paste());
+    const paste = keyButton(kit, wide, kh, 'action', { label: '粘贴', size: face * 0.34 }, () => this._paste());
     const jw = w - (kw * 3 + gap * 3);
-    const join = keyButton(kit, jw, kh, 'go', { label: 'Join', size: face * 0.38 }, () => this._go());
+    const join = keyButton(kit, jw, kh, 'go', { label: '加入', size: face * 0.38 }, () => this._go());
 
     this.add(del.placeFace(x, ry));
     this.add(paste.placeFace(x + wide + gap, ry));
@@ -454,7 +454,7 @@ export class JoinScreen extends MenuScreen<JoinData> {
             .replace(/[^A-Z0-9]/g, '')
             .slice(0, CODE_LENGTH),
         ),
-      () => this.host.toast({ kind: 'notice', text: 'Paste is blocked here. Type the code instead.' }),
+      () => this.host.toast({ kind: 'notice', text: '当前无法粘贴，请输入房间码。' }),
     );
   }
 

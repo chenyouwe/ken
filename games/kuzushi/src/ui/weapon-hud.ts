@@ -12,7 +12,7 @@ import type { Shadow } from "./kit/type.ts"
 import { drawn, ON_ONES, rattle } from "./motion.ts"
 
 /** What each style is called under the weapon's name. */
-export const STYLE_NAMES = { melee: "Melee", heavy: "Heavy", ranged: "Ranged", magic: "Magic" } as const satisfies Record<WeaponStyle, string>
+export const STYLE_NAMES = { melee: "近战", heavy: "重型", ranged: "远程", magic: "法术" } as const satisfies Record<WeaponStyle, string>
 
 /** Pips drawn for the darts' clip. */
 const CLIP = 6

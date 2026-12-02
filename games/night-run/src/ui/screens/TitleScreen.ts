@@ -356,7 +356,7 @@ export class TitleScreen extends MenuScreen<TitleData> {
     chip.sprite.cursor = 'pointer';
     chip.sprite.on('pointertap', () => this.host.actions.openTracks('library'));
     this.put(iconSvg('track', { size: 24, color: COLORS.cyan, accent: COLORS.magenta }), x + 14, y + (h - 24) / 2);
-    this.label('Track', x + 50, y + (h / 2 - 14));
+    this.label('赛道', x + 50, y + (h / 2 - 14));
 
     // A half-width chip on a tall phone is pressed whole: a chevron says so instead of a button.
     const narrow = w < 220;
@@ -381,7 +381,7 @@ export class TitleScreen extends MenuScreen<TitleData> {
 
     this.panel(x, y, w, h, { tone: 'card', chamfer: 12 });
     this.put(iconSvg('driver', { size: 26, color: color.main, accent: COLORS.ink900 }), x + 14, y + (h - 26) / 2);
-    this.label('Racing as', x + 52, y + (h / 2 - 14));
+    this.label('你的车手名', x + 52, y + (h / 2 - 14));
     this._chipName = this.text(name, x + 52, y + h / 2 + 1, { s: 18, w: 600, i: true, max: w - 116 });
     this._edit = this.iconBtn('edit', x + w - 58, y + (h - 44) / 2, 44, 'secondary', () => this.editName());
     if (this._saved) {
@@ -410,7 +410,7 @@ export class TitleScreen extends MenuScreen<TitleData> {
     const y = k === 'p' ? S.t + 80 : (H - h) / 2;
     const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
 
-    this.title('Your name', p.c.x + 24, p.c.y + 26, k === 'd' ? 36 : 30);
+    this.title('你的名字', p.c.x + 24, p.c.y + 26, k === 'd' ? 36 : 30);
     this.text('车手名会显示在车上方和结算页。', p.c.x + 24, p.c.y + (k === 'd' ? 70 : 64), {
       s: 15,
       c: COLORS.mist,

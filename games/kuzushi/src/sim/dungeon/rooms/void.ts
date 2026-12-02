@@ -51,7 +51,7 @@ const islands = (plan: Islands): RoomTemplate => room({
 export const VOID_ROOMS = {
   "void.threshold": islands({
     role: "start",
-    name: "Threshold",
+    name: "门槛",
     halfWidth: 7,
     halfDepth: 6,
     slabs: [slab(-7, 7, -6, 6)],
@@ -59,7 +59,7 @@ export const VOID_ROOMS = {
   }),
   "void.shrine": islands({
     role: "shrine",
-    name: "Shrine",
+    name: "神龛",
     halfWidth: 7,
     halfDepth: 6,
     slabs: [slab(-7, 7, -6, 6)],
@@ -68,14 +68,14 @@ export const VOID_ROOMS = {
   }),
   "void.islet": islands({
     role: "small",
-    name: "Islet",
+    name: "小岛",
     halfWidth: 11,
     halfDepth: 5,
     slabs: [slab(-7, 7, -5, 5), ...pair(7, 11, -3, 3)]
   }),
   "void.causeway": islands({
     role: "medium",
-    name: "Causeway",
+    name: "堤道",
     halfWidth: 12.5,
     halfDepth: 6.5,
     slabs: [
@@ -90,7 +90,7 @@ export const VOID_ROOMS = {
   }),
   "void.shards": islands({
     role: "medium",
-    name: "Shards",
+    name: "碎石区",
     halfWidth: 10,
     halfDepth: 5.5,
     slabs: [
@@ -107,7 +107,7 @@ export const VOID_ROOMS = {
   }),
   "void.collapse": islands({
     role: "large",
-    name: "Collapse",
+    name: "坍塌",
     halfWidth: 12,
     halfDepth: 9,
     slabs: [
@@ -127,7 +127,7 @@ export const VOID_ROOMS = {
   }),
   "void.abyss": islands({
     role: "boss",
-    name: "Abyss",
+    name: "深渊",
     halfWidth: 14,
     halfDepth: 7,
     slabs: [

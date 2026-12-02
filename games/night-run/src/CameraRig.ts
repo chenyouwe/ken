@@ -39,10 +39,10 @@ export const CAMERA_MODES: readonly CameraMode[] = ['chase', 'iso', 'tv'];
 
 /** The HUD's name for every race camera, keyed by its klipp name. */
 export const CAMERA_LABELS: Readonly<Record<string, string>> = {
-  iso: 'Diorama',
-  chase: 'Chase',
-  tv: 'Trackside',
-  finish: 'Photo finish',
+  iso: '俯瞰视角',
+  chase: '跟车视角',
+  tv: '赛道旁视角',
+  finish: '冲线特写',
 };
 
 // Arbitration: the highest active priority is on screen.

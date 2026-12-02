@@ -197,7 +197,7 @@ async function start(params: URLSearchParams, webgpu: boolean): Promise<void> {
   // under the results screen as a quick race's end shows it.
   if (params.has('podium')) {
     const order = race.racers.map((racer) => racer.id).sort(() => Math.random() - 0.5);
-    const names = ['Viper', 'Nova', 'Blaze', 'Rook'];
+    const names = ['蝰蛇', '新星', '烈焰', '城堡'];
 
     game.showResults(order);
     flow.ui.show({

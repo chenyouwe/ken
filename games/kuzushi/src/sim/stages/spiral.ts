@@ -9,11 +9,11 @@ import { step } from "../time.ts"
 const SPIRE: Pillar = { x: 0, z: 0, radius: 2, height: 16 }
 
 /**
- * "The Spiral": a round floor inside a ring wall, pillars on a spiral winding in toward the spire, each taller and
+ * "回旋殿": a round floor inside a ring wall, pillars on a spiral winding in toward the spire, each taller and
  * thinner than the last, and monoliths ringing the wall outside (low to the south, so they never block the camera).
  */
 export const SPIRAL_ARENA = {
-  name: "The Spiral",
+  name: "回旋殿",
   halfWidth: 15,
   halfDepth: 15,
   wall: 1.2,

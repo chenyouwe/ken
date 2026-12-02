@@ -1,3 +1,4 @@
+import { trackFeelLabel } from '../labels';
 import type { Text } from 'pixi.js';
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 
@@ -96,11 +97,11 @@ export interface SheetOptions {
 
 /** What a new track can start from, in the starting points' sheet. */
 const STARTS: readonly (readonly [string, NewTrack])[] = [
-  ['Night Run', 'nightrun'],
-  ['Oval', 'oval'],
-  ['Ring', 'ring'],
-  ['Blank', 'blank'],
-  ['Shuffle', 'shuffle'],
+  ['雨夜货车赛', 'nightrun'],
+  ['椭圆', 'oval'],
+  ['环形', 'ring'],
+  ['空白', 'blank'],
+  ['随机', 'shuffle'],
 ];
 
 /**
@@ -153,9 +154,9 @@ export function clock(ms: number): string {
  * @returns The line.
  */
 export function cardFacts(card: TrackCard): string {
-  if (!card.ready) return 'Draft: finish its loop to race it';
+  if (!card.ready) return '草稿：闭合赛道后即可比赛';
 
-  return `${Math.round(card.lengthM)} m · about ${Math.round(card.lapSeconds)} s · ${card.feel}`;
+  return `${Math.round(card.lengthM)} 米 · 约 ${Math.round(card.lapSeconds)} 秒 · ${trackFeelLabel(card.feel)}`;
 }
 
 /** What {@link MenuScreen.trackBoard} says under a track's name, and what it holds at its foot. */
@@ -305,7 +306,7 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
     });
     well.eventMode = 'static';
     well.cursor = 'text';
-    well.label = 'name field';
+    well.label = '名字';
     well.on('pointertap', () => field.focus());
 
     return { text: t, focus: () => field.focus(), blur: () => field.blur() };
@@ -370,7 +371,7 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
     const icon = this.put(iconSvg(on() ? 'sound' : 'mute', { size: 22, accent: COLORS.cyan }), x, y + 5);
 
     this.text(label, x + 34, y + 7, { s: 18, w: 600 });
-    const state = this.text(on() ? 'On' : 'Off', 0, y + 9, {
+    const state = this.text(on() ? '开' : '关', 0, y + 9, {
       s: 15,
       w: 600,
       c: on() ? COLORS.cyan : COLORS.mist,
@@ -380,7 +381,7 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
       toggle();
       sw.refresh();
       icon.sprite.setArt(iconSvg(on() ? 'sound' : 'mute', { size: 22, accent: COLORS.cyan }));
-      state.text = on() ? 'On' : 'Off';
+      state.text = on() ? '开' : '关';
       state.style.fill = on() ? COLORS.cyan : COLORS.mist;
       this.host.kit.sound.play(on() ? 'confirm' : 'back');
     });
@@ -541,7 +542,7 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
         const doc = template(start);
 
         if (doc.path.length > 0) this.put(planSvg(docPoints(doc, k === 'p'), doc.closed, cw, ch), cx, cy);
-        else this.inbox('Empty board', { x: cx, y: cy, w: cw, h: ch }, { s: 13, c: COLORS.mist });
+        else this.inbox('空白地图', { x: cx, y: cy, w: cw, h: ch }, { s: 13, c: COLORS.mist });
       }
 
       pic.sprite.eventMode = 'static';
@@ -555,8 +556,8 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
 
     if (o.extra)
       this.button(o.extra.label, p.c.x + pad, by, 168, bh, 'secondary', o.extra.icon ?? null, o.extra.onPress);
-    if (spare) this.button('Close', free.x, free.y + ch + 8, cw, bh, 'secondary', 'close', o.close);
-    else this.button('Close', p.c.x + w - pad - 136, by, 136, bh, 'secondary', 'close', o.close);
+    if (spare) this.button('关闭', free.x, free.y + ch + 8, cw, bh, 'secondary', 'close', o.close);
+    else this.button('关闭', p.c.x + w - pad - 136, by, 136, bh, 'secondary', 'close', o.close);
   }
 
   /**
@@ -584,7 +585,7 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
       const plan = this.put(planSvg(planPoints(card), card.ready, planW, c.h - pad * 2), x, c.y + pad);
 
       plan.sprite.alpha = card.ready ? 1 : 0.85;
-      this.text(card.name || 'Untitled', rx, c.y + pad, { f: 'b', s: nameS, w: 900, max: rw });
+      this.text(card.name || '未命名', rx, c.y + pad, { f: 'b', s: nameS, w: 900, max: rw });
       this.text(o.sub, rx, c.y + pad + nameS + 8, { s: 13, w: 600, c: o.subColor ?? COLORS.mist, max: rw });
       if (card.ready) this._readouts(card, rx, actionsY - (o.actionsH ? 14 : 0) - numbers, rw, numbers);
       o.actions?.(rx, actionsY, rw);
@@ -608,7 +609,7 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
     const nameW = small ? w - pw - 12 : w;
 
     plan.sprite.alpha = card.ready ? 1 : 0.85;
-    this.text(card.name || 'Untitled', x, nameY, { f: 'b', s: nameS, w: 900, max: nameW });
+    this.text(card.name || '未命名', x, nameY, { f: 'b', s: nameS, w: 900, max: nameW });
     this.text(o.sub, x, nameY + nameS + 8, {
       s: k === 'l' ? 13 : 14,
       w: 600,
@@ -622,9 +623,9 @@ export abstract class MenuScreen<D extends Screen = Screen> extends ScreenView<D
   /** Length, lap and your best, as three readouts. */
   private _readouts(card: TrackCard, x: number, y: number, w: number, h: number): void {
     const items: [string, string][] = [
-      [`${Math.round(card.lengthM)} m`, 'Length'],
-      [`~${Math.round(card.lapSeconds)} s`, 'Lap'],
-      [card.best > 0 ? clock(card.best) : 'None yet', 'Your best'],
+      [`${Math.round(card.lengthM)} 米`, '长度'],
+      [`约 ${Math.round(card.lapSeconds)} 秒`, '圈速'],
+      [card.best > 0 ? clock(card.best) : '暂无', '个人最佳'],
     ];
     const cw = w / items.length;
     const vs = this.k === 'd' ? 28 : 22;

@@ -6,11 +6,11 @@ import type { Stage } from "../stages.ts"
 import { step } from "../time.ts"
 
 /**
- * "The Void": pale slabs floating in black with no walls. The core never falls; the rest crack and fall after the
+ * "虚空": pale slabs floating in black with no walls. The core never falls; the rest crack and fall after the
  * waves listed, so the floor shrinks over the stage. Index order is the slab's id in moments and the view (A to I).
  */
 const VOID_ARENA = {
-  name: "The Void",
+  name: "虚空",
   halfWidth: 12,
   halfDepth: 9,
   wall: 0,

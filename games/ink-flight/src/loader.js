@@ -181,9 +181,9 @@ export class Loader {
       const ty = this.cy + H / 2 + Math.max(58, vh * 0.085), size = clamp(vh * 0.082, 40, 84);
       g.globalAlpha = textA;
       if (this.fontOk) {
-        g.font = `${size}px Kristi, cursive`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.font = `${size}px PingFang SC, Microsoft YaHei, serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
         g.fillStyle = ink(0.92);
-        g.fillText('ink-flight', this.cx, ty);
+        g.fillText('纸上飞行', this.cx, ty);
       }
       const lw = Math.min(220, vw * 0.4), lx = this.cx - lw / 2, ly = ty + size * 0.42;
       // a faint ruled guide, then the ink line growing along it

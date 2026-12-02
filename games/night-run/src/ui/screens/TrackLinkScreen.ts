@@ -1,3 +1,4 @@
+import { trackFeelLabel } from '../labels';
 import { leanShift } from '../art/svg';
 import type { Screen } from '../contract';
 import { MenuScreen } from './MenuScreen';
@@ -36,8 +37,8 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     this.begin();
     const back = this.iconBtn('back', S.l, S.t, 44, 'secondary', () => void this.back());
 
-    this.explain(back, 'Not now', ['Esc']);
-    this.text(from ? `${from} shared a track` : 'A shared track', tx, S.t + 2, {
+    this.explain(back, '暂不', ['Esc']);
+    this.text(from ? `${from}分享了一条赛道` : '共享赛道', tx, S.t + 2, {
       f: 'b',
       s: k === 'd' ? 40 : 28,
       w: 900,
@@ -49,8 +50,8 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     const gap = k === 'l' ? 8 : 10;
     const top = S.t + (k === 'd' ? 68 : 56);
     const sub = card.builtIn
-      ? 'The original circuit'
-      : `${card.feel}, ${card.corners} ${card.corners === 1 ? 'corner' : 'corners'}`;
+      ? '原版赛道'
+      : `${trackFeelLabel(card.feel)} · ${card.corners} 个弯道`;
 
     this.begin();
     this.trackBoard(
@@ -73,7 +74,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     const half = (w - gap) / 2;
 
     this.button(
-      'Race it',
+      '开始比赛',
       x,
       y,
       w,
@@ -89,7 +90,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     );
     // A track already in My tracks opens there; any other is kept as a copy first.
     this.button(
-      saved && !card.builtIn ? 'Edit' : 'Edit a copy',
+      saved && !card.builtIn ? '编辑' : '编辑副本',
       x,
       y + raceH + gap,
       half,
@@ -104,7 +105,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
     );
 
     const save = this.button(
-      saved ? 'Saved' : 'Save',
+      saved ? '已保存' : '保存',
       x + half + gap,
       y + raceH + gap,
       half,
@@ -112,7 +113,7 @@ export class TrackLinkScreen extends MenuScreen<LinkData> {
       'secondary',
       saved ? 'check' : 'plus',
       () => {
-        if (keep()) this.host.toast({ kind: 'notice', text: 'Saved to My tracks.' });
+        if (keep()) this.host.toast({ kind: 'notice', text: '已保存到「我的赛道」。' });
       },
     );
 

@@ -56,7 +56,7 @@ const JOIN_ERRORS: readonly string[] = [
 const NIGHT_RUN_CARD: TrackCard = {
   id: 'base',
   code: '',
-  name: 'Night Run',
+  name: '雨夜货车赛',
   author: '',
   from: '',
   builtIn: true,

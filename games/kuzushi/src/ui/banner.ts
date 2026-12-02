@@ -221,7 +221,7 @@ export const createBanner = (): Banner => {
       case "heal":
         return entry(8, [icon(iconContext(shapeMarkup("diamond"), "solid"), PALETTE.paper), words("+1", healStyle, PALETTE.paper)])
       case "focus":
-        return entry(6, [spark(), words(`+${ROOM.cacheFocus}`, focusStyle, PALETTE.paper), words("FOCUS", smallStyle, PALETTE.paper)])
+        return entry(6, [spark(), words(`+${ROOM.cacheFocus}`, focusStyle, PALETTE.paper), words("专注", smallStyle, PALETTE.paper)])
       case "figure":
         return entry(10, [figure(each.figure), words(each.words.toUpperCase(), smallStyle, PALETTE.concrete300)])
     }
@@ -390,32 +390,32 @@ export const createBanner = (): Banner => {
     },
     wave: (wave, total, counts, zone, delay = 0) => {
       const elite = counts.some((each) => each.elite)
-      const kick = elite ? "Elite wave" : wave === 1 ? "Doors sealed" : wave === total ? "Final wave" : `Zone ${zoneOf(zone).number}`
-      show(wave === total && total > 1 ? "final" : "wave", { kicker: kick, word: "Wave", num: twoDigits(wave), of: `/ ${twoDigits(total)}` }, mixOf(counts))
+      const kick = elite ? "精英波次" : wave === 1 ? "房门已封锁" : wave === total ? "最后一波" : `第 ${zoneOf(zone).number} 关`
+      show(wave === total && total > 1 ? "final" : "wave", { kicker: kick, word: "波次", num: twoDigits(wave), of: `/ ${twoDigits(total)}` }, mixOf(counts))
       play(delay > 0 ? 0.7 : 0.9, true, delay)
     },
     cleared: (moment, layout) => {
       if (moment.wave === moment.total) return
       const falling = slabGroupsOf(layout).find((group) => group.after === moment.wave)?.slabs.length ?? 0
-      show("cleared", { kicker: `Wave ${twoDigits(moment.wave)}`, word: "Cleared" }, falling === 0 ? [] : [{ kind: "warn", count: falling, words: falling === 1 ? "slab falls" : "slabs fall" }])
+      show("cleared", { kicker: `第 ${twoDigits(moment.wave)} 波`, word: "已清理" }, falling === 0 ? [] : [{ kind: "warn", count: falling, words: "块石板坠落" }])
       play(0.45, falling > 0)
     },
     clear: (reward) => {
-      show("clear", { kicker: "Doors open", word: "Clear" }, reward.drops.map((drop) => DROP_WORDS[drop]))
+      show("clear", { kicker: "房门已打开", word: "清理完成" }, reward.drops.map((drop) => DROP_WORDS[drop]))
       play(0.75, reward.drops.length > 0)
     },
     zone: (clear) => {
       const zone = zoneOf(clear.zone)
-      const best = clear.best === clear.time ? "New best" : `Best ${formatTime(clear.best)}`
-      show("zone", { kicker: `Zone ${twoDigits(zone.number)}  ·  ${zone.name}`, jp: zone.kanji, word: "Clear" }, [
+      const best = clear.best === clear.time ? "刷新纪录" : `最佳 ${formatTime(clear.best)}`
+      show("zone", { kicker: `第 ${twoDigits(zone.number)} 关  ·  ${zone.name}`, jp: zone.kanji, word: "清理完成" }, [
         { kind: "figure", figure: formatTime(clear.time), words: best },
-        ...(clear.gate ? [{ kind: "warn", words: "Gate open" } as const] : [])
+        ...(clear.gate ? [{ kind: "warn", words: "大门已打开" } as const] : [])
       ])
       play(1.6, true)
     },
     intro: (id, delay = 0) => {
       const zone = zoneOf(id)
-      show("zone", { kicker: `Zone ${twoDigits(zone.number)}`, jp: zone.kanji, word: zone.name }, [{ kind: "figure", figure: String(zone.rooms), words: "rooms" }])
+      show("zone", { kicker: `第 ${twoDigits(zone.number)} 关`, jp: zone.kanji, word: zone.name }, [{ kind: "figure", figure: String(zone.rooms), words: "rooms" }])
       play(1.1, true, delay)
     },
     hide,

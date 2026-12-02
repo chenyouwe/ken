@@ -134,7 +134,7 @@ export const BASE_TRACK: TrackDef = {
   code: '',
   turns: BASE_TURNS,
   cells: walk(BASE_TURNS).cells,
-  name: 'Night Run',
+  name: '雨夜环线',
   builtIn: true,
 };
 

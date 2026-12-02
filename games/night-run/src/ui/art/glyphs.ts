@@ -1,3 +1,4 @@
+import { CHINESE_GLYPHS } from './chineseGlyphs';
 import type { Draft } from './Draft';
 import { n } from './svg';
 import { COLORS } from './tokens';
@@ -93,6 +94,7 @@ const GLYPHS: Record<string, Glyph> = {
 /** Letters laid out in glyph units: path data, and the run's width. */
 export interface GlyphRun {
   readonly d: string;
+  readonly outlines: string;
   readonly width: number;
 }
 
@@ -100,12 +102,20 @@ export interface GlyphRun {
 export function glyphRun(text: string, tracking = 0.9): GlyphRun {
   let x = 0;
   let d = '';
+  let outlines = '';
   const chars = text.toUpperCase().split('');
 
   chars.forEach((ch, i) => {
     const g = GLYPHS[ch];
 
-    if (!g) return;
+    if (!g) {
+      const outline = CHINESE_GLYPHS[ch];
+      if (outline) {
+        outlines += `<path transform="translate(${n(x)} 0)" d="${outline}" stroke="none"/>`;
+        x += 10 + (i < chars.length - 1 ? tracking : 0);
+      }
+      return;
+    }
     g.paths.forEach((p, k) => {
       d += `M${n(p[0] + x)} ${n(p[1])}`;
       for (let j = 2; j < p.length; j += 2) d += `L${n(p[j] + x)} ${n(p[j + 1])}`;
@@ -114,7 +124,7 @@ export function glyphRun(text: string, tracking = 0.9): GlyphRun {
     x += g.w + (i < chars.length - 1 ? tracking : 0);
   });
 
-  return { d, width: x };
+  return { d, outlines, width: x };
 }
 
 /** Where and how big a run is drawn: its top-left at `x`, `y` before leaning, cap height `size` px. */
@@ -148,7 +158,7 @@ export function defineRun(d: Draft, run: GlyphRun, band = 0): string {
 
   return d.def(
     'gr',
-    (id) => `<g id="${id}" clip-path="url(#${clip})"><path d="${run.d}" fill="none" stroke-miterlimit="3"/></g>`,
+    (id) => `<g id="${id}" clip-path="url(#${clip})"><path d="${run.d}" fill="none" stroke-miterlimit="3"/>${run.outlines}</g>`,
   );
 }
 
@@ -175,7 +185,7 @@ export function solidLetters(d: Draft, run: GlyphRun, at: GlyphPlacement, s: Sol
   const w = GLYPH_WEIGHT;
   const use = (stroke: string, width: number, dx = 0, dy = 0, extra = ''): string =>
     `<g transform="translate(${n(dx)} ${n(dy)})"><g transform="${tf}"><use href="#${id}" xlink:href="#${id}" ` +
-    `stroke="${stroke}" stroke-width="${n(width)}"${extra}/></g></g>`;
+    `fill="${stroke}" stroke="${stroke}" stroke-width="${n(width)}"${extra}/></g></g>`;
   const ex = s.depth * 0.28;
   const ey = s.depth;
 
@@ -231,6 +241,6 @@ export function paintedLetters(d: Draft, run: GlyphRun, at: GlyphPlacement, colo
 
   d.add(
     `<g transform="${glyphTransform(at)}" opacity="${n(opacity)}"><use href="#${id}" xlink:href="#${id}" ` +
-      `stroke="${color}" stroke-width="${n(GLYPH_WEIGHT)}"/></g>`,
+      `fill="${color}" stroke="${color}" stroke-width="${n(GLYPH_WEIGHT)}"/></g>`,
   );
 }

@@ -7,7 +7,7 @@ import { svgTexture } from "../art/svg.ts"
 import { accentOf } from "./accent.ts"
 import { brushStroke, lean, svgPaths } from "./brush.ts"
 import type { BrushStroke, Point } from "./brush.ts"
-import { KUZUSHI, LETTER_GAP, SLANT } from "./letters.ts"
+import { TITLE_LETTERS, LETTER_GAP, SLANT } from "./letters.ts"
 import type { LetterStroke } from "./letters.ts"
 import { drawn, ON_ONES, ON_TWOS, rattle } from "./motion.ts"
 
@@ -17,7 +17,7 @@ const BASELINE = 100
 const placed = (() => {
   const all: Array<{ readonly points: ReadonlyArray<Point>; readonly brush: LetterStroke["brush"] }> = []
   let x = 0
-  for (const letter of KUZUSHI) {
+  for (const letter of TITLE_LETTERS) {
     for (const { points, brush } of letter.strokes) all.push({ points: lean(points.map(([px, py]): Point => [px + x, py]), SLANT, BASELINE), brush })
     x += letter.advance + LETTER_GAP
   }

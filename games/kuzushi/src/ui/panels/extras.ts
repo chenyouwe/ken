@@ -21,7 +21,7 @@ const MIN_DETAIL_WIDTH = 440
 /** The EXTRAS panel: a menu of every registered extra (the lab's scenes), or a line saying there are none. */
 export const createExtras = (): PanelBody => {
   const node = new Container({ label: "extras" })
-  const empty = text("NO EXTRAS INSTALLED", "small", PALETTE.concrete300)
+  const empty = text("暂无额外内容", "small", PALETTE.concrete300)
   node.addChild(empty)
   /** Measures a detail's line at the type scale; never drawn. */
   const line = text("Ag", "body")

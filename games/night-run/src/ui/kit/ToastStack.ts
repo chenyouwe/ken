@@ -78,17 +78,17 @@ function lookOf(toast: MenuToast, wide: boolean): ToastLook {
     case 'joined':
       return {
         tone: 'join',
-        text: `${toast.name} joined the party`,
+        text: `${toast.name}加入了房间`,
         color: RACERS[toast.car],
         cue: 'pluck',
         pitch: 1.25,
       };
     case 'left':
-      return { tone: 'leave', text: `${toast.name} left the party`, cue: 'pluck', pitch: 0.8 };
+      return { tone: 'leave', text: `${toast.name}离开了房间`, cue: 'pluck', pitch: 0.8 };
     case 'colorReassigned':
       return {
         tone: 'info',
-        text: `${RACERS[toast.from].name} was taken, so you're ${RACERS[toast.to].name.toLowerCase()}`,
+        text: `${RACERS[toast.from].name}已被选，已更换为${RACERS[toast.to].name}`,
         color: RACERS[toast.to],
         icon: 'driver',
         cue: 'pluck',
@@ -97,7 +97,7 @@ function lookOf(toast: MenuToast, wide: boolean): ToastLook {
     case 'linkCopied':
       return {
         tone: 'info',
-        text: wide ? 'Invite link copied. Paste it to your friends.' : 'Link copied',
+        text: wide ? '邀请链接已复制，可以发送给朋友。' : '链接已复制',
         icon: 'copy',
         cue: 'pluck',
         pitch: 1.12,
@@ -105,8 +105,8 @@ function lookOf(toast: MenuToast, wide: boolean): ToastLook {
     case 'shared':
       return {
         tone: 'info',
-        text: 'Shared',
-        sub: 'Keep this page open while your friends join.',
+        text: '已分享',
+        sub: '朋友加入时请保持页面打开。',
         icon: 'share',
         cue: 'pluck',
         pitch: 1.12,

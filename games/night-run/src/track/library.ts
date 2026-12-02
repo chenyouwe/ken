@@ -47,8 +47,8 @@ const BEST_PREFIX = 'nightrun:best:';
 const ENTRY_VERSION = 1;
 
 /** Word lists for a new track's name, like the drivers'. */
-const FIRST = ['Neon', 'Midnight', 'Rain', 'Chrome', 'Static', 'Velvet', 'Ember', 'Glass'] as const;
-const SECOND = ['Loop', 'Hook', 'Run', 'Ring', 'Snake', 'Bend', 'Hairpin', 'Sprint'] as const;
+const FIRST = ['霓虹', '午夜', '雨幕', '铬银', '静电', '天鹅绒', '余烬', '玻璃'] as const;
+const SECOND = ['环线', '弯钩', '疾道', '环道', '蛇线', '弯道', '发卡弯', '冲刺道'] as const;
 
 /**
  * A generated track name, from two word lists.
@@ -56,7 +56,7 @@ const SECOND = ['Loop', 'Hook', 'Run', 'Ring', 'Snake', 'Bend', 'Hairpin', 'Spri
  * @returns For example "Neon Hook".
  */
 export function trackName(random: () => number = Math.random): string {
-  return `${FIRST[Math.floor(random() * FIRST.length)]} ${SECOND[Math.floor(random() * SECOND.length)]}`;
+  return `${FIRST[Math.floor(random() * FIRST.length)]}${SECOND[Math.floor(random() * SECOND.length)]}`;
 }
 
 /**

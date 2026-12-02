@@ -37,16 +37,16 @@ export class SpectatePanel extends Container {
   constructor(services: HudServices, actions: Pick<UiActions, 'spectateNext'>) {
     super();
     this._services = services;
-    this._label = hudText(LABEL, 12, MIST, 'Spectating');
+    this._label = hudText(LABEL, 12, MIST, '观战');
     this._watching = hudText(NAME, 19);
     this._chip.addChild(this._plate, this._label, this._watching);
     const next = (): void => actions.spectateNext();
 
     this._back = new HudButton(next);
     this._forward = new HudButton(next);
-    this._back.label = 'previous racer';
-    this._forward.label = 'next racer';
-    this._line = hudText(BOARD_800, 24, 0xffffff, 'You race in the next one.');
+    this._back.label = '上一位车手';
+    this._forward.label = '下一位车手';
+    this._line = hudText(BOARD_800, 24, 0xffffff, '你将在下一场比赛上场。');
     this._help = hudText(BODY, 14);
     this._help.alpha = 0.85;
     this._help.style.dropShadow = { color: INK, alpha: 0.9, blur: 9, distance: 1, angle: Math.PI / 2 };
@@ -135,7 +135,7 @@ export class SpectatePanel extends Container {
 
     this._name = name;
     this._place = place;
-    const value = place > 0 ? `Watching ${name}, ${ordinal(place)}` : `Watching ${name}`;
+    const value = place > 0 ? `正在观看${name}, ${ordinal(place)}` : `正在观看${name}`;
     const motion = this._services.motion;
     const t = this._watching;
 
@@ -164,6 +164,6 @@ export class SpectatePanel extends Container {
     this._laps = laps;
     this._touch = touch;
 
-    this._help.text = `Lap ${Math.max(1, Math.min(lap, laps))} of ${laps}. ${touch ? 'Tap the arrows to switch.' : 'Click the arrows or press V to switch.'}`;
+    this._help.text = `第 ${Math.max(1, Math.min(lap, laps))} / ${laps} 圈。 ${touch ? '点按箭头切换车手。' : '点击箭头或按 V 切换车手。'}`;
   }
 }

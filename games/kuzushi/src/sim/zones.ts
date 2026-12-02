@@ -29,7 +29,7 @@ export const ZONES = {
   courtyard: {
     id: "courtyard",
     number: 1,
-    name: "The Courtyard",
+    name: "庭院",
     kanji: "中庭",
     roster: ["chaser", "shooter", "bruiser", "trickster"],
     boss: "gatekeeper",
@@ -40,7 +40,7 @@ export const ZONES = {
   spiral: {
     id: "spiral",
     number: 2,
-    name: "The Spiral",
+    name: "回旋殿",
     kanji: "螺旋",
     roster: ["orbiter", "warden", "sweeper", "pulsar"],
     boss: "orrery",
@@ -51,7 +51,7 @@ export const ZONES = {
   void: {
     id: "void",
     number: 3,
-    name: "The Void",
+    name: "虚空",
     kanji: "虚空",
     roster: ["lancer", "splitter", "leaper", "cutter"],
     boss: "sunder",

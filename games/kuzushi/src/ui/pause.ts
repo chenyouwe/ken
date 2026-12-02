@@ -31,10 +31,10 @@ import type { StageScreen, Tinted } from "./screen.ts"
 
 /** Where the run is, for pause's footer: the zone, the room's kind and its wave while it fights, or the sandbox. */
 const whereOf = (view: GameView) => {
-  const zone = `Zone ${zoneOf(view.zone).number}`
-  if (view.room === null) return `${zone} · Sandbox`
+  const zone = `第 ${zoneOf(view.zone).number} 关`
+  if (view.room === null) return `${zone} · 自由练习`
   const room = ROOM_KINDS[view.room.kind].name
-  return view.wave.index > 0 && view.wave.total > 0 && view.wave.phase !== "done" ? `${zone} · ${room} · Wave ${view.wave.index} / ${view.wave.total}` : `${zone} · ${room}`
+  return view.wave.index > 0 && view.wave.total > 0 && view.wave.phase !== "done" ? `${zone} · ${room} · 波次 ${view.wave.index} / ${view.wave.total}` : `${zone} · ${room}`
 }
 
 /** The panel's border, its padding inside it, and the gaps between its parts, px. */
@@ -91,7 +91,7 @@ export const createPause = (options: PauseOptions): StageScreen & Tinted => {
   const jpStyle = faces.style({ family: "jp", size: 16, tracking: 0.2 })
   const stageStyle = faces.style({ family: "condensed", weight: "500", size: 10.5, tracking: 0.28 })
   const timeStyle = faces.style({ family: "condensed", weight: "500", size: 10.5, tracking: 0.12 })
-  const title = textIn("PAUSED", titleStyle, PALETTE.paper)
+  const title = textIn("暂停", titleStyle, PALETTE.paper)
   panel.body.addChild(plate.node, ticks.node, title)
   const jp = piece(panel.body, "pause-jp")
   const jpText = textIn("一時停止", jpStyle, PALETTE.concrete300)
@@ -155,22 +155,22 @@ export const createPause = (options: PauseOptions): StageScreen & Tinted => {
   const fullMap = createFullMap(read)
   const settings = createSettings({ compact: true, resized: () => place() })
   // The map's panel is as wide as the widest side panel.
-  const map = sideOf("Map", fullMap.body, (v) => Math.max(380, controlsWidth(v), settingsWidth(v)))
-  const controls = sideOf("Controls", createControls({ compact: true }), controlsWidth)
-  const settingsSide = sideOf("Settings", settings, settingsWidth)
+  const map = sideOf("地图", fullMap.body, (v) => Math.max(380, controlsWidth(v), settingsWidth(v)))
+  const controls = sideOf("操作", createControls({ compact: true }), controlsWidth)
+  const settingsSide = sideOf("设置", settings, settingsWidth)
   const all = [map, controls, settingsSide]
 
   const menu = createMenu([
-    { label: "Resume", action: intents.resume },
-    { label: "Restart", action: intents.restart },
-    { label: "Map", action: () => show(map) },
-    { label: "Controls", action: () => show(controls) },
-    { label: "Settings", action: () => show(settingsSide) },
-    { label: "Quit to title", action: intents.quit }
+    { label: "继续", action: intents.resume },
+    { label: "重新开始", action: intents.restart },
+    { label: "地图", action: () => show(map) },
+    { label: "操作", action: () => show(controls) },
+    { label: "设置", action: () => show(settingsSide) },
+    { label: "返回主菜单", action: intents.quit }
   ], { weight: "500" })
   menuSlot.addChild(menu.node)
 
-  const sink = createSink(overlay, "Paused", (event) => {
+  const sink = createSink(overlay, "已暂停", (event) => {
     if (event.code === "KeyP" || (event.code === "Escape" && shown === null)) {
       play("ui-back")
       intents.resume()

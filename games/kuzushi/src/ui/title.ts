@@ -78,15 +78,15 @@ export const createTitle = (options: TitleOptions): StageScreen & { readonly rea
 
   const kicker = piece(node, "title-kicker")
   const kickerStyle = face({ family: "jp", size: 24 })
-  const kanji = textIn("崩し", kickerStyle, PALETTE.paper)
+  const kanji = textIn("庭院之战", kickerStyle, PALETTE.paper)
   const kickerRule = new Graphics()
   const kickerMask = new Graphics()
   kicker.body.addChild(kanji, kickerRule)
 
   const menuPiece = piece(node, "title-menu")
   const footer = piece(node, "title-footer")
-  const hints = [hint(["W", "S"], "Select"), hint(["Enter"], "Confirm")]
-  const backHint = hint(["Esc"], "Back")
+  const hints = [hint(["W", "S"], "选择"), hint(["Enter"], "确认")]
+  const backHint = hint(["Esc"], "返回")
   const footRule = new Graphics().rect(0, 0, 1, 1).fill({ color: PALETTE.paper, alpha: 0.18 })
   footer.body.addChild(...hints, backHint, footRule)
 

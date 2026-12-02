@@ -11,7 +11,7 @@ type LeaveData = Extract<Screen, { id: 'leaveConfirm' }>;
 export function listNames(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? '';
 
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join('、')}和${names[names.length - 1]}`;
 }
 
 /**
@@ -23,30 +23,30 @@ export class LeaveScreen extends MenuScreen<LeaveData> {
     const { role, hostName, others } = this.data;
     const host = role === 'host';
     const inRace = this.host.memory.racing;
-    const what = inRace ? 'race' : 'party';
+    const what = inRace ? '比赛' : '房间';
     const body = host
       ? others.length
-        ? `You're the host: leaving ends the party for ${listNames(others)} too.`
-        : "You're the host: leaving ends the party."
+        ? `你是房主，离开后${listNames(others)}也会退出房间。`
+        : "你是房主，离开将关闭房间。"
       : role === 'spectator' && !inRace
-        ? `You'll stop watching ${hostName}'s party. You can join again with the code while it's open.`
-        : `You'll leave ${hostName}'s party. You can join again with the code while it's open.`;
+        ? `将结束对${hostName}房间的观战。只要房间仍开放，你就可以凭房间码再次加入。`
+        : `将离开${hostName}的房间。只要房间仍开放，你就可以凭房间码再次加入。`;
     const stay = (): void => this._stay();
     const more = this._moreLines(body);
 
     this.sheetDialog({
       accent: COLORS.danger,
-      title: `Leave the ${what}?`,
+      title: `离开${what}？`,
       body,
       buttons: [
         {
-          label: host ? 'End party' : 'Leave',
+          label: host ? '关闭房间' : '离开',
           variant: 'danger',
           icon: 'exit',
           onPress: () => this.host.actions.leave(),
         },
         {
-          label: this.k === 'p' ? `Stay in the ${what}` : 'Stay',
+          label: this.k === 'p' ? `留在${what}` : '留下',
           variant: 'secondary',
           onPress: stay,
           isDefault: true,

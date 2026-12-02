@@ -37,7 +37,7 @@ export const createMapOverlay = (read: () => GameView, heroX: () => number | nul
   const node = new Container({ label: "map-overlay" })
   node.visible = false
   const slot = new Container()
-  const panel = createPanel({ title: "Map", keys: [["Tab", "Hold"], ["M", "Toggle"]], fill: 0.7, plain: true })
+  const panel = createPanel({ title: "地图", keys: [["Tab", "按住"], ["M", "切换"]], fill: 0.7, plain: true })
   panel.setBody(map.body)
   panel.node.visible = true
   slot.addChild(panel.node)

@@ -45,7 +45,7 @@ const yard = (plan: Yard): RoomTemplate => room({
 export const COURTYARD_ROOMS = {
   "courtyard.forecourt": yard({
     role: "start",
-    name: "Forecourt",
+    name: "前庭",
     width: 24,
     depth: 16,
     blocks: [block(-7, -5.5, 2, 1.4, 1.2), block(7, -5.5, 2, 1.4, 1.2)],
@@ -53,7 +53,7 @@ export const COURTYARD_ROOMS = {
   }),
   "courtyard.shrine": yard({
     role: "shrine",
-    name: "Shrine",
+    name: "神龛",
     width: 20,
     depth: 14,
     pillars: [pillar(-6, -3.5, 0.7, 3.5), pillar(6, -3.5, 0.7, 3.5), pillar(-6, 3.5, 0.7, 3.5), pillar(6, 3.5, 0.7, 3.5)],
@@ -62,7 +62,7 @@ export const COURTYARD_ROOMS = {
   }),
   "courtyard.yard": yard({
     role: "small",
-    name: "Yard",
+    name: "院落",
     width: 24,
     depth: 16,
     blocks: [block(-6, -3, 3.2, 3.2, 3), block(6.5, 3, 4, 2.4, 2.2)],
@@ -70,7 +70,7 @@ export const COURTYARD_ROOMS = {
   }),
   "courtyard.cloister": yard({
     role: "medium",
-    name: "Cloister",
+    name: "回廊",
     width: 30,
     depth: 20,
     blocks: [block(-11, -6, 2.8, 2.8, 2.5), block(11, 6, 2.8, 2.8, 2.5)],
@@ -78,7 +78,7 @@ export const COURTYARD_ROOMS = {
   }),
   "courtyard.gate": yard({
     role: "medium",
-    name: "Gate",
+    name: "大门",
     width: 28,
     depth: 20,
     blocks: [block(-5.5, 0, 6, 1.4, 1.4), block(5.5, 0, 6, 1.4, 1.4)],
@@ -86,7 +86,7 @@ export const COURTYARD_ROOMS = {
   }),
   "courtyard.court": yard({
     role: "large",
-    name: "Court",
+    name: "中庭",
     width: 36,
     depth: 24,
     blocks: [
@@ -108,7 +108,7 @@ export const COURTYARD_ROOMS = {
   }),
   "courtyard.great": yard({
     role: "boss",
-    name: "Great Court",
+    name: "大庭院",
     width: 36,
     depth: 26,
     pillars: [pillar(-10, -6.5, 1.1, 6), pillar(10, -6.5, 1.1, 6), pillar(-10, 6.5, 1.1, 6), pillar(10, 6.5, 1.1, 6)],

@@ -26,7 +26,7 @@ export interface BossInfo {
 export const BOSSES = {
   gatekeeper: {
     id: "gatekeeper",
-    name: "Gatekeeper",
+    name: "守门人",
     kanji: "門番",
     zone: "courtyard",
     phases: [
@@ -36,7 +36,7 @@ export const BOSSES = {
   },
   orrery: {
     id: "orrery",
-    name: "Orrery",
+    name: "星仪",
     kanji: "渾天儀",
     zone: "spiral",
     phases: [
@@ -46,7 +46,7 @@ export const BOSSES = {
   },
   sunder: {
     id: "sunder",
-    name: "Sunder",
+    name: "裂域",
     kanji: "断",
     zone: "void",
     phases: [

@@ -85,7 +85,7 @@ export class CountdownView extends Container {
     this._services = services;
     this._flash.blendMode = 'add';
     this._flash.visible = false;
-    this._launchWord = hudText({ ...BOARD_900, spacing: 1 }, 30, 0xffffff, 'LAUNCH BOOST');
+    this._launchWord = hudText({ ...BOARD_900, spacing: 1 }, 30, 0xffffff, '起步加速');
     this._launch.addChild(this._launchPlate, this._launchWord);
     this._lights.visible = false;
     this._numeral.visible = false;

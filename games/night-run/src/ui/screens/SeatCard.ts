@@ -165,7 +165,7 @@ export class SeatCard {
     this._layer.addChild(card);
     this._layer.alpha = seat.kind === 'player' && !seat.connected ? 0.5 : 1;
     if (seat.isYou) {
-      card.label = 'your card';
+      card.label = '你的卡片';
       card.eventMode = 'static';
       card.cursor = 'pointer';
       card.on('pointertap', () => env.onEdit());
@@ -202,7 +202,7 @@ export class SeatCard {
       const aw = env.kind === 'p' ? 108 : env.kind === 'l' ? 112 : 132;
 
       extra(
-        textButton(kit, 'Add bot', aw, bh, 'secondary', 'bot', () => env.onAddBot()),
+        textButton(kit, '添加电脑车手', aw, bh, 'secondary', 'bot', () => env.onAddBot()),
         w - aw - 14,
       );
     }
@@ -210,7 +210,7 @@ export class SeatCard {
     const cx = c.x - f.x;
     const max = Math.min(c.w, right - 8 - cx);
     const name = makeText(
-      seat.kind === 'open' ? 'Open seat' : seat.kind === 'joining' ? 'Joining…' : seat.name,
+      seat.kind === 'open' ? '空席' : seat.kind === 'joining' ? '正在加入…' : seat.name,
       cx,
       h * 0.2,
       { s: nameSize, w: 600, i: true, c: seat.kind === 'open' ? COLORS.mist : COLORS.white, max },
@@ -245,18 +245,18 @@ export class SeatCard {
     const host = this._env.role === 'host';
 
     if (seat.kind === 'open')
-      return host && this._env.kind === 'd' ? 'Share the code, or add a bot' : 'Free for a friend';
-    if (seat.kind === 'joining') return 'Connecting to the party';
-    if (seat.kind === 'bot') return 'Bot, driven by the host';
-    if (!seat.connected) return 'Reconnecting. Seat held';
-    if (seat.isHost) return seat.isYou ? 'Host. You start the race' : 'Host';
+      return host && this._env.kind === 'd' ? '分享房间码或添加电脑车手' : '朋友可以加入';
+    if (seat.kind === 'joining') return '正在连接房间';
+    if (seat.kind === 'bot') return '由房主管理的电脑车手';
+    if (!seat.connected) return '正在重连，席位已保留';
+    if (seat.isHost) return seat.isYou ? '你是房主，由你开始比赛' : '房主';
     if (seat.isYou && this._env.role === 'guest') {
-      if (seat.ready) return "You're ready";
+      if (seat.ready) return "你已准备好";
 
-      return this._env.kind === 'd' ? 'Tap your card to change truck' : 'Tap to change truck';
+      return this._env.kind === 'd' ? '点按自己的卡片更换货车' : '点按更换货车';
     }
 
-    return seat.ready ? 'Ready' : 'Not ready yet';
+    return seat.ready ? '准备' : '尚未准备';
   }
 
   /** The inline remove confirm over the card's name area; the name and its line under it hide while it shows. */
@@ -277,18 +277,18 @@ export class SeatCard {
     group.addChild(plate);
     group.addChild(
       makeText(
-        `Remove ${seat.name}?`,
+        `移除${seat.name}？`,
         x0 + 12,
         h / 2 - 9,
         { s: d ? 17 : 15, w: 600, i: true, max: cw - bw * 2 - 40 },
         kit.layout.textResolution,
       ),
     );
-    const remove = textButton(kit, 'Remove', bw, bh, 'danger', null, () => env.onKickConfirm(seat.id)).placeFace(
+    const remove = textButton(kit, '移除', bw, bh, 'danger', null, () => env.onKickConfirm(seat.id)).placeFace(
       x0 + cw - bw * 2 - 18,
       by,
     );
-    const keep = textButton(kit, 'Keep', bw, bh, 'secondary', null, () => env.onKickCancel()).placeFace(
+    const keep = textButton(kit, '保留', bw, bh, 'secondary', null, () => env.onKickCancel()).placeFace(
       x0 + cw - bw - 8,
       by,
     );

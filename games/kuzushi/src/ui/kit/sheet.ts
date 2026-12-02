@@ -75,7 +75,7 @@ export const createSheet = (back: () => void): Sheet => {
   const kanji = text("", "kanji", PALETTE.concrete300)
   const backButton = new Container({ label: "sheet-back" })
   const backKey = keycap("Esc")
-  const backLabel = text("BACK", "label", PALETTE.concrete300)
+  const backLabel = text("返回", "label", PALETTE.concrete300)
   backButton.addChild(backKey, backLabel)
   backAction(backButton, backLabel, back)
   header.addChild(diamond, number, title, kanji, backButton)

@@ -40,11 +40,11 @@ export class TimingPlate extends Container {
   constructor(services: HudServices) {
     super();
     this._services = services;
-    this._lapLabel = hudText(LABEL, 13, MIST, 'Lap');
-    this._raceLabel = hudText(LABEL, 13, MIST, 'Race');
-    this._lapTimeLabel = hudText(LABEL, 13, MIST, 'Lap');
-    this._bestLabel = hudText(LABEL, 13, MIST, 'Best');
-    this._bestWord = hudText(BOARD_700, 16, WHITE, 'Best');
+    this._lapLabel = hudText(LABEL, 13, MIST, '圈速');
+    this._raceLabel = hudText(LABEL, 13, MIST, '比赛');
+    this._lapTimeLabel = hudText(LABEL, 13, MIST, '圈速');
+    this._bestLabel = hudText(LABEL, 13, MIST, '最佳');
+    this._bestWord = hudText(BOARD_700, 16, WHITE, '最佳');
     this._bestWord.alpha = 0.8;
     this._lapTime.tint = MIST;
     this._star.visible = false;

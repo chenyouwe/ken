@@ -59,17 +59,17 @@ const FINISH_MOMENT_MS = 2600;
 const PLACE_SETTLE_MS = 500;
 /** A host away from the page this long is reminded to keep it open: the party stops while it's hidden. */
 const AWAY_NOTICE_MS = 3000;
-const KEEP_OPEN = "Keep NIGHT RUN open: the party stops while you're away.";
-const TRACK_TOO_NEW = 'Reload Night Run to join this party.';
+const KEEP_OPEN = "请保持游戏页面打开。离开后房间会暂停。";
+const TRACK_TOO_NEW = '重新加载游戏即可加入房间。';
 /** What a track link or code that isn't a track says. */
 const TRACK_ERRORS: Readonly<Record<TrackError, string>> = {
-  version: 'This track needs a newer Night Run.',
-  characters: 'That track link is broken.',
-  length: 'That track link is broken.',
-  open: 'That track link is broken.',
-  crossing: 'That track link is broken.',
-  start: 'The start needs three straight pieces in a row.',
-  size: 'That track is too big for the board.',
+  version: '这条赛道需要更新版本的游戏。',
+  characters: '赛道链接无效。',
+  length: '赛道链接无效。',
+  open: '赛道链接无效。',
+  crossing: '赛道链接无效。',
+  start: '起点需要连续三段直道。',
+  size: '这条赛道超出地图范围。',
 };
 /** The lap trail samples the player's truck this often, in ms. */
 const TRAIL_EVERY_MS = 100;
@@ -103,30 +103,30 @@ const JOIN_ERRORS: readonly JoinError[] = ['notFound', 'full', 'malformed', 'unr
 const STORE = { name: 'nightrun:name', car: 'nightrun:car' } as const;
 /** A first visit's driver name, kept until the player types their own; none is a bot's */
 const DEFAULT_NAMES = [
-  'Ember',
-  'Flux',
-  'Ghost',
-  'Halo',
-  'Juno',
-  'Kite',
-  'Mako',
-  'Onyx',
-  'Pike',
-  'Rally',
-  'Sable',
-  'Turbo',
-  'Vega',
-  'Wisp',
-  'Zephyr',
-  'Bolt',
-  'Cinder',
-  'Dash',
-  'Echo',
-  'Fang',
-  'Hex',
-  'Jet',
-  'Lynx',
-  'Raven',
+  '余烬',
+  '激流',
+  '幽灵',
+  '光环',
+  '朱诺',
+  '纸鸢',
+  '鲭鲨',
+  '黑玛瑙',
+  '梭鱼',
+  '疾驰',
+  '黑貂',
+  '涡轮',
+  '织女星',
+  '微光',
+  '清风',
+  '闪电',
+  '余灰',
+  '冲刺',
+  '回声',
+  '尖牙',
+  '玄印',
+  '喷射',
+  '猞猁',
+  '渡鸦',
 ] as const;
 
 const _report: PoseReport = {
@@ -569,13 +569,13 @@ export class Flow implements UiActions {
   public async shareInvite(): Promise<'shared' | 'copied'> {
     const link = this._inviteLink();
 
-    if (!link) throw new Error('No party to invite to.');
+    if (!link) throw new Error('当前没有可邀请的房间。');
 
     if (this.ui.touchMode && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'NIGHT RUN',
-          text: `Race me in NIGHT RUN. Party code ${this._code}`,
+          title: '雨夜货车赛',
+          text: `来玩《雨夜货车赛》。房间码 ${this._code}。`,
           url: link,
         });
 
@@ -593,7 +593,7 @@ export class Flow implements UiActions {
   public async copyInvite(): Promise<void> {
     const link = this._inviteLink();
 
-    if (!link) throw new Error('No party to invite to.');
+    if (!link) throw new Error('当前没有可邀请的房间。');
 
     try {
       await navigator.clipboard.writeText(link);
@@ -611,7 +611,7 @@ export class Flow implements UiActions {
 
       field.remove();
 
-      if (!copied) throw new Error('The browser would not copy.');
+      if (!copied) throw new Error('浏览器无法复制。');
     }
   }
 
@@ -772,7 +772,7 @@ export class Flow implements UiActions {
 
     const doc = start === 'shuffle' ? shuffle(Math.floor(Math.random() * 2 ** 31)) : template(start);
     const entry = this._library.create(doc, {
-      name: start === 'nightrun' ? 'Night Run remix' : trackName(),
+      name: start === 'nightrun' ? '雨夜改道' : trackName(),
       author: this._name,
       rot: placement(doc).rot,
     });
@@ -846,12 +846,12 @@ export class Flow implements UiActions {
     if (!entry) return;
 
     const copy = this._library.create(entryDoc(entry), {
-      name: `${entry.name} copy`.slice(0, 24),
+      name: `${entry.name}（副本）`.slice(0, 24),
       author: this._name,
       rot: entry.rot,
     });
 
-    if (this._keep(copy)) this.ui.toast({ kind: 'notice', text: `Made a copy: ${copy.name}.` });
+    if (this._keep(copy)) this.ui.toast({ kind: 'notice', text: `已创建副本：${copy.name}。` });
 
     this._show();
   }
@@ -860,7 +860,7 @@ export class Flow implements UiActions {
     const def = this._entryDef(id);
 
     if (!def) {
-      this.ui.toast({ kind: 'notice', text: 'Close the loop in the editor to race it.' });
+      this.ui.toast({ kind: 'notice', text: '在编辑器里闭合赛道后即可开赛。' });
 
       return;
     }
@@ -882,13 +882,13 @@ export class Flow implements UiActions {
     const entry = this._library.get(id);
     const def = entry ? entryTrack(entry) : null;
 
-    if (!entry || !def) throw new Error('Only a finished track can be shared.');
+    if (!entry || !def) throw new Error('赛道完成后才能分享。');
 
     const link = trackLink(def, entry.author || this._name, entry.rot);
 
     if (this.ui.touchMode && typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: 'NIGHT RUN', text: `Race my track ${def.name} in NIGHT RUN`, url: link });
+        await navigator.share({ title: '雨夜货车赛', text: `来《雨夜货车赛》挑战我的赛道「${def.name}」。`, url: link });
 
         return 'shared';
       } catch {
@@ -919,7 +919,7 @@ export class Flow implements UiActions {
     }
 
     if (def.builtIn) {
-      this.ui.toast({ kind: 'notice', text: "That's Night Run: it's always first in My tracks." });
+      this.ui.toast({ kind: 'notice', text: "原版赛道总是排在「我的赛道」首位。" });
 
       return BASE_ID;
     }
@@ -927,7 +927,7 @@ export class Flow implements UiActions {
     const had = this._library.byCode(def.code);
 
     if (had) {
-      this.ui.toast({ kind: 'notice', text: `You already have this track: ${had.name}.` });
+      this.ui.toast({ kind: 'notice', text: `你已有这条赛道：${had.name}。` });
 
       return had.id;
     }
@@ -1162,7 +1162,7 @@ export class Flow implements UiActions {
     const result = this._library.save(entry);
 
     if (result === 'full') {
-      this.ui.toast({ kind: 'notice', text: 'Your library is full: delete a track first.' });
+      this.ui.toast({ kind: 'notice', text: '赛道库已满，请先删除一条赛道。' });
 
       return false;
     }
@@ -1172,8 +1172,8 @@ export class Flow implements UiActions {
       this.ui.toast({
         kind: 'notice',
         text: this._library.stored
-          ? "Couldn't save: this browser's storage is full."
-          : 'Storage is blocked: tracks last until the page closes.',
+          ? "浏览器存储空间已满，保存失败。"
+          : '存储被禁用，赛道只能保留到关闭页面为止。',
       });
     }
 
@@ -1698,7 +1698,7 @@ export class Flow implements UiActions {
       this._lobbyAt = performance.now();
 
       if (!session.isHost) {
-        this.ui.toast({ kind: 'notice', text: `${this._hostName} picked ${def.name || 'a new track'}` });
+        this.ui.toast({ kind: 'notice', text: `${this._hostName}选择了${def.name || '一条新赛道'}` });
       }
     }
 
@@ -2536,6 +2536,6 @@ async function copyText(text: string): Promise<void> {
 
     field.remove();
 
-    if (!copied) throw new Error('The browser would not copy.');
+    if (!copied) throw new Error('浏览器无法复制。');
   }
 }

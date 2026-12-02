@@ -58,7 +58,7 @@ export class ReconnectDialog extends ConnectionScreen<ClosedData> {
     if (secs !== this._shown) {
       this._shown = secs;
       parts.seconds.text = String(secs);
-      parts.body.text = `Reconnecting. Your seat is held for ${secs} more second${secs === 1 ? '' : 's'}.`;
+      parts.body.text = `正在重连，还会保留席位 ${secs} 秒。`;
       if (secs <= 5) {
         this.motion.punch(parts.seconds.scale, 1.35);
         this.host.kit.sound.play('tick');

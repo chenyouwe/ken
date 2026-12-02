@@ -24,7 +24,7 @@ const STEP_COLORS: Record<string, { glow: string; side: readonly [string, string
  * @param size - Cap height in px.
  */
 export function countdownSvg(step: CountdownStep, size = 220): SvgArt {
-  const run = glyphRun(String(step), 1.1);
+  const run = glyphRun(step === 'GO' ? '出发' : String(step), 1.1);
   const c = STEP_COLORS[String(step)];
   const lean = 12;
   const depth = size * 0.07;
@@ -130,8 +130,6 @@ function placeLetterStyle(place: number, size: number): SolidLetterStyle {
   };
 }
 
-const SUFFIX = ['ST', 'ND', 'RD', 'TH'];
-
 /** Options for {@link ordinalSvg}. */
 export interface OrdinalOptions {
   /** Cap height of the numeral in px. */
@@ -149,7 +147,7 @@ export function ordinalSvg(place: number, options: OrdinalOptions = {}): SvgArt 
   const size = options.size ?? 96;
   const lean = 12;
   const num = glyphRun(String(place));
-  const suf = glyphRun(SUFFIX[Math.min(3, Math.max(0, place - 1))], 0.7);
+  const suf = glyphRun('名', 0.7);
   const sufSize = size * 0.4;
   const depth = size * 0.075;
   const style = placeLetterStyle(place, size);

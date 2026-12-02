@@ -92,8 +92,8 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
     const solo = data.role === 'solo';
     const best = data.rows.filter((r) => r.bestLap > 0).sort((a, b) => a.bestLap - b.bestLap)[0];
     const laps = this.host.memory.laps;
-    const lapsCopy = `${laps} lap${laps === 1 ? '' : 's'}`;
-    const sub = `${solo ? `Quick race, ${lapsCopy}` : lapsCopy}.${best ? ` Best lap: ${best.name}, ${formatTime(best.bestLap)}` : ''}`;
+    const lapsCopy = `${laps} 圈`;
+    const sub = `${solo ? `快速比赛，${lapsCopy}` : lapsCopy}.${best ? ` 最快单圈：${best.name}，${formatTime(best.bestLap)}` : ''}`;
 
     this._tags = [];
     this._rowItems = [];
@@ -120,7 +120,7 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
     if (k === 'd') {
       const x = W - 540;
 
-      this.title('Race results', x, S.t + 8, 44);
+      this.title('比赛结果', x, S.t + 8, 44);
       this.text(sub, x + 2, S.t + 58, { s: 15, c: COLORS.mist, max: 500 });
       this._table(x, S.t + 90, 500, 54, 8, 19);
       this.begin();
@@ -129,7 +129,7 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
     } else if (k === 'p') {
       const w = W - S.l - S.r;
 
-      this.title('Race results', S.l, S.t + 2, 34);
+      this.title('比赛结果', S.l, S.t + 2, 34);
       this.text(sub, S.l, S.t + 44, { s: 14, c: COLORS.mist, max: w });
       const table = this._table(S.l, S.t + 72, w, 50, 6, 17);
 
@@ -143,7 +143,7 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
       // labels in a row are about as long, and desktop's 0.58 leaves Leave party or Back to title no padding at 740 px.
       const x = Math.round(W * LANDSCAPE_COLUMN);
 
-      this.title('Race results', S.l, S.t + 2, 28);
+      this.title('比赛结果', S.l, S.t + 2, 28);
       this.text(sub, S.l, S.t + 40, { s: 14, c: COLORS.mist, max: x - S.l - 24 });
       this._table(x, S.t, W - S.r - x, 46, 6, 16);
       this.begin();
@@ -286,7 +286,7 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
       );
       const projected = !dnf && r.projected === true;
       const time = this.text(
-        dnf ? 'DNF' : `${projected ? '~' : ''}${formatTime(r.time)}`,
+        dnf ? '未完赛' : `${projected ? '~' : ''}${formatTime(r.time)}`,
         p.c.x + p.c.w - (d ? 110 : 84),
         p.c.y + h * 0.26,
         {
@@ -359,7 +359,7 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
     const meterY = y - gap - 12;
     const labelW = d ? 92 : 78;
 
-    this._count = this.middled(this.text('Lobby in 20', x, meterY - 4, { f: 'b', s: d ? 18 : 15, w: 800 }));
+    this._count = this.middled(this.text('20 秒后返回房间', x, meterY - 4, { f: 'b', s: d ? 18 : 15, w: 800 }));
     this._meter = this.meter(x + labelW, meterY, w - labelW, 8, 1, COLORS.cyan);
 
     return meterY - 8;
@@ -368,8 +368,8 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
   /** Back to title solo; Leave party in a party. */
   private _back(x: number, y: number, w: number, h: number): void {
     if (this.data.role === 'solo')
-      this.button('Back to title', x, y, w, h, 'secondary', 'back', () => this.host.actions.leave());
-    else this.button('Leave party', x, y, w, h, 'secondary', 'exit', () => this._leave());
+      this.button('返回主菜单', x, y, w, h, 'secondary', 'back', () => this.host.actions.leave());
+    else this.button('离开房间', x, y, w, h, 'secondary', 'exit', () => this._leave());
   }
 
   /**
@@ -384,11 +384,11 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
       const id = this.data.trackId ?? '';
       const share = a.shareTrack !== undefined;
 
-      this.button('Edit track', x, y, share ? lw : w, h, 'primary', 'edit', () => a.editTrack(id));
-      if (share) this.button('Share', x + lw + gap, y, w - lw - gap, h, 'secondary', 'share', () => this._share(id));
+      this.button('编辑赛道', x, y, share ? lw : w, h, 'primary', 'edit', () => a.editTrack(id));
+      if (share) this.button('分享', x + lw + gap, y, w - lw - gap, h, 'secondary', 'share', () => this._share(id));
     } else if (this.data.canSaveTrack) {
-      this.button('Save track', x, y, w, h, 'secondary', 'plus', () => {
-        if (a.saveSharedTrack()) this.host.toast({ kind: 'notice', text: 'Saved to My tracks.' });
+      this.button('保存赛道', x, y, w, h, 'secondary', 'plus', () => {
+        if (a.saveSharedTrack()) this.host.toast({ kind: 'notice', text: '已保存到「我的赛道」。' });
       });
     }
   }
@@ -399,19 +399,19 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
       .shareTrack?.(id)
       .then((how) =>
         this.host.toast(
-          how === 'shared' ? { kind: 'shared' } : { kind: 'notice', text: 'Track link copied. Paste it to a friend.' },
+          how === 'shared' ? { kind: 'shared' } : { kind: 'notice', text: '已复制赛道链接，可以发给朋友。' },
         ),
       )
-      .catch(() => this.host.toast({ kind: 'notice', text: "Couldn't copy the link." }));
+      .catch(() => this.host.toast({ kind: 'notice', text: "链接复制失败。" }));
   }
 
   private _lead(x: number, y: number, w: number, h: number): void {
     const { role, hostName } = this.data;
 
-    if (role === 'solo') this.button('Race again', x, y, w, h, 'go', 'rematch', () => this._rematch(), true);
-    else if (role === 'host') this.button('Back to lobby', x, y, w, h, 'go', 'rematch', () => this._rematch(), true);
+    if (role === 'solo') this.button('再赛一场', x, y, w, h, 'go', 'rematch', () => this._rematch(), true);
+    else if (role === 'host') this.button('返回房间', x, y, w, h, 'go', 'rematch', () => this._rematch(), true);
     else {
-      const wait = this.button(`Waiting for ${hostName}`, x, y, w, h, 'secondary', null, () => undefined);
+      const wait = this.button(`等待${hostName}`, x, y, w, h, 'secondary', null, () => undefined);
       const label = wait.labelText;
 
       // A host name runs to 16 letters, past a half-row. Fitted a quarter of the height clear of the slanted ends,
@@ -514,7 +514,7 @@ export class ResultsScreen extends MenuScreen<ResultsData> {
     if (!at || !this._count) return;
     const left = Math.max(0, at - performance.now());
     const secs = Math.ceil(left / 1000);
-    const label = `Lobby in ${secs}`;
+    const label = `${secs} 秒后返回房间`;
 
     this._meter?.set(left / LOBBY_WINDOW_MS);
     if (this._count.text === label) return;

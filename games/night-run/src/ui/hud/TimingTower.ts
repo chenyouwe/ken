@@ -43,7 +43,7 @@ export class TimingTower extends Container {
       const stripe = new Sprite(Texture.WHITE);
       const name = hudText(NAME, 15);
       const gap = new DigitReadout(9);
-      const leader = hudText(BOARD_700, 17, MIST, 'Leader');
+      const leader = hudText(BOARD_700, 17, MIST, '领跑');
 
       gap.align = 'right';
       gap.tint = MIST;

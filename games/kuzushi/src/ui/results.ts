@@ -197,14 +197,14 @@ export const createResults = (options: ResultsOptions): Results => {
       })
     }
   }
-  const time = counted("Time")
-  const kills = counted("Kills")
-  const rooms = counted("Rooms")
+  const time = counted("用时")
+  const kills = counted("击败")
+  const rooms = counted("房间")
   const zonesCount = digits(FIGURE, PALETTE.paper)
   const zonesOf = digits(outOf, PALETTE.concrete300)
   const zonesValue = new Container()
   zonesValue.addChild(zonesCount, zonesOf)
-  const zones = stat("Zones", zonesValue, () => {
+  const zones = stat("关卡", zonesValue, () => {
     const baseline = lineBaseline(figureLine, STATS.value)
     placeDigits(zonesCount, 0, 0, STATS.value)
     placeDigits(zonesOf, zonesCount.width + 6, baseline - lineBaseline(outOfLine))
@@ -213,7 +213,7 @@ export const createResults = (options: ResultsOptions): Results => {
   const diamonds = new Container()
   /** A diamond left: paper with no edge. */
   const solidDiamond = new GraphicsContext().poly([12, 2.5, 21.5, 12, 12, 21.5, 2.5, 12]).fill(0xffffff)
-  const lives = stat("Diamonds", diamonds, () => ({
+  const lives = stat("生命", diamonds, () => ({
     width: Math.max(0, diamonds.children.length * (DIAMOND.size + DIAMOND.gap) - DIAMOND.gap),
     // The icons' row is 26 px tall; its baseline is its first icon's bottom.
     baseline: (STATS.value + DIAMOND.size) / 2
@@ -222,7 +222,7 @@ export const createResults = (options: ResultsOptions): Results => {
   const weaponName = textIn("", weaponStyle, PALETTE.paper)
   const weaponValue = new Container()
   weaponValue.addChild(weaponJp, weaponName)
-  const weapon = stat("Weapon", weaponValue, () => {
+  const weapon = stat("武器", weaponValue, () => {
     const across = inlineWidth(weaponJp) + 8
     placeInLine(weaponJp, 0, 0, 22)
     placeInLine(weaponName, across, 3, 16)
@@ -260,12 +260,12 @@ export const createResults = (options: ResultsOptions): Results => {
   const menuSlot = new Container({ label: "results-menu" })
   card.body.addChild(menuSlot)
   const menu = createMenu([
-    { label: "Retry", action: intents.restart },
-    { label: "Title", action: intents.quit }
+    { label: "重试", action: intents.restart },
+    { label: "主菜单", action: intents.quit }
   ], { row: true, weight: "500" })
   menuSlot.addChild(menu.node)
 
-  const sink = createSink(overlay, "Results", (event) => menu.key(event))
+  const sink = createSink(overlay, "结算", (event) => menu.key(event))
   blockPointer(node)
 
   let viewport: Viewport | null = null
@@ -425,11 +425,11 @@ export const createResults = (options: ResultsOptions): Results => {
     const roomCount = outcome?.rooms ?? view.run.rooms
     const zone = zoneOf(view.zone)
     const from = zoneOf(view.run.from)
-    zoneNumber.text = `ZONE ${zone.number}`
+    zoneNumber.text = `第 ${zone.number} 关`
     zoneName.text = zone.name.toUpperCase()
-    wordText.text = cleared ? "RUN CLEAR" : "GAME OVER"
+    wordText.text = cleared ? "通关" : "挑战结束"
     jp.text = cleared ? "完" : "敗"
-    sub.text = view.run.sandbox ? "SANDBOX" : from.number === zone.number ? "" : `ZONE ${from.number} TO ZONE ${zone.number}`
+    sub.text = view.run.sandbox ? "自由练习" : from.number === zone.number ? "" : `第 ${from.number} 至 ${zone.number} 关`
     sub.visible = sub.text !== ""
     zonesCount.text = String(zonesCleared)
     zonesOf.text = `/ ${ZONE_LIST.length - from.number + 1}`
@@ -453,16 +453,16 @@ export const createResults = (options: ResultsOptions): Results => {
     if (full && view.run.rank !== null) {
       const kept = recordRun(seconds, view.run.rank)
       letter.text = view.run.rank
-      rankLabelText.text = "RANK"
-      rankWordText.text = kept.time === seconds && kept.rank === view.run.rank ? "NEW BEST" : `BEST ${formatTime(kept.time)}`
+      rankLabelText.text = "评级"
+      rankWordText.text = kept.time === seconds && kept.rank === view.run.rank ? "新纪录" : `最佳 ${formatTime(kept.time)}`
     } else if (cleared) {
       letter.text = String(from.number)
-      rankLabelText.text = "FROM ZONE"
-      rankWordText.text = "PRACTICE"
+      rankLabelText.text = "起始关卡"
+      rankWordText.text = "练习"
     } else {
       letter.text = String(zone.number)
-      rankLabelText.text = "FELL IN"
-      rankWordText.text = fell === undefined ? "" : `${ROOM_KINDS[fell.kind].name} room`.toUpperCase()
+      rankLabelText.text = "倒在"
+      rankWordText.text = fell === undefined ? "" : `${ROOM_KINDS[fell.kind].name}房间`.toUpperCase()
     }
     letterDeep.text = letter.text
     paintSeal()

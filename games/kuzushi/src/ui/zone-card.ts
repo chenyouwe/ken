@@ -147,7 +147,7 @@ export const createZoneCard = (): ZoneCard => {
   const jpSlot = holder(jpBody)
 
   const kickerStyle = faces.style({ family: "condensed", weight: "500", size: 14, tracking: 0.6 })
-  const zoneWord = textIn("ZONE", kickerStyle, PALETTE.concrete300)
+  const zoneWord = textIn("关卡", kickerStyle, PALETTE.concrete300)
   const numStyle = faces.style({ family: "condensed", weight: "700", italic: true, size: 40, tracking: 0.04, shadow: { color: PALETTE.paper, alpha: 0.6, blur: 18 } })
   const num = textIn("", numStyle)
   const numBody = holder(num)
@@ -183,8 +183,8 @@ export const createZoneCard = (): ZoneCard => {
   const infoStyle = faces.style({ family: "condensed", weight: "500", size: 13, tracking: 0.36 })
   const infoKanjiStyle = faces.style({ family: "jp", size: 16, tracking: 0.04 })
   const rooms = textIn("", infoStyle, PALETTE.paper)
-  const roomsWord = textIn(" ROOMS", infoStyle, PALETTE.paper)
-  const bossWord = textIn("BOSS ", infoStyle, PALETTE.paper)
+  const roomsWord = textIn(" 间房", infoStyle, PALETTE.paper)
+  const bossWord = textIn("首领 ", infoStyle, PALETTE.paper)
   const bossName = textIn("", infoStyle, PALETTE.paper)
   const bossKanji = textIn("", infoKanjiStyle, PALETTE.paper)
   for (const dim of [roomsWord, bossWord]) dim.alpha = 0.68

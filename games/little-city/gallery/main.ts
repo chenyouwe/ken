@@ -37,7 +37,7 @@ interface Entry {
   id: string;
   group: string;
   label: string;
-  /** A short note beside the label: "placeholder", "automatic", a folder. */
+  /** A short note beside the label: "占位", "自动生成", a folder. */
   note: string;
   /** What it shows. Null for the icon sheet. */
   scenario: (() => Scenario) | null;
@@ -57,31 +57,31 @@ function entryFor(id: string, group: string, label: string, state: string, autom
   const own = byName.get(id);
   return own
     ? { id, group, label, note: state, scenario: () => own.scenario, file: own.file, about: own.scenario.about }
-    : { id, group, label, note: state ? `${state} · automatic` : 'automatic', scenario: automatic };
+    : { id, group, label, note: state ? `${state} · 自动生成` : '自动生成', scenario: automatic };
 }
 
 const kinds: SpecimenKind[] = ['auto', ...ALL_KINDS, ...FLOOR_KINDS];
 const entries: Entry[] = [
   ...discovered
     .filter((e) => e.file.includes('/scenarios/gallery/') && !/^(gen|part)\./.test(e.scenario.name))
-    .map((e): Entry => ({ id: `scenario.${e.scenario.name}`, group: 'Gallery entries', label: e.scenario.name, note: '', scenario: () => e.scenario, file: e.file, about: e.scenario.about })),
+    .map((e): Entry => ({ id: `scenario.${e.scenario.name}`, group: '图鉴示例', label: e.scenario.name, note: '', scenario: () => e.scenario, file: e.file, about: e.scenario.about })),
   ...kinds.map((kind) =>
-    entryFor(`gen.${kind}`, 'Generators', kind, kind === 'auto' ? 'resolves to a kind' : generators.has(kind) ? '' : 'placeholder', () => generatorSpecimen(kind)),
+    entryFor(`gen.${kind}`, '建筑生成器', kind, kind === 'auto' ? '自动选择建筑' : generators.has(kind) ? '' : '占位', () => generatorSpecimen(kind)),
   ),
-  ...generators.layers().map((l) => entryFor(`layer.${l.layer}`, 'Layers', l.layer, '', () => layerSpecimen(l.layer))),
-  ...parts.list().map((p) => entryFor(`part.${p.category}.${p.type}`, 'Parts', `${p.type}`, p.category, () => partSpecimen(p.category, p.type))),
+  ...generators.layers().map((l) => entryFor(`layer.${l.layer}`, '图层', l.layer, '', () => layerSpecimen(l.layer))),
+  ...parts.list().map((p) => entryFor(`part.${p.category}.${p.type}`, '部件', `${p.type}`, p.category, () => partSpecimen(p.category, p.type))),
   ...discovered
     .filter((e) => !e.file.includes('/scenarios/gallery/'))
     .map((e): Entry => ({
       id: `scenario.${e.scenario.name}`,
-      group: 'Scenarios',
+      group: '场景',
       label: e.scenario.name,
       note: e.file.replace(/^\/?scenarios\//, '').split('/').slice(0, -1).join('/'),
       scenario: () => e.scenario,
       file: e.file,
       about: e.scenario.about,
     })),
-  { id: 'icons', group: 'Interface', label: 'icons', note: 'tray, tools, menu', scenario: null, about: 'Every icon the interface draws (src/ui/icons.ts).' },
+  { id: 'icons', group: '界面', label: 'icons', note: '工具栏、工具、菜单', scenario: null, about: '游戏界面使用的全部图标。' },
 ];
 
 // ── the page ─────────────────────────────────────────────────────────────
@@ -95,8 +95,8 @@ const about = el('p', { class: 'g-about' });
 const cameraBar = el('div', { class: 'g-buttons', attrs: { 'data-ui': 'cameras' } });
 const timeBar = el('div', { class: 'g-buttons', attrs: { 'data-ui': 'times' } });
 const stats = el('div', { class: 'g-stats' });
-const list = el('nav', { class: 'g-list', attrs: { 'aria-label': 'Entries' } });
-const filter = el('input', { class: 'g-filter', attrs: { type: 'search', placeholder: 'Filter…', 'aria-label': 'Filter entries' } });
+const list = el('nav', { class: 'g-list', attrs: { 'aria-label': '条目' } });
+const filter = el('input', { class: 'g-filter', attrs: { type: 'search', placeholder: '筛选…', 'aria-label': '筛选条目' } });
 const stage = el('div', { class: 'g-stage' }, [canvas, iconSheet, el('div', { class: 'lc-card g-head' }, [title, about, el('div', { class: 'g-bars' }, [cameraBar, timeBar]), stats])]);
 
 let view: TownView | null = null;
@@ -129,7 +129,7 @@ function draw(camera?: CameraPose): void {
   view.setTown(shape, dressing);
   life.sync({ shape, dressing });
   view.setCamera(camera ?? built.cameras[0]!);
-  stats.textContent = `${built.world.blocks.size} blocks · ${shape.structures.size} structures · ${shape.features.length} features · ${dressing.props.length} props · ${dressing.actors.length} actors`;
+  stats.textContent = `${built.world.blocks.size} 个方块 · ${shape.structures.size} 座建筑 · ${shape.features.length} 个特征 · ${dressing.props.length} 件道具 · ${dressing.actors.length} 个角色`;
 }
 
 const pressed = (bar: HTMLElement, index: number): void => {
@@ -141,7 +141,7 @@ const barButton = (text: string, run: () => void): HTMLButtonElement =>
 const TIMES: readonly TimeHold[] = ['day', 'dusk', 'night', 'run'];
 timeBar.append(
   ...TIMES.map((mode, i) =>
-    barButton(mode === 'run' ? 'passing' : mode, () => {
+    barButton({ day: '白天', dusk: '黄昏', night: '夜晚', run: '时间流动' }[mode], () => {
       hold = mode;
       signals?.hold(mode);
       pressed(timeBar, i);
@@ -155,7 +155,7 @@ function show(entry: Entry): void {
   problem = '';
   for (const b of list.querySelectorAll<HTMLElement>('[data-entry]')) b.setAttribute('aria-current', String(b.dataset.entry === entry.id));
   if (location.hash.slice(1) !== entry.id) history.replaceState(null, '', `#${entry.id}`);
-  title.textContent = `${entry.group}: ${entry.label}`;
+  title.textContent = `${entry.group}：${entry.label}`;
   cameraBar.replaceChildren();
   const isIcons = entry.scenario === null;
   iconSheet.toggleAttribute('hidden', !isIcons);
@@ -164,18 +164,18 @@ function show(entry: Entry): void {
   if (!entry.scenario) {
     built = null;
     about.textContent = entry.about ?? '';
-    stats.textContent = `${iconIds().length} icons`;
+    stats.textContent = `${iconIds().length} 个图标`;
     return;
   }
   try {
     const scn = entry.scenario();
     built = buildScenario(scn);
-    const source = entry.file ? `${entry.file.replace(/^\//, '')} · npm run shots -- ${scn.name}` : 'automatic specimen (gallery/specimens.ts)';
+    const source = entry.file ? `${entry.file.replace(/^\//, '')} · npm run shots -- ${scn.name}` : '自动生成的示例';
     about.textContent = `${scn.about ?? entry.about ?? ''} — ${source}`;
     const cameras = built.cameras;
     cameraBar.append(
       ...cameras.map((cam, i) =>
-        barButton(`view ${cameraName(cameras, i)}`, () => {
+        barButton(`视角 ${cameraName(cameras, i)}`, () => {
           view?.setCamera(cam);
           pressed(cameraBar, i);
         }),
@@ -187,7 +187,7 @@ function show(entry: Entry): void {
     // A scenario the current rules refuse: say so here instead of breaking the page.
     built = null;
     problem = String((err as Error)?.message ?? err);
-    about.textContent = `This entry could not be built: ${problem}`;
+    about.textContent = `无法生成此条目：${problem}`;
     stats.textContent = '';
   }
 }
@@ -225,7 +225,7 @@ const tuning = createTuningPanel(
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(() => draw(view?.getCamera()));
   },
-  { title: `Style (${allStyles().length} modules)`, open: ['palette'] },
+  { title: `样式（${allStyles().length} 个模块）`, open: ['palette'] },
 );
 tuning.classList.add('g-tuning');
 
@@ -240,20 +240,20 @@ function table(heading: string, rows: string[][]): HTMLElement {
   return el('section', {}, [el('h3', { text: `${heading} (${rows.length})` }), t]);
 }
 const registry = el('div', { class: 'g-registry', attrs: { 'data-ui': 'registry' } }, [
-  el('h2', { text: 'Registry' }),
-  table('Generators', [...ALL_KINDS, ...FLOOR_KINDS].map((k) => [k, generators.has(k) ? 'real' : 'placeholder box'])),
-  table('Layers', generators.layers().map((l) => [l.layer])),
-  table('Parts', parts.list().map((p) => [p.category, p.type])),
-  table('Rules', allRules().map((r) => [r.id, r.part, `tier ${r.tier}`, `priority ${r.priority}`, r.about ?? ''])),
-  table('Facts', allFacts().map((f) => [f.factName])),
-  table('Behaviours', allBehaviours().map((b) => [b.category, b.type])),
-  table('Systems', allSystems().map((s) => [s.id])),
-  table('Scenarios', discovered.map((e) => [e.scenario.name, e.file, e.scenario.about ?? ''])),
-  table('Style modules', allStyles().map((s) => [s.name, Object.keys(s.values).join(', ')])),
+  el('h2', { text: '登记表' }),
+  table('建筑生成器', [...ALL_KINDS, ...FLOOR_KINDS].map((k) => [k, generators.has(k) ? '已实现' : '占位方块'])),
+  table('图层', generators.layers().map((l) => [l.layer])),
+  table('部件', parts.list().map((p) => [p.category, p.type])),
+  table('规则', allRules().map((r) => [r.id, r.part, `层级 ${r.tier}`, `优先级 ${r.priority}`, r.about ?? ''])),
+  table('特征', allFacts().map((f) => [f.factName])),
+  table('行为', allBehaviours().map((b) => [b.category, b.type])),
+  table('系统', allSystems().map((s) => [s.id])),
+  table('场景', discovered.map((e) => [e.scenario.name, e.file, e.scenario.about ?? ''])),
+  table('样式模块', allStyles().map((s) => [s.name, Object.keys(s.values).join(', ')])),
 ]);
 
 root.append(
-  el('div', { class: 'g-viewer' }, [el('aside', { class: 'g-side' }, [el('h1', { text: 'Little City gallery' }), filter, list]), stage, tuning]),
+  el('div', { class: 'g-viewer' }, [el('aside', { class: 'g-side' }, [el('h1', { text: '手绘小城图鉴' }), filter, list]), stage, tuning]),
   registry,
 );
 renderList();

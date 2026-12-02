@@ -87,7 +87,7 @@ export const createPanel = (options: PanelOptions): Panel => {
   }))
   for (const { cap, word } of pairs) end.addChild(cap, word)
   const backCap = options.back === undefined ? null : keycap("Esc", { fixed: true })
-  const backLabel = options.back === undefined ? null : textIn("BACK", smallStyle, PALETTE.concrete300)
+  const backLabel = options.back === undefined ? null : textIn("返回", smallStyle, PALETTE.concrete300)
   if (backCap !== null && backLabel !== null) {
     end.addChild(backCap, backLabel)
     backAction(end, backLabel, () => options.back?.())

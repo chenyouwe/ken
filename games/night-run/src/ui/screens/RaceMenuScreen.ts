@@ -47,13 +47,13 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
     const solo = role === 'solo';
     const a = this.host.actions;
     const resume: MenuItem = {
-      label: solo ? 'Resume' : 'Back to the race',
+      label: solo ? '继续' : '返回比赛',
       variant: 'primary',
       icon: 'play',
       onPress: () => a.resume(),
     };
     const respawn: MenuItem = {
-      label: 'Back on track',
+      label: '回到赛道',
       variant: 'secondary',
       icon: 'respawn',
       onPress: () => {
@@ -71,7 +71,7 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
     const edit: MenuItem[] = this.data.editable
       ? [
           {
-            label: 'Edit track',
+            label: '编辑赛道',
             variant: 'secondary',
             icon: 'edit',
             onPress: () => a.editTrack(this.data.trackId ?? ''),
@@ -82,10 +82,10 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
       ? [
           resume,
           respawn,
-          { label: 'Restart race', variant: 'secondary', icon: 'rematch', onPress: () => a.restart() },
+          { label: '重新比赛', variant: 'secondary', icon: 'rematch', onPress: () => a.restart() },
           ...edit,
           'sound',
-          { label: 'Quit to title', variant: 'secondary', icon: 'exit', onPress: () => a.leave() },
+          { label: '返回主菜单', variant: 'secondary', icon: 'exit', onPress: () => a.leave() },
         ]
       : role === 'host'
         ? [
@@ -93,7 +93,7 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
             respawn,
             'sound',
             {
-              label: 'End race for everyone',
+              label: '结束所有人的比赛',
               variant: 'caution',
               icon: 'flag',
               onPress: () => {
@@ -102,10 +102,10 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
                 this.rebuild();
               },
             },
-            { label: 'Leave party', variant: 'danger', icon: 'exit', onPress: leave },
+            { label: '离开房间', variant: 'danger', icon: 'exit', onPress: leave },
           ]
-        : [resume, respawn, 'sound', { label: 'Leave race', variant: 'danger', icon: 'exit', onPress: leave }];
-    const note = solo ? 'Paused. The race is stopped.' : 'The race keeps going while this is open.';
+        : [resume, respawn, 'sound', { label: '离开比赛', variant: 'danger', icon: 'exit', onPress: leave }];
+    const note = solo ? '比赛已暂停。' : '打开菜单时比赛仍在继续。';
     const bh = k === 'l' ? 44 : 52;
     const gap = 12;
     const pad = 30;
@@ -125,12 +125,12 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
     this.begin();
     const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
 
-    this.title(solo ? 'Paused' : 'Race menu', p.c.x + pad, p.c.y + 26, titleS);
+    this.title(solo ? '已暂停' : '比赛菜单', p.c.x + pad, p.c.y + 26, titleS);
     this.text(note, p.c.x + pad, p.c.y + (k === 'd' ? 80 : k === 'l' ? 62 : 70), { s: 15, c: COLORS.mist });
     const sound = (): boolean => this.host.memory.sound;
     const toggle = (): void => this.host.setSound(!this.host.memory.sound);
     const draw = (it: MenuItem | 'sound', bx: number, by: number, bw: number): void => {
-      if (it === 'sound') this.settingRow(bx, by + (bh - SOUND_ROW) / 2, bw, 'Sound', sound, toggle);
+      if (it === 'sound') this.settingRow(bx, by + (bh - SOUND_ROW) / 2, bw, '声音', sound, toggle);
       else {
         const b = this.button(it.label, bx, by, bw, bh, it.variant, it.icon, it.onPress, it === resume);
 
@@ -144,7 +144,7 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
       row.forEach((it, c) => draw(it, p.c.x + pad + c * (bw + gap), p.c.y + top + r * (bh + gap), bw));
     });
     if (k === 'l') {
-      this.settingRow(p.c.x + w - pad - 200, p.c.y + 26 + (titleS - SOUND_ROW) / 2, 200, 'Sound', sound, toggle);
+      this.settingRow(p.c.x + w - pad - 200, p.c.y + 26 + (titleS - SOUND_ROW) / 2, 200, '声音', sound, toggle);
     }
   }
 
@@ -166,11 +166,11 @@ export class RaceMenuScreen extends MenuScreen<PauseData> {
     this.sheetDialog({
       accent: COLORS.amber,
       icon: 'flag',
-      title: 'End the race now?',
-      body: 'Everyone goes to the results with the places as they stand.',
+      title: '现在结束比赛？',
+      body: '所有车手将按当前名次进入结算。',
       buttons: [
-        { label: 'End race', variant: 'caution', icon: 'flag', onPress: () => this.host.actions.endRace() },
-        { label: 'Keep racing', variant: 'secondary', onPress: () => this.back(), isDefault: true },
+        { label: '结束比赛', variant: 'caution', icon: 'flag', onPress: () => this.host.actions.endRace() },
+        { label: '继续比赛', variant: 'secondary', onPress: () => this.back(), isDefault: true },
       ],
       h: 230,
       hp: 316,

@@ -18,7 +18,7 @@ const ROMAN = ["I", "II", "III", "IV"] as const
 const roman = (phase: number) => ROMAN[phase - 1] ?? String(phase)
 
 /** What the bar says of the boss's state, when it isn't simply fighting. */
-const STATE_WORDS = { broken: "Broken", shifting: "Shift" } as const
+const STATE_WORDS = { broken: "破防", shifting: "转换" } as const
 
 /** How far round the bar's box, in px, the boss counts as under it. */
 const OVER = 28
@@ -92,7 +92,7 @@ export const createBossBar = (): BossBar => {
   const phaseWordStyle = faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.36, shadow: INK_SHADOW }, dim)
   const numeralStyle = faces.style({ family: "condensed", weight: "600", size: 15, tracking: 0.1, shadow: INK_SHADOW }, PALETTE.paper)
   const totalStyle = faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.1, shadow: INK_SHADOW }, dim)
-  const phaseWord = textIn("PHASE ", phaseWordStyle)
+  const phaseWord = textIn("阶段 ", phaseWordStyle)
   const numeral = textIn("", numeralStyle)
   const numeralSlot = new Container()
   const numeralBody = new Container()
@@ -141,7 +141,7 @@ export const createBossBar = (): BossBar => {
   balanceGroup.addChild(balanceGlow.sprite, balanceFill)
   balanceGroup.scale.x = 0
   balanceBody.addChild(balanceLine, balanceGroup)
-  const foot = textIn("BALANCE", faces.style({ family: "condensed", weight: "500", size: 10, tracking: 0.42, shadow: INK_SHADOW }, dim))
+  const foot = textIn("架势", faces.style({ family: "condensed", weight: "500", size: 10, tracking: 0.42, shadow: INK_SHADOW }, dim))
   content.addChild(head, barSlot, balanceSlot, foot)
 
   let id = -1
@@ -212,7 +212,7 @@ export const createBossBar = (): BossBar => {
       stateSlot.position.set(nameBody.x + inlineWidth(name) + 12 + tag.width / 2, above - tagAbove + tag.height / 2)
       placeInLine(stateText, TAG.border + TAG.left, TAG.border + TAG.top, TAG.line)
     }
-    // The phase from its right end: "/ II", 4 px, the numeral, 6 px, "PHASE " with its spacing.
+    // The phase from its right end: "/ II", 4 px, the numeral, 6 px, "阶段 " with its spacing.
     const totalWidth = inlineWidth(total)
     const numeralWidth = inlineWidth(numeral)
     const totalLeft = width - totalWidth
@@ -419,7 +419,7 @@ export const createBossBar = (): BossBar => {
       if (view.state !== state) {
         if (view.state === "defeated") fell()
         state = view.state
-        const word = view.state === "broken" || view.state === "shifting" ? STATE_WORDS[view.state] : view.open ? "Open" : ""
+        const word = view.state === "broken" || view.state === "shifting" ? STATE_WORDS[view.state] : view.open ? "可攻击" : ""
         stateText.text = word.toUpperCase()
         stateSlot.visible = word !== ""
         arrangeHead()
@@ -429,7 +429,7 @@ export const createBossBar = (): BossBar => {
           gsap.fromTo(stateBody, { alpha: 0 }, { alpha: 1, duration: 0.2, ease })
         }
       } else if (view.state === "fighting") {
-        const word = view.open ? "OPEN" : ""
+        const word = view.open ? "破绽" : ""
         if (stateText.text !== word) {
           stateText.text = word
           stateSlot.visible = word !== ""

@@ -7,8 +7,8 @@ import { drawn, ON_TWOS } from "../motion.ts"
 
 /** The UI's three faces, loaded by index.html; installUi waits for them before any text is drawn. */
 export const FAMILY = {
-  condensed: '"Barlow Condensed", "Arial Narrow", sans-serif',
-  text: '"Barlow", "Helvetica Neue", Arial, sans-serif',
+  condensed: '"Barlow Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", sans-serif',
+  text: '"Barlow", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif',
   jp: '"Yuji Boku", "Hiragino Mincho ProN", "Yu Mincho", serif'
 } as const
 

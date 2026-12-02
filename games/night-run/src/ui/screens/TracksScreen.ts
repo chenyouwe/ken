@@ -1,3 +1,4 @@
+import { trackFeelLabel } from '../labels';
 import type { Container } from 'pixi.js';
 
 import type { IconName } from '../art/icons';
@@ -195,13 +196,13 @@ export class TracksScreen extends MenuScreen<TracksData> {
 
     this.begin();
     this.iconBtn('back', S.l, S.t, 44, 'secondary', () => void this.back());
-    this.title(pick ? 'Pick a track' : 'My tracks', S.l + 44 + leanShift(44, 12) + 16, S.t + 2, k === 'd' ? 40 : 30);
+    this.title(pick ? '选择赛道' : '我的赛道', S.l + 44 + leanShift(44, 12) + 16, S.t + 2, k === 'd' ? 40 : 30);
 
     if (!pick) {
       const pw = k === 'p' ? 104 : 120;
-      const paste = this.button('Paste', W - S.r - pw, S.t, pw, 44, 'secondary', 'paste', () => this._pasteClipboard());
+      const paste = this.button('粘贴', W - S.r - pw, S.t, pw, 44, 'secondary', 'paste', () => this._pasteClipboard());
 
-      this.explain(paste, 'Paste a track link or code', ['Ctrl', 'V']);
+      this.explain(paste, '粘贴赛道链接或代码', ['Ctrl', 'V']);
     }
 
     const [cols, rows] = this._grid;
@@ -290,10 +291,10 @@ export class TracksScreen extends MenuScreen<TracksData> {
       pad + 7,
     );
     const draft = !card.ready
-      ? makeText('Draft', pad + w - 12, pad + h - strip / 2 - 6, { s: 12, w: 700, c: COLORS.amber, a: 'r' }, res)
+      ? makeText('草稿', pad + w - 12, pad + h - strip / 2 - 6, { s: 12, w: 700, c: COLORS.amber, a: 'r' }, res)
       : null;
     const name = makeText(
-      card.name || 'Untitled',
+      card.name || '未命名',
       pad + 12,
       pad + h - strip / 2 - (this.k === 'd' ? 9 : 8),
       { f: 'b', s: this.k === 'd' ? 18 : 16, w: 900, max: w - 24 - (draft ? draft.width + 8 : 0) },
@@ -314,7 +315,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
     const size = this.k === 'd' ? 40 : 34;
     const s = this.k === 'd' ? 18 : 15;
     const lh = 1.15;
-    const lines = first ? ['Draw your', 'first track'] : ['New track'];
+    const lines = first ? ['绘制你的', '第一条赛道'] : ['新赛道'];
     const gap = 14;
     const top = (h - size - gap - lines.length * s * lh) / 2;
     const b = new Button(this.host.kit, {
@@ -338,7 +339,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
         this.L.textResolution,
       ),
     );
-    this.explain(b, 'New track', ['N']);
+    this.explain(b, '新赛道', ['N']);
   }
 
   /** Page turns, and which page this is. */
@@ -350,8 +351,8 @@ export class TracksScreen extends MenuScreen<TracksData> {
       this._turn(1),
     );
 
-    prev.label = 'Previous page';
-    next.label = 'Next page';
+    prev.label = '上一页';
+    next.label = '下一页';
     prev.setDisabled(this._page === 0);
     next.setDisabled(this._page >= pages - 1);
     this.inbox(
@@ -380,36 +381,36 @@ export class TracksScreen extends MenuScreen<TracksData> {
 
   /** Under the name: who it's from, or that it's the original, or how it feels; a draft says what it needs. */
   private _sub(card: TrackCard): Pick<TrackBoard, 'sub' | 'subColor'> {
-    if (this._armedUntil > performance.now()) return { sub: 'Press again to delete it.', subColor: COLORS.danger };
-    if (!card.ready) return { sub: 'Draft: close its loop to race it.', subColor: COLORS.amber };
-    if (card.builtIn) return { sub: 'The original circuit' };
-    if (card.from) return { sub: `Shared by ${card.from}` };
+    if (this._armedUntil > performance.now()) return { sub: '再按一次确认删除。', subColor: COLORS.danger };
+    if (!card.ready) return { sub: '草稿：闭合赛道后即可比赛。', subColor: COLORS.amber };
+    if (card.builtIn) return { sub: '原版赛道' };
+    if (card.from) return { sub: `${card.from}分享` };
 
-    return { sub: `${card.feel}, ${card.corners} ${card.corners === 1 ? 'corner' : 'corners'}` };
+    return { sub: `${trackFeelLabel(card.feel)} · ${card.corners} 个弯道` };
   }
 
   /** Over the lobby: Pick makes the shown track the party's. */
   private _pickButton(card: TrackCard, x: number, y: number, w: number, h: number): void {
-    const pick = this.button('Pick', x, y, w, h, 'go', 'check', () => this.host.actions.selectTrack(card.id), true);
+    const pick = this.button('选择', x, y, w, h, 'go', 'check', () => this.host.actions.selectTrack(card.id), true);
 
     pick.setDisabled(!card.ready);
-    this.explain(pick, 'Race this track in the party');
+    this.explain(pick, '在房间中挑战这条赛道');
   }
 
   /** Race it across the board, then Edit, and Share, Duplicate and Delete for your own tracks. */
   private _actions(card: TrackCard, x: number, y: number, w: number, raceH: number, toolH: number): void {
     const a = this.host.actions;
     const armed = this._armedUntil > performance.now();
-    const race = this.button('Race it', x, y, w, raceH, 'go', 'play', () => a.raceTrack(card.id, true), true);
+    const race = this.button('开始比赛', x, y, w, raceH, 'go', 'play', () => a.raceTrack(card.id, true), true);
 
     race.setDisabled(!card.ready);
-    this.explain(race, 'Race three bots on it');
+    this.explain(race, '在此赛道挑战三名电脑对手');
 
     const ty = y + raceH + 10;
     const bw = toolH + leanShift(toolH, 12);
     // Night Run has no tools, so its Edit a copy takes the row, as TrackLink's buttons fill theirs.
     const edit = this.button(
-      card.builtIn ? 'Edit a copy' : 'Edit',
+      card.builtIn ? '编辑副本' : '编辑',
       x,
       ty,
       card.builtIn ? w : w - 3 * (bw + 10),
@@ -419,16 +420,16 @@ export class TracksScreen extends MenuScreen<TracksData> {
       () => a.editTrack(card.id),
     );
 
-    this.explain(edit, card.builtIn ? 'Edit a copy of Night Run' : 'Edit it', ['E']);
+    this.explain(edit, card.builtIn ? '编辑原版赛道的副本' : '编辑赛道', ['E']);
 
     if (card.builtIn) return;
 
     const tools: [IconName, string, string[], () => void, boolean, 'secondary' | 'danger'][] = [
-      ['share', 'Share a link to it', [], () => this._share(card), card.ready, 'secondary'],
-      ['copy', 'Duplicate it', [], () => a.duplicateTrack(card.id), true, 'secondary'],
+      ['share', '分享赛道链接', [], () => this._share(card), card.ready, 'secondary'],
+      ['copy', '复制赛道', [], () => a.duplicateTrack(card.id), true, 'secondary'],
       [
         'trash',
-        armed ? 'Press again to delete' : 'Delete it',
+        armed ? '再按一次删除' : '删除赛道',
         ['Del'],
         () => this._delete(card),
         true,
@@ -440,7 +441,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
     tools.forEach(([icon, label, keys, fn, on, variant], i) => {
       const b = this.add(iconButton(this.host.kit, icon, toolH, variant, fn).placeFace(left + i * (bw + 10), ty));
 
-      b.label = icon === 'copy' ? 'Duplicate' : icon === 'trash' ? 'Delete' : 'Share';
+      b.label = icon === 'copy' ? '复制' : icon === 'trash' ? '删除' : '分享';
       b.setDisabled(!on);
       this.explain(b, label, keys);
     });
@@ -507,10 +508,10 @@ export class TracksScreen extends MenuScreen<TracksData> {
       .call(this.host.actions, card.id)
       .then((how) =>
         this.host.toast(
-          how === 'shared' ? { kind: 'shared' } : { kind: 'notice', text: 'Track link copied. Paste it to a friend.' },
+          how === 'shared' ? { kind: 'shared' } : { kind: 'notice', text: '已复制赛道链接，可以发给朋友。' },
         ),
       )
-      .catch(() => this.host.toast({ kind: 'notice', text: "Couldn't copy the link." }));
+      .catch(() => this.host.toast({ kind: 'notice', text: "链接复制失败。" }));
   }
 
   private _openNew(): void {
@@ -569,8 +570,8 @@ export class TracksScreen extends MenuScreen<TracksData> {
 
     if (this._sheet === 'new') {
       this.startsSheet({
-        title: 'New track',
-        note: 'Start from one of these. Shuffle rolls a random one.',
+        title: '新赛道',
+        note: '选一个模板开始，也可以随机生成。',
         pick: (start) => {
           this._sheet = null;
           this.host.actions.newTrack(start);
@@ -591,11 +592,11 @@ export class TracksScreen extends MenuScreen<TracksData> {
     const p = this.panel(x, y, w, h, { accent: COLORS.cyan });
 
     p.sprite.eventMode = 'static';
-    this.title('Paste a track', p.c.x + 24, p.c.y + 22, k === 'd' ? 32 : 26);
-    this.text('A track link, or its code.', p.c.x + 24, p.c.y + 64, { s: 14, c: COLORS.mist });
+    this.title('粘贴赛道', p.c.x + 24, p.c.y + 22, k === 'd' ? 32 : 26);
+    this.text('输入赛道链接或代码。', p.c.x + 24, p.c.y + 64, { s: 14, c: COLORS.mist });
 
     const well = this.panel(p.c.x + 24, p.c.y + 92, w - 48, 52, { tone: 'well', chamfer: 10 });
-    const shown = this.text(this._paste || 'Paste here', well.c.x + 16, well.c.y + 16, {
+    const shown = this.text(this._paste || '在此粘贴', well.c.x + 16, well.c.y + 16, {
       s: 18,
       w: 600,
       c: this._paste ? COLORS.white : COLORS.mist,
@@ -607,7 +608,7 @@ export class TracksScreen extends MenuScreen<TracksData> {
       capitalize: 'off',
       onChange: (v) => {
         this._paste = v;
-        shown.text = v || 'Paste here';
+        shown.text = v || '在此粘贴';
         shown.style.fill = v ? COLORS.white : COLORS.mist;
       },
       onEnter: () => this._import(this._paste),
@@ -617,8 +618,8 @@ export class TracksScreen extends MenuScreen<TracksData> {
     well.sprite.eventMode = 'static';
     well.sprite.on('pointertap', () => field.focus());
     this.onDispose(() => field.destroy());
-    this.button('Cancel', p.c.x + 24, p.c.y + h - 72, (w - 64) / 2, 50, 'secondary', null, () => void this.back());
-    this.button('Add track', p.c.x + 40 + (w - 64) / 2, p.c.y + h - 72, (w - 64) / 2, 50, 'primary', 'plus', () =>
+    this.button('取消', p.c.x + 24, p.c.y + h - 72, (w - 64) / 2, 50, 'secondary', null, () => void this.back());
+    this.button('添加赛道', p.c.x + 40 + (w - 64) / 2, p.c.y + h - 72, (w - 64) / 2, 50, 'primary', 'plus', () =>
       this._import(this._paste),
     );
     field.focus();

@@ -12,7 +12,6 @@ import { atFace, faceOf } from './sprites';
 import { BOARD_800, BOARD_900, fit, hudText, INK, NAME, place, placeMiddle, resize, WHITE } from './text';
 
 const HAZARD_STRIPE = 7.0710678;
-const ORDINALS = ['th', 'st', 'nd', 'rd', 'th'];
 /** Seconds FINAL LAP holds, and LAP RECORD (shorter when FINAL LAP waits behind it) */
 const FINAL_HOLD = 1.6;
 const RECORD_HOLD = 1.9;
@@ -29,7 +28,7 @@ interface Chip {
 
 /** 1st, 2nd, 3rd, 4th */
 export function ordinal(place: number): string {
-  return `${place}${ORDINALS[Math.min(4, Math.max(0, place))]}`;
+  return `第 ${place} 名`;
 }
 
 /**
@@ -110,7 +109,7 @@ export class Callouts extends Container {
     this._finTime = hudText(BOARD_800, 22);
     this._fin.view.addChild(this._finFlag, this._finTime);
     this._closing = this._chip(hudText({ ...NAME, weight: '700', flat: true }, 17, INK));
-    this._back = this._chip(hudText(NAME, 18, WHITE, 'Back on track'));
+    this._back = this._chip(hudText(NAME, 18, WHITE, '回到赛道'));
     this._back.view.addChild(this._backIcon);
     this.addChild(this._banner);
   }
@@ -341,7 +340,7 @@ export class Callouts extends Container {
     const motion = this._services.motion;
     const v = this._ultra.view;
 
-    this._ultra.word.text = 'ULTRA BOOST';
+    this._ultra.word.text = '极速加速';
     motion.kill(v, v.position, v.scale, v.skew);
     v.position.set(this._ultra.x, this._ultra.y);
     v.visible = true;
@@ -354,7 +353,7 @@ export class Callouts extends Container {
   public positionGained(by: number, passed: string): void {
     const c = this._up;
 
-    c.word.text = `UP ${by}`;
+    c.word.text = `前进 ${by} 位`;
     if (this._scene) this._centreWord(c, this._scene.callouts.art('up'));
     this.setPassed(passed);
     this._services.motion.kill(this._back.view);
@@ -364,7 +363,7 @@ export class Callouts extends Container {
 
   /** Who you passed, under UP 1 on desktop; the HUD fills it in once the frame's places agree */
   public setPassed(name: string): void {
-    this._upLine.text = name ? `You passed ${name}` : '';
+    this._upLine.text = name ? `你超过了${name}` : '';
   }
 
   /** The split chip by the timing plate: green under your best, red over it */
@@ -381,11 +380,11 @@ export class Callouts extends Container {
 
     this._split.plate.texture = scene.callouts.texture(key);
     this._split.word.tint = gain ? INK : WHITE;
-    this._split.word.text = desktop ? `LAP ${lap}  ${delta}` : delta;
+    this._split.word.text = desktop ? `第 ${lap} 圈  ${delta}` : delta;
     this._centreWord(this._split, art);
     this._splitLine.text = lapTime
-      ? `Lap ${lap} in ${lapTime}, ${abs.toFixed(2)} ${gain ? 'under' : 'over'} your best`
-      : `${abs.toFixed(2)} ${gain ? 'under' : 'over'} your best`;
+      ? `第 ${lap} 圈用时 ${lapTime}，比最佳${gain ? '快' : '慢'} ${abs.toFixed(2)} 秒`
+      : `${abs.toFixed(2)} 秒${gain ? '快于' : '慢于'}最佳圈速`;
     this._pop(this._split, 2);
   }
 
@@ -406,7 +405,7 @@ export class Callouts extends Container {
   public someoneFinished(name: string, place: number, time: string, closesAt: number): void {
     const c = this._fin;
 
-    fit(c.word, `${name} finished ${ordinal(place)}`, Number(c.word.style.fontSize), this._finWordMax);
+    fit(c.word, `${name}以${ordinal(place)}完赛`, Number(c.word.style.fontSize), this._finWordMax);
     placeMiddle(c.word, this._finWordX, (this._scene?.sizes.finH ?? 52) / 2, 'left');
     this._finTime.text = time;
     this._pop(c, 5);
@@ -473,7 +472,7 @@ export class Callouts extends Container {
     this._queued = '';
     this._bannerEndsAt = 0;
     this._setBanner('wrong');
-    this._sub.text = 'Turn around';
+    this._sub.text = '请掉头';
     this._sub.visible = true;
     motion.kill(b, b.position, b.scale, b.skew);
     b.position.set(this._bannerX, this._bannerY);
@@ -530,7 +529,7 @@ export class Callouts extends Container {
     atFace(this._bannerPlate, art, -sizes.bannerW / 2, -sizes.bannerH / 2);
     this._inkWord.visible = ink;
     this._whiteWord.visible = !ink;
-    word.text = kind === 'final' ? 'FINAL LAP' : kind === 'wrong' ? 'WRONG WAY' : 'LAP RECORD';
+    word.text = kind === 'final' ? '最后一圈' : kind === 'wrong' ? '逆向行驶' : '刷新圈速纪录';
     placeMiddle(word, this._bannerPlate.x + c.x + c.w / 2, this._bannerPlate.y + c.y + c.h / 2 + 2);
     this._sub.visible = kind !== 'final';
     place(this._sub, 0, sizes.bannerH / 2 + (scene.box.kind === 'desktop' ? 22 : 16), 'center');
@@ -602,7 +601,7 @@ export class Callouts extends Container {
     const m = Math.floor(left / 60);
     const s = left % 60;
 
-    this._closing.word.text = `Race closes in ${m}:${s < 10 ? '0' : ''}${s}`;
+    this._closing.word.text = `比赛将在 ${m}:${s < 10 ? '0' : ''}${s} 后结束`;
     const art = this._scene?.callouts.art('closing');
 
     if (art) this._centreWord(this._closing, art);

@@ -87,10 +87,10 @@ const trail = (text: Text) => text.style.letterSpacing
 /** What the room line says of the room the hero is in: its kind (a cache by name), and whether its doors are sealed or its fight won. */
 const roomStatus = (view: GameView): { readonly name: string; readonly status: "sealed" | "clear" | null } => {
   const room = view.room
-  if (room === null) return { name: view.run.sandbox ? "Sandbox" : "", status: null }
+  if (room === null) return { name: view.run.sandbox ? "自由练习" : "", status: null }
   const kind = ROOM_KINDS[room.kind]
   const sealed = room.doors.some((door) => door.state === "locked")
-  return { name: room.cache ? "Cache" : kind.name, status: sealed ? "sealed" : kind.fight && room.state === "cleared" ? "clear" : null }
+  return { name: room.cache ? "宝箱" : kind.name, status: sealed ? "sealed" : kind.fight && room.state === "cleared" ? "clear" : null }
 }
 
 export interface Hud extends Staged, Tinted {
@@ -224,10 +224,10 @@ export const createHud = (maxLives: number): Hud => {
   focusSlot.addChild(focusBody)
 
   const labelRow = new Container({ label: "focus-label" })
-  const focusWord = textIn("FOCUS", faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.46, shadow: INK_SHADOW }, dim), PALETTE.paper)
+  const focusWord = textIn("专注", faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.46, shadow: INK_SHADOW }, dim), PALETTE.paper)
   const ready = new Container()
   ready.alpha = 0
-  const readyText = textIn("KUZUSHI READY ", faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.3, shadow: INK_SHADOW }))
+  const readyText = textIn("绝技就绪 ", faces.style({ family: "condensed", weight: "500", size: 11, tracking: 0.3, shadow: INK_SHADOW }))
   const keys = [keycap("Q", { paint: "tinted", fixed: true }), keycap("L", { paint: "tinted", fixed: true })]
   const readyWipe = createWipe("left")
   ready.addChild(readyText, ...keys, readyWipe.mask)
@@ -287,7 +287,7 @@ export const createHud = (maxLives: number): Hud => {
   statusSlot.visible = false
   const wave = new Container()
   wave.visible = false
-  const waveWord = textIn("WAVE", roomStyle, PALETTE.paper)
+  const waveWord = textIn("波次", roomStyle, PALETTE.paper)
   const waveNumStyle = faces.style({ family: "condensed", weight: "600", size: 16, shadow: INK_SHADOW })
   const waveNum = textIn("0", waveNumStyle, PALETTE.paper)
   const waveNumBody = new Container()
@@ -316,7 +316,7 @@ export const createHud = (maxLives: number): Hud => {
   countWrap.addChild(hard, count)
   const comboLabel = new Container()
   const dash = new Graphics().rect(0, -1, 18, 2).fill(0xffffff)
-  const hits = textIn("HITS", faces.style({ family: "condensed", weight: "500", size: 12, tracking: 0.46, shadow: INK_SHADOW }), PALETTE.paper)
+  const hits = textIn("连击", faces.style({ family: "condensed", weight: "500", size: 12, tracking: 0.46, shadow: INK_SHADOW }), PALETTE.paper)
   comboLabel.addChild(dash, hits)
   const comboTimer = new Graphics().rect(-72, 0, 72, 2).fill({ color: PALETTE.paper, alpha: 0.7 })
   combo.addChild(countWrap, comboLabel, comboTimer)
@@ -650,7 +650,7 @@ export const createHud = (maxLives: number): Hud => {
     }
     if (view.zone !== state.zone) {
       const zone = zoneOf(view.zone)
-      zoneWord.text = `ZONE ${zone.number}`
+      zoneWord.text = `第 ${zone.number} 关`
       zoneKanji.text = zone.kanji
       zoneName.text = zone.name
       arrangeRun()
@@ -665,7 +665,7 @@ export const createHud = (maxLives: number): Hud => {
     if (roomKey !== state.room) {
       const sameRoom = state.room.split("|")[0] === roomKey.split("|")[0]
       kind.text = room.name.toUpperCase()
-      status.text = room.status === "sealed" ? "SEALED" : room.status === "clear" ? "CLEAR" : ""
+      status.text = room.status === "sealed" ? "封锁" : room.status === "clear" ? "已清理" : ""
       tag = room.status
       statusSlot.visible = room.status !== null
       arrangeRoom()

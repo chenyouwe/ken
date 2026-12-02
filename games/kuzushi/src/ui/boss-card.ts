@@ -174,11 +174,11 @@ export const createBossCard = (): BossCard => {
 
   const build = (view: BossView) => {
     const boss = bossOf(view.boss)
-    kicker.text = `ZONE ${zoneOf(boss.zone).number} · BOSS`
+    kicker.text = `第 ${zoneOf(boss.zone).number} 关 · 首领`
     jp.text = boss.kanji
     jpInk.text = boss.kanji
     name.text = boss.name.toUpperCase()
-    phases.text = `${boss.phases.length} PHASES`
+    phases.text = `共 ${boss.phases.length} 个阶段`
     arrange()
     card?.kill()
     const stamp = drawn(0.18, "power4.in", ON_ONES)

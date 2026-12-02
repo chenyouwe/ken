@@ -36,15 +36,15 @@ export abstract class ConnectionScreen<D extends Screen> extends MenuScreen<D> {
     const accent = state === 'join' ? COLORS.cyan : state === 'lost' ? COLORS.danger : COLORS.amber;
     const big = { f: 'b', s: k === 'd' ? 36 : 30, w: 900, a: 'c' } as const;
     const prose = { s: 15, c: COLORS.mist, a: 'c', lh: 1.35 } as const;
-    const title = state === 'join' ? `Joining ${code}` : state === 'lost' ? "Couldn't reconnect" : 'Connection lost';
+    const title = state === 'join' ? `正在加入 ${code}` : state === 'lost' ? "重连失败" : '连接断开';
     const body =
       state === 'join'
-        ? "Connecting to the host's tab. This takes a few seconds."
+        ? "正在连接房主，请稍候。"
         : state === 'reconnect'
-          ? 'Reconnecting. Your seat is held for 20 more seconds.'
+          ? '正在重连，还会保留席位 20 秒。'
           : inRace
-            ? 'Your seat was held for 20 seconds. Rejoin to watch the rest of this race and drive in the next one.'
-            : 'Your seat was held for 20 seconds. Rejoin to get back into the party.';
+            ? '席位保留已超过 20 秒，可重新加入并观看本场，在下场参赛。'
+            : '席位保留已超过 20 秒，可重新加入房间。';
     const copy = { ...prose, wrap: balancedWrap(body, { ...prose, wrap: w - 60 }) };
     // Down the panel from its top: the spinner, the title, the copy, the meter, the buttons.
     const hero = k === 'd' ? 76 : 64;
@@ -81,7 +81,7 @@ export abstract class ConnectionScreen<D extends Screen> extends MenuScreen<D> {
     const by = p.c.y + buttonsY;
 
     if (state === 'join') {
-      this.button('Cancel', cx - 110, by, 220, bh, 'secondary', null, () => a.leave(), true);
+      this.button('取消', cx - 110, by, 220, bh, 'secondary', null, () => a.leave(), true);
 
       return null;
     }
@@ -91,20 +91,20 @@ export abstract class ConnectionScreen<D extends Screen> extends MenuScreen<D> {
         this.text('20', cx, heroC - 16, { f: 'b', s: k === 'd' ? 30 : 26, w: 900, a: 'c', c: COLORS.amber }),
       );
       const meter = this.meter(p.c.x + 40, p.c.y + meterY, w - 80, 8, 1, COLORS.amber);
-      const leave = inRace ? 'Leave race' : 'Leave party';
+      const leave = inRace ? '离开比赛' : '离开房间';
 
       this.button(leave, cx - 110, by, 220, bh, 'secondary', 'exit', () => a.leave(), true);
 
       return { seconds, body: bodyText, meter };
     }
     if (stacked) {
-      this.button('Rejoin', p.c.x + 30, by, w - 60, bh, 'primary', 'rematch', () => a.rejoin(), true);
-      this.button('Back to title', p.c.x + 30, by + bh + 10, w - 60, bh, 'secondary', 'back', () => a.leave());
+      this.button('重新加入', p.c.x + 30, by, w - 60, bh, 'primary', 'rematch', () => a.rejoin(), true);
+      this.button('返回主菜单', p.c.x + 30, by + bh + 10, w - 60, bh, 'secondary', 'back', () => a.leave());
     } else {
       const half = (w - 76) / 2;
 
-      this.button('Back to title', p.c.x + 30, by, half, bh, 'secondary', 'back', () => a.leave());
-      this.button('Rejoin', p.c.x + 46 + half, by, half, bh, 'primary', 'rematch', () => a.rejoin(), true);
+      this.button('返回主菜单', p.c.x + 30, by, half, bh, 'secondary', 'back', () => a.leave());
+      this.button('重新加入', p.c.x + 46 + half, by, half, bh, 'primary', 'rematch', () => a.rejoin(), true);
     }
 
     return null;

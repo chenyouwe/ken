@@ -49,20 +49,20 @@ interface ToastLook {
 function look(toast: Toast): ToastLook {
   switch (toast.kind) {
     case 'joined':
-      return { tone: 'join', text: `${toast.name} joined the party`, color: RACERS[toast.car], cue: 'join' };
+      return { tone: 'join', text: `${toast.name}加入了房间`, color: RACERS[toast.car], cue: 'join' };
     case 'left':
-      return { tone: 'leave', text: `${toast.name} left the race`, cue: 'leave' };
+      return { tone: 'leave', text: `${toast.name}离开了比赛`, cue: 'leave' };
     case 'colorReassigned':
       return {
         tone: 'info',
-        text: `${RACERS[toast.from].name} was taken, so you're ${RACERS[toast.to].name.toLowerCase()}`,
+        text: `${RACERS[toast.from].name}已被选，已更换为${RACERS[toast.to].name}`,
         color: RACERS[toast.to],
         icon: 'driver',
         cue: 'pluck',
         wrap: true,
       };
     case 'linkCopied':
-      return { tone: 'info', text: 'Link copied', icon: 'copy', cue: 'copySnap' };
+      return { tone: 'info', text: '链接已复制', icon: 'copy', cue: 'copySnap' };
     default:
       return { tone: 'warn', text: toast.text, cue: 'warn', wrap: true };
   }
@@ -333,7 +333,7 @@ export class RaceToasts extends Container {
     const shown = this._order.length ? this._slots[this._order[0]].h : this._h;
 
     this._more.visible = more > 0;
-    if (more > 0) this._more.text = `+${more} more`;
+    if (more > 0) this._more.text = `另有 ${more} 条`;
     place(this._more, this._x + 6, this._y + shown + 16);
   }
 }

@@ -64,7 +64,7 @@ export function SettingsScreen(props: SettingsProps) {
             <Slider label="音乐" value={s.volMusic} min={0} max={1} step={0.05} onChange={(v) => set({ volMusic: v })} />
             <Slider label="效果" value={s.volSfx} min={0} max={1} step={0.05} onChange={(v) => set({ volSfx: v })} />
             <Slider label="环境音" hint="风声、水声、鸟鸣和蟋蟀声。" value={s.volAmbience} min={0} max={1} step={0.05} onChange={(v) => set({ volAmbience: v })} />
-            <Slider label="Interface" value={s.volUi} min={0} max={1} step={0.05} onChange={(v) => set({ volUi: v })} />
+            <Slider label="界面音效" value={s.volUi} min={0} max={1} step={0.05} onChange={(v) => set({ volUi: v })} />
             <Toggle label="离开游戏标签页时静音" value={s.muteUnfocused} onChange={(v) => set({ muteUnfocused: v })} />
           </>}
           {tab === 'controls' && <Controls />}

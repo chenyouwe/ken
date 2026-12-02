@@ -39,23 +39,23 @@ export function bootFail(kind: BootFailure, detail = ''): void {
   const actions = document.createElement('div');
   const back = document.createElement('a');
 
-  headline.textContent = kind === 'unsupported' ? "The lights won't come on here" : 'Something went wrong';
+  headline.textContent = kind === 'unsupported' ? '当前浏览器无法启动游戏' : '游戏启动失败';
   body.className = 'body';
   body.textContent =
     kind === 'unsupported'
-      ? 'NIGHT RUN needs WebGL 2 or WebGPU, and this browser has them turned off or blocked. Try a recent Chrome, Edge, Firefox or Safari, and check that hardware acceleration is on.'
-      : 'NIGHT RUN hit an error while starting.';
+      ? '《雨夜货车赛》需要 WebGL 2 或 WebGPU。请使用较新的浏览器，并检查是否开启了硬件加速。'
+      : '《雨夜货车赛》启动时遇到错误。';
   actions.className = 'actions';
   if (kind === 'error') {
     const reload = document.createElement('button');
 
     reload.type = 'button';
-    reload.textContent = 'Reload';
+    reload.textContent = '重新加载';
     reload.addEventListener('click', () => location.reload(), { once: true });
     actions.appendChild(reload);
   }
-  back.href = 'https://github.com/pixijs/open-games';
-  back.textContent = 'More PixiJS open games';
+  back.href = '../../';
+  back.textContent = '返回游戏大厅';
   actions.appendChild(back);
 
   const parts: HTMLElement[] = [headline, body];
@@ -64,7 +64,8 @@ export function bootFail(kind: BootFailure, detail = ''): void {
     const error = document.createElement('p');
 
     error.className = 'error';
-    error.textContent = detail;
+    console.error(detail);
+    error.textContent = '尝试刷新页面后重新进入游戏。';
     parts.push(error);
   }
   parts.push(actions);

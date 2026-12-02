@@ -22,7 +22,7 @@ export const createFps = (): Fps => {
   const node = new Container({ label: "fps" })
   const value = digits({ family: "condensed", weight: "500", size: SIZE, tracking: TRACKING }, PALETTE.paper)
   const unitStyle = face({ family: "condensed", weight: "500", size: SIZE, tracking: TRACKING })
-  const unit = new Text({ text: " FPS", style: unitStyle, roundPixels: true })
+  const unit = new Text({ text: " 帧/秒", style: unitStyle, roundPixels: true })
   unit.tint = PALETTE.concrete300
   node.addChild(value, unit)
   let frames = 0
@@ -30,7 +30,7 @@ export const createFps = (): Fps => {
   let viewport: Viewport | null = null
   let atTitle = false
 
-  /** From the right: " FPS" with its last glyph's tracking inside the corner's edge, the figures before it. */
+  /** From the right: " 帧/秒" with its last glyph's tracking inside the corner's edge, the figures before it. */
   const place = () => {
     if (viewport === null) return
     const { width: W, height: H, margin: m } = viewport

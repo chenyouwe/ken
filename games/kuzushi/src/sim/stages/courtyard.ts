@@ -2,9 +2,9 @@ import type { ArenaLayout } from "../arena.ts"
 import type { Stage } from "../stages.ts"
 import { PLAYER } from "../tuning.ts"
 
-/** "The Courtyard": a walled stone yard with blocks and pillars for cover, and monoliths beyond the walls. */
+/** "庭院": a walled stone yard with blocks and pillars for cover, and monoliths beyond the walls. */
 export const ARENA = {
-  name: "The Courtyard",
+  name: "庭院",
   halfWidth: 18,
   halfDepth: 12,
   wall: 2,

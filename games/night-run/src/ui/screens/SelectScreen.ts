@@ -67,12 +67,12 @@ export class SelectScreen extends MenuScreen<SelectData> {
       const p = this.panel(W - S.r - 520, Math.round((H - h) / 2), 520, h, { accent: COLORS.cyan });
 
       this.iconBtn('back', p.c.x + 20, p.c.y + 22, 40, 'secondary', done);
-      this.title('Pick your truck', p.c.x + 82, p.c.y + 22, 40);
-      this.label('Name', p.c.x + 24, p.c.y + 92);
+      this.title('选择货车', p.c.x + 82, p.c.y + 22, 40);
+      this.label('名字', p.c.x + 24, p.c.y + 92);
       this.nameField(p.c.x + 24, p.c.y + 112, 472, 54, this._name, color, onName, done);
-      this.label('Colour', p.c.x + 24, p.c.y + 192);
+      this.label('颜色', p.c.x + 24, p.c.y + 192);
       this._grid(p.c.x + 24, p.c.y + gridY, 472, 2, size, pitch, 16);
-      this.button('Continue', p.c.x + 24, p.c.y + h - 84, 472, 60, 'primary', 'forward', done, true);
+      this.button('继续', p.c.x + 24, p.c.y + h - 84, 472, 60, 'primary', 'forward', done, true);
 
       return;
     }
@@ -81,19 +81,19 @@ export class SelectScreen extends MenuScreen<SelectData> {
     this.begin();
     // The lobby's header, so opening the picker from it keeps the back button and title where they were.
     this.iconBtn('back', S.l, S.t, 44, 'secondary', done);
-    if (k === 'p') this.title('Pick your truck', S.l + 70, S.t + 6, 32);
-    else this.title('Pick your truck', S.l + 66, S.t + 7, 28);
+    if (k === 'p') this.title('选择货车', S.l + 70, S.t + 6, 32);
+    else this.title('选择货车', S.l + 66, S.t + 7, 28);
     if (k === 'p') {
       const bw = W - S.l - S.r;
       const y0 = H - S.b - 352;
 
       this.begin();
-      this.label('Name', S.l, y0);
+      this.label('名字', S.l, y0);
       this.nameField(S.l, y0 + 20, bw, 52, this._name, color, onName, done);
-      this.label('Colour', S.l, y0 + 92);
+      this.label('颜色', S.l, y0 + 92);
       this._grid(S.l, y0 + 114, bw, 4, 62, 0, 13);
       this.begin();
-      this.button('Continue', S.l, H - S.b - 64, bw, 64, 'primary', 'forward', done, true);
+      this.button('继续', S.l, H - S.b - 64, bw, 64, 'primary', 'forward', done, true);
 
       return;
     }
@@ -102,12 +102,12 @@ export class SelectScreen extends MenuScreen<SelectData> {
     const y0 = H - S.b - 56 - 24 - 194;
 
     this.begin();
-    this.label('Name', x, y0);
+    this.label('名字', x, y0);
     this.nameField(x, y0 + 18, 380, 46, this._name, color, onName, done);
-    this.label('Colour', x, y0 + 82);
+    this.label('颜色', x, y0 + 82);
     this._grid(x, y0 + 104, 380, 4, 60, 0, 13);
     this.begin();
-    this.button('Continue', x, H - S.b - 56, 380, 54, 'primary', 'forward', done, true);
+    this.button('继续', x, H - S.b - 56, 380, 54, 'primary', 'forward', done, true);
   }
 
   /** Phones: over the scene, above the form. */
@@ -167,10 +167,10 @@ export class SelectScreen extends MenuScreen<SelectData> {
 
     t.text = taken
       ? wide && taker
-        ? `${taker.name} has it`
-        : 'Taken'
+        ? `${taker.name}已选择`
+        : '已被选'
       : car === this._car
-        ? 'Yours'
+        ? '你的'
         : RACERS[car].name;
     t.style.fontSize = size;
     fitText(t, max);

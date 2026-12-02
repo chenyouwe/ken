@@ -72,7 +72,7 @@ export class FinishView extends Container {
     this._ordinalTexture = new ArtTexture(textures, this._ordinal);
     this._chequerTexture = new ArtTexture(textures, this._wipe);
     this._dim.tint = INK;
-    this._word = hudText({ ...BOARD_900, spacing: 2 }, 50, 0xffffff, 'FINISHED');
+    this._word = hudText({ ...BOARD_900, spacing: 2 }, 50, 0xffffff, '已完赛');
     this._time = hudText(BOARD_800, 30);
     this._ordinal.anchor.set(0.5);
     this._ordinalMask.anchor.set(0.5);

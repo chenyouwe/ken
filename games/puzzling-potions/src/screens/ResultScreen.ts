@@ -133,7 +133,7 @@ export class ResultScreen extends Container {
 
         this.title.text = `${i18n.resultTitle}`;
         const mode = userSettings.getGameMode();
-        const readableMode = (i18n as any)[mode + 'Mode'];
+        const readableMode = i18n[`${mode}Mode`];
         this.mode.text = `${readableMode}`;
     }
 

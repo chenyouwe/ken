@@ -27,10 +27,10 @@ export interface Weapon {
 }
 
 export const WEAPONS = {
-  blade: { id: "blade", name: "Blade", kanji: "刃", style: "melee", line: "Three cuts; the third spins all round.", moves: ["cut", "crosscut", "spin"] },
-  breaker: { id: "breaker", name: "Breaker", kanji: "砕", style: "heavy", line: "A wide cleave, then an aimed slam that staggers armour.", moves: ["cleave", "slam"] },
-  darts: { id: "darts", name: "Darts", kanji: "矢", style: "ranged", line: "Six shots, reloaded by a dash; hold to charge a piercing shot.", moves: ["dart", "pierce"] },
-  sigil: { id: "sigil", name: "Sigil", kanji: "印", style: "magic", line: "Seals at the aim burst after 0.4 s; every third is greater.", moves: ["sigil", "seal"] }
+  blade: { id: "blade", name: "长刀", kanji: "刃", style: "melee", line: "连续斩击三次，第三击会旋身横扫。", moves: ["cut", "crosscut", "spin"] },
+  breaker: { id: "breaker", name: "破甲锤", kanji: "砕", style: "heavy", line: "大范围挥砍后，朝瞄准方向重砸，使重甲敌人失衡。", moves: ["cleave", "slam"] },
+  darts: { id: "darts", name: "飞镖", kanji: "矢", style: "ranged", line: "可投掷六枚飞镖，闪避时补充。长按可蓄力发射穿刺镖。", moves: ["dart", "pierce"] },
+  sigil: { id: "sigil", name: "符印", kanji: "印", style: "magic", line: "在瞄准处留下符印，0.4 秒后爆开。每第三枚符印威力更强。", moves: ["sigil", "seal"] }
 } as const satisfies Record<WeaponId, Weapon>
 
 export const WEAPON_LIST: ReadonlyArray<Weapon> = weaponIds.map((id) => WEAPONS[id])

@@ -6,7 +6,7 @@ export const i18nDict = {
     gameTitle: '泡泡',
     gameSubtitle: '星球',
     titlePlay: '发射泡泡！',
-    forkGithub: 'Fork me\non Github',
+    forkGithub: '项目源码',
     helperMobile: '按住瞄准\n松手发射！',
     helperDesktop: '移动鼠标瞄准\n点击发射！',
     paused: '游戏暂停',

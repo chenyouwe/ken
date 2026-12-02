@@ -72,18 +72,18 @@ export interface RacerColor {
 
 /** The four truck colours in seat order, matched to the Kenney truck paints but lifted for legibility at night. */
 export const RACERS: readonly RacerColor[] = [
-  { id: 'yellow', name: 'Yellow', main: '#ffcc1f', hi: '#fff09a', deep: '#b07800', on: '#2a1a00' },
-  { id: 'green', name: 'Green', main: '#3fdc6e', hi: '#b8ffc8', deep: '#11823a', on: '#032410' },
-  { id: 'purple', name: 'Purple', main: '#a974ff', hi: '#e2ccff', deep: '#5a2fbf', on: '#ffffff' },
-  { id: 'red', name: 'Red', main: '#ff4f3f', hi: '#ffc0b5', deep: '#a3200f', on: '#ffffff' },
+  { id: 'yellow', name: '黄色', main: '#ffcc1f', hi: '#fff09a', deep: '#b07800', on: '#2a1a00' },
+  { id: 'green', name: '绿色', main: '#3fdc6e', hi: '#b8ffc8', deep: '#11823a', on: '#032410' },
+  { id: 'purple', name: '紫色', main: '#a974ff', hi: '#e2ccff', deep: '#5a2fbf', on: '#ffffff' },
+  { id: 'red', name: '红色', main: '#ff4f3f', hi: '#ffc0b5', deep: '#a3200f', on: '#ffffff' },
 ];
 
 /** The font families pixi Text uses; load them before the first Text is made. */
 export const FONTS = {
   /** The board voice: numbers, places, times, callouts. Condensed, upright, signage. */
-  board: '"Big Shoulders Display", "Arial Narrow", sans-serif',
+  board: '"Big Shoulders Display", "Arial Narrow", "PingFang SC", "Microsoft YaHei", sans-serif',
   /** The driver voice: buttons, names, labels, body. Chunky, leans forward in italic. */
-  driver: 'Kanit, "Segoe UI", sans-serif',
+  driver: 'Kanit, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
   /** The stylesheet that loads every weight the UI uses, served from this site's `public/fonts/`. */
   url: `${import.meta.env.BASE_URL}fonts/fonts.css`,
 } as const;

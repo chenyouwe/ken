@@ -79,26 +79,26 @@ const WELL_SPIRE: Pillar = { x: 0, z: 0, radius: 1.4, height: 9 }
 export const SPIRAL_ROOMS = {
   "spiral.gnomon": dial({
     role: "start",
-    name: "Gnomon",
+    name: "日晷",
     radius: 9,
     pillars: [{ x: 0, z: 0, radius: 1.2, height: 1.6 }],
     altars: [polar(210, 4.5), polar(270, 3.3), polar(330, 4.5)]
   }),
   "spiral.shrine": dial({
     role: "shrine",
-    name: "Shrine",
+    name: "神龛",
     radius: 8,
     pillars: diagonals(5.5, 0.7, 3),
     altars: [{ x: -2.2, z: 0 }, { x: 2.2, z: 0 }],
     spring: { x: 0, z: 0 }
   }),
-  "spiral.ring": dial({ role: "small", name: "Ring", radius: 10, pillars: diagonals(5.5, 0.8, 3.5) }),
-  "spiral.colonnade": dial({ role: "medium", name: "Colonnade", radius: 12, pillars: COLONNADE }),
-  "spiral.well": dial({ role: "medium", name: "Well", radius: 12, pillars: [...diagonals(7.5, 0.85, 4), WELL_SPIRE], hazard: beam(WELL_SPIRE.radius, 30) }),
-  "spiral.dial": dial({ role: "large", name: "Dial", radius: 15, pillars: SPIRAL_ARENA.pillars, hazard: beam(2, 40) }),
+  "spiral.ring": dial({ role: "small", name: "环厅", radius: 10, pillars: diagonals(5.5, 0.8, 3.5) }),
+  "spiral.colonnade": dial({ role: "medium", name: "柱廊", radius: 12, pillars: COLONNADE }),
+  "spiral.well": dial({ role: "medium", name: "井台", radius: 12, pillars: [...diagonals(7.5, 0.85, 4), WELL_SPIRE], hazard: beam(WELL_SPIRE.radius, 30) }),
+  "spiral.dial": dial({ role: "large", name: "刻度厅", radius: 15, pillars: SPIRAL_ARENA.pillars, hazard: beam(2, 40) }),
   "spiral.orrery": dial({
     role: "boss",
-    name: "Orrery",
+    name: "星仪",
     radius: 15,
     pillars: [30, 90, 150, 210, 270, 330].map((degrees) => pillarAt(degrees, 9.5, 1.0, 4.5)),
     bossHazard: ORRERY_BEAM
