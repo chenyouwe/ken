@@ -53,7 +53,9 @@ export async function boot(q, loader, onReady) {
   const showHud = q.get('hud') !== '0' && !camName;
 
   const canvas = document.getElementById('view');
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: q.get('webgl') === '1' || !navigator.gpu });
+  const touchDevice = matchMedia('(any-pointer: coarse)').matches;
+  const forceWebGL = q.get('webgl') === '1' || !navigator.gpu || (touchDevice && q.get('webgl') !== '0');
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL });
   await renderer.init();
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;

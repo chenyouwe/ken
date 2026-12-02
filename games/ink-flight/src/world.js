@@ -61,6 +61,8 @@ export async function buildWorld(scene, renderer, step) {
   const maxAniso = renderer.getMaxAnisotropy?.() ?? 8;
   const world = { sheets: [], spin: [], stats: { sheets: 0, textures: 0 } };
   const P = papers();
+  const sheetScale = matchMedia('(any-pointer: coarse)').matches ? 0.5 : 1;
+  const sheetSize = (w, h) => ({ w: Math.round(w * sheetScale), h: Math.round(h * sheetScale) });
 
   const grain = sheetTexture(drawGrain().canvas, { repeat: true, aniso: 4 });
   setGrain(grain);
@@ -138,7 +140,7 @@ export async function buildWorld(scene, renderer, step) {
 
   // ---- mountains: three ranks round the north, west and south -------------
   await step('mountains');
-  const ridge = (seed, o, places) => stand(drawRidge({ seed, w: 2048, h: 640, ...o }), places, { fade: 0.42, shadow: false });
+  const ridge = (seed, o, places) => stand(drawRidge({ seed, ...sheetSize(2048, 640), ...o }), places, { fade: 0.42, shadow: false });
   const N = 0, E = Math.PI / 2, S = Math.PI, W = -Math.PI / 2;     // which way a sheet faces
   // north wall (faces south, toward the valley)
   ridge(101, { fade: 0.05, peaks: 5 }, [{ x: -420, z: -900, w: 1250, h: 330, a: 0.12 }]);
@@ -160,12 +162,12 @@ export async function buildWorld(scene, renderer, step) {
 
   // the falls at the head of the valley
   await step('cliffs');
-  stand(drawCliff({ seed: 302, shape: 'falls', w: 1536, h: 640 }), [{ x: FALLS.x, z: FALLS.z, w: 470, h: 196, a: 0 }], { fade: 0.45, shadow: false });
+  stand(drawCliff({ seed: 302, shape: 'falls', ...sheetSize(1536, 640) }), [{ x: FALLS.x, z: FALLS.z, w: 470, h: 196, a: 0 }], { fade: 0.45, shadow: false });
   // coast: a headland for the lighthouse and bluffs either side
   const la = -0.72;                                 // the headland faces south-west, into the valley
-  const head = drawCliff({ seed: 301, shape: 'headland', w: 1536, h: 600 });
+  const head = drawCliff({ seed: 301, shape: 'headland', ...sheetSize(1536, 600) });
   stand(head, [{ x: LIGHT.x - 30, z: LIGHT.z + 16, w: 300, h: 78, a: la }], { fade: 0.45, shadow: false });
-  stand(drawCliff({ seed: 303, shape: 'bluff', w: 1536, h: 560 }), [
+  stand(drawCliff({ seed: 303, shape: 'bluff', ...sheetSize(1536, 560) }), [
     { x: 560, z: -520, w: 300, h: 88, a: -0.9 }, { x: 590, z: -140, w: 220, h: 50, a: -0.5, flip: true }, { x: 520, z: -700, w: 340, h: 110, a: -0.6 },
     { x: 560, z: 560, w: 260, h: 56, a: -1.0 }, { x: 600, z: 730, w: 320, h: 80, a: -1.2, flip: true },
   ], { fade: 0.45, shadow: false });
@@ -176,7 +178,7 @@ export async function buildWorld(scene, renderer, step) {
   await step('hills');
   const hills = [];
   for (const [x, z, w, h, a, seed] of HILLS) {
-    const d = drawHill({ seed, w: 1536, h: 400, trees: seed === 201 ? 3 : undefined });
+    const d = drawHill({ seed, ...sheetSize(1536, 400), trees: seed === 201 ? 3 : undefined });
     stand(d, [{ x, z, w, h, a }], { fade: 0.45, shadow: false });
     hills.push({ x, z, w, h, a, d });
     await step('hills');
@@ -228,7 +230,7 @@ export async function buildWorld(scene, renderer, step) {
     if (!dry(x, z) || Math.hypot(x - TOWN.x, z - TOWN.z) < 150 || Math.hypot(x - FOREST.x, z - FOREST.z) < 200) continue;
     lines[k % 3].push({ x, z, w: 62, h: 24, a: rnd.chance(0.4) ? rnd.sign() * rnd.range(1.1, 1.6) : face(0.6), flip: rnd.chance(0.5) });
   }
-  for (let k = 0; k < 3; k++) { stand(drawTreeLine({ seed: 520 + k, w: 1024, h: 400 }), lines[k], { fade: 0.5, sway: 0.12, shadowStrength: 0.2 }); }
+  for (let k = 0; k < 3; k++) { stand(drawTreeLine({ seed: 520 + k, ...sheetSize(1024, 400) }), lines[k], { fade: 0.5, sway: 0.12, shadowStrength: 0.2 }); }
 
   // the pencil forest: flats in staggered rows, so it has real depth to fly into
   await step('forest');
@@ -240,7 +242,7 @@ export async function buildWorld(scene, renderer, step) {
     const s = rnd.range(0.85, 1.25);
     forest[k % 4].push({ x, z, w: 74 * s, h: 29 * s, a: rnd.chance(0.38) ? rnd.sign() * rnd.range(1.0, 1.6) : face(0.55), flip: rnd.chance(0.5) });
   }
-  for (let k = 0; k < 4; k++) { stand(drawTreeLine({ seed: 540 + k, pencil: true, w: 1024, h: 400, count: 11 }), forest[k], { fade: 0.5, sway: 0.14, shadowStrength: 0.22 }); await step('forest'); }
+  for (let k = 0; k < 4; k++) { stand(drawTreeLine({ seed: 540 + k, pencil: true, ...sheetSize(1024, 400), count: 11 }), forest[k], { fade: 0.5, sway: 0.14, shadowStrength: 0.22 }); await step('forest'); }
 
   // ---- town ----------------------------------------------------------------
   await step('town');
@@ -251,7 +253,7 @@ export async function buildWorld(scene, renderer, step) {
     [{ x: T.x - 100, z: T.z - 100, w: 76, h: 33, a: 0.2 }, { x: T.x + 70, z: T.z + 100, w: 72, h: 31, a: -0.2 }, { x: T.x - 146, z: T.z - 10, w: 62, h: 27, a: 1.0 }],
     [{ x: T.x + 110, z: T.z - 112, w: 76, h: 33, a: -0.25 }, { x: T.x - 60, z: T.z + 112, w: 70, h: 30, a: 0.15 }, { x: T.x + 60, z: T.z - 20, w: 50, h: 21.6, a: 0.0 }],
   ];
-  for (let k = 0; k < 4; k++) { stand(drawTownRow({ seed: 31 + k, w: 1200, h: 520 }), rowPlaces[k], { fade: 0.5, shadowStrength: 0.2 }); await step('town'); }
+  for (let k = 0; k < 4; k++) { stand(drawTownRow({ seed: 31 + k, ...sheetSize(1200, 520) }), rowPlaces[k], { fade: 0.5, shadowStrength: 0.2 }); await step('town'); }
   const houseKinds = ['cottage', 'town', 'long', 'tall', 'cottage', 'town'];
   const housePlaces = houseKinds.map(() => []);
   for (let k = 0; k < 44; k++) {
