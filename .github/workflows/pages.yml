@@ -22,7 +22,7 @@ jobs:
       - name: Check out arcade source
         uses: actions/checkout@v5
         with:
-          ref: d83a6f38023a481966d8d85674d34b2d69303a6f
+          ref: 8b50397d3b9cdf7f3b3199ecf9e16dd8e6ec433b
           path: .arcade-source
           persist-credentials: false
       - uses: actions/setup-node@v5
@@ -31,8 +31,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            .arcade-source/games/brushwild/package-lock.json
-            .arcade-source/games/little-city/package-lock.json
+            .arcade-source/games/*/package-lock.json
       - uses: actions/configure-pages@v5
         id: pages
       - run: npm ci
