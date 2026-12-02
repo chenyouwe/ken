@@ -21,10 +21,11 @@ export const U = {
 let grainTex = null;
 export function setGrain(tex) { grainTex = tex; }
 
-// Canvas textures are uploaded premultiplied and decoded here, so the cut
+// Drawings are uploaded premultiplied and decoded here, so the cut
 // edge of a sheet never picks up a dark fringe from transparent texels.
-export function sheetTexture(cnv, o = {}) {
-  const t = new THREE.CanvasTexture(cnv);
+export function sheetTexture(source, o = {}) {
+  const t = new THREE.Texture(source);
+  t.needsUpdate = true;
   t.colorSpace = THREE.NoColorSpace;
   t.premultiplyAlpha = true;
   t.anisotropy = o.aniso ?? 8;
