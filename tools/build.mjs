@@ -47,6 +47,6 @@ const cards = games.map((game, index) => `<li class="game">
 writeFileSync(path.join(output, 'index.html'), readFileSync(path.join(root, 'index.html'), 'utf8')
   .replace('<!-- game-count -->', String(games.length)).replace('<!-- game-cards -->', cards));
 cpSync(path.join(root, 'covers'), path.join(output, 'covers'), { recursive: true });
-for (const file of ['style.css', 'play.html', 'play.js', 'lobby.js', 'catalog.js']) {
+for (const file of ['style.css', 'favicon.png', 'play.html', 'play.js', 'lobby.js', 'catalog.js']) {
   copyFileSync(path.join(root, file), path.join(output, file));
 }

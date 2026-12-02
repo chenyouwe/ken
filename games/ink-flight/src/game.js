@@ -225,8 +225,19 @@ export async function boot(q, loader, onReady) {
     return { x: (nose[0] + mx) / 2, y: (nose[1] + my) / 2, w: Math.abs(tr[0] - tl[0]), h: Math.abs(my - nose[1]) };
   };
 
-  // the first frames, drawn under the loader before it lets go
-  frame(0.016); frame(0.016);
+  // Draw the first scene while the loader is still visible.
+  frame(0.016);
+  loader?.set(1);
+  // the world is built and drawing: let Wavedash lift its loading screen now,
+  // so the fold and the flight below are seen
+  wavedash.ready();
+  // the loader's own dart stands in for the plane until it lands on it
+  const landing = fixed ? null : planeScreen();
+  if (loader && !freeze && !fixed) plane.visible = false;
+  await loader?.finish(landing, freeze || !!fixed || gpu.software);
+  plane.visible = true;
+  if (showStart) { startEl.hidden = false; await breathe(); startEl.classList.add('on'); }
+  worldReady(); onReady?.();
   if (!freeze) {
     renderer.setAnimationLoop(tick);
     // nothing renders while the tab is hidden
@@ -235,17 +246,6 @@ export async function boot(q, loader, onReady) {
       else { timer.reset(); renderer.setAnimationLoop(tick); if (sound.ctx && !sound.muted) sound.ctx.resume(); }
     });
   }
-  loader?.set(1);
-  // the world is built and drawing: let Wavedash lift its loading screen now,
-  // so the fold and the flight below are seen
-  wavedash.ready();
-  // the loader's own dart stands in for the plane until it lands on it
-  const landing = fixed ? null : planeScreen();
-  if (loader && !freeze && !fixed) plane.visible = false;
-  await loader?.finish(landing, freeze || !!fixed);
-  plane.visible = true;
-  if (showStart) { startEl.hidden = false; await breathe(); startEl.classList.add('on'); }
-  worldReady(); onReady?.();
 
   // ---- hooks for the browser check -----------------------------------------------
   // test hooks: dev server or ?debug only, never in a plain production page

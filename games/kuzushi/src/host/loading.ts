@@ -50,7 +50,7 @@ export const attachLoader = (): Loader => {
     },
     fail: (error) => {
       root.dataset.state = "error"
-      write(".say", "FAILED TO LOAD")
+      write(".say", "加载失败")
       write(".why", `${error instanceof Error ? error.message : error}`.split("\n")[0] ?? "")
     }
   }
