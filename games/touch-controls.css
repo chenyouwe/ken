@@ -1,0 +1,32 @@
+.arcade-touch {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: .4rem;
+  position: fixed;
+  z-index: 15;
+  inset: auto max(.5rem, env(safe-area-inset-right)) max(.65rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.arcade-touch[hidden] { display: none; }
+.arcade-touch-group {
+  display: grid;
+  grid-auto-columns: clamp(2.55rem, 12vw, 3.6rem);
+  grid-auto-rows: clamp(2.65rem, 10vmin, 3.25rem);
+  grid-auto-flow: column;
+  gap: .24rem;
+}
+.arcade-touch button {
+  appearance: none;
+  border: 1px solid #ffffffe0;
+  border-radius: .65rem;
+  background: #211e27cf;
+  color: #fff;
+  font: 700 .78rem / 1 system-ui, sans-serif;
+  padding: 0;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.arcade-touch button:active { background: #69468e; }

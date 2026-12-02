@@ -2,8 +2,11 @@
   "name": "ken-arcade",
   "private": true,
   "scripts": {
-    "setup": "npm ci --prefix games/brushwild && npm ci --prefix games/little-city",
+    "setup": "node tools/setup.mjs",
     "build": "node tools/build.mjs"
   },
-  "engines": { "node": ">=22.12" }
+  "engines": {
+    "node": "^22.19 || ^24 || >=26"
+  },
+  "type": "module"
 }

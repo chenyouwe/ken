@@ -1,32 +1,39 @@
-# 掌游
+# 婷宝游戏
 
-首页和已上架的游戏都由自己的站点托管。点击卡片直接打开同站点的游戏 HTML。路由使用原生链接，浏览器后退即可回大厅。旧加载页地址依然可访问。
+大厅收录十款网页游戏，卡片和游戏资源都从同一站点加载。点卡片在当前页面打开游戏，浏览器后退返回大厅。大厅使用手机双列布局，旧加载页地址依然可访问。
 
-## 构建和发布
+## 构建与预览
 
-需要 Node.js 22.12 或以上版本。Python 3 仅用于下方的本地预览命令。
+建议使用 Node.js 24。Python 3 用于下方的本地预览命令。
 
 ```sh
 npm run setup
 npm run build
-python3 -m http.server 8000 --directory dist
+python3 -m http.server 8000 --directory dist/arcade
 ```
 
-预览地址是 `http://localhost:8000/arcade/`。将 `dist/arcade/` 整个目录上传到自己的静态站点即可，目录内使用相对路径。ken 现有 Pages 工作流会自动把这个目录放到 `/ken/`。
+预览地址为 `http://localhost:8000/`。腾讯云 Makers 的安装命令填 `npm run setup`，构建命令填 `npm run build`，输出目录填 `dist/arcade`。整个目录也可上传到任意静态站点，支持放在子路径。
 
-## 可修改的游戏源码
+## 游戏源码
 
-| 游戏 | 源码目录 | 上游版本 |
+| 游戏 | 目录 | 来源与许可 |
 | --- | --- | --- |
-| Brushwild | `games/brushwild/src/` | [941a400，MIT](https://github.com/kevintngo/procedural-rpg/tree/941a4008cf7bc64f50de5932458c148a7cbf927d) |
-| Little City | `games/little-city/src/` | [b8fa39b，MIT](https://github.com/yaoderek/littlecity.io/tree/b8fa39b5779db8dd8d6b21bc5f3175aff5e144a4) |
-| 红土追车 | `games/red-clay-chase/js/` | [a929a53，MIT](https://github.com/noclipepe/red-clay-chase/tree/a929a5327982b9d220c31e751316b385a11c6b1f) |
+| 笔绘荒野 | `games/brushwild` | kevintngo/procedural-rpg · `941a400` · MIT |
+| 手绘小城 | `games/little-city` | yaoderek/littlecity.io · `b8fa39b` · MIT |
+| 红土追车 | `games/red-clay-chase` | noclipepe/red-clay-chase · `a929a53` · MIT |
+| 纸上飞行 | `games/ink-flight` | StarKnightt/ink-flight · `11f37872d711bb6853e78990d017864633feca91` · MIT |
+| 沙虫骑士 | `games/worm-rider` | amirmushichge/worm-rider · `fe0dc1a532ecbe130bae7e96efbc6d6ccb915907` · MIT |
+| 破势 | `games/kuzushi` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
+| 雨夜货车赛 | `games/night-run` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
+| 魔药工坊 | `games/puzzling-potions` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
+| 泡泡星球 | `games/bubbo-bubbo` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
+| 你适合独处吗？ | `games/personality-quiz` | 本仓库 `personality-quiz` 分支 · `27089fd` |
 
-Brushwild 和 Little City将主画布渲染比例上限降到 1.5。Little City 的建造玩法使用站内资源，当前构建关闭上游论坛和分析。上游许可证保留在各源码目录中。
+各上游许可证随源码和构建产物保留。《雨夜货车赛》提供单机竞速和赛道编辑。《纸上飞行》《沙虫骑士》《破势》提供触屏按键。大厅封面使用游戏截图或游戏内素材，首页只载入封面。原始游戏资源在点进相应页面后开始加载。
 
-## 从 GitHub 引入游戏并发布
+## 引入游戏并发布
 
-1. 克隆作者仓库，核对许可证和触屏操作。用 `git rev-parse HEAD` 记录上游提交，再用 `git archive HEAD` 将运行源码、资源和许可证导入 `new-game` 的 `games/<游戏名>/`。
-2. 检查嵌套路径和外部运行依赖。资源使用相对路径，需联网的统计、广告或离线缓存按项目配置处理。在 `index.html` 加大厅卡片，在 `play.js` 补旧入口映射，再在 `tools/build.mjs` 登记该游戏。纯静态游戏可在构建时直接复制，使用框架的游戏需先运行其构建命令。
-3. 执行 `npm run setup` 和 `npm run build`。通过本地 HTTP 预览检查入口、触屏操作、资源请求和许可证。提交并推送 `new-game`，记录待发布提交的完整 SHA。
-4. 在 `main` 的 `.github/workflows/pages.yml` 中，把「Check out arcade source」的 `ref` 改为该 SHA，提交并推送。Actions 会构建指定版本并上传 Pages 产物。部署成功后访问 [游戏大厅](https://chenyouwe.github.io/ken/)。
+1. 克隆作者仓库并核对发布许可与触屏操作。记录上游提交，使用 `git archive HEAD` 导入可运行源码、资源和许可证。
+2. 在 `catalog.js` 登记游戏，在 `covers/` 加对应的 WebP。使用 Vite 打包的游戏在 `tools/game-builds.mjs` 登记。构建脚本写出大厅卡片，并检查每款游戏的 HTML 入口。
+3. 执行 `npm run setup` 和 `npm run build`，本地检查触屏、返回大厅和资源请求。
+4. 确认上线后推送到 Makers 配置的生产分支。若要同时更新 GitHub Pages，在 `main` 的 `.github/workflows/pages.yml` 把「Check out arcade source」的 `ref` 改为待发布提交的 SHA，再推送 `main`。

@@ -3,38 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11131a">
-  <title>掌游 · 手机网页游戏</title>
+  <meta name="theme-color" content="#f8f6f1">
+  <title>婷宝游戏</title>
+  <link rel="icon" href="./covers/brushwild.webp">
   <link rel="stylesheet" href="./style.css">
   <script src="./lobby.js" defer></script>
 </head>
-<body>
+<body class="lobby">
   <header class="top">
-    <a class="brand" href="./"><span aria-hidden="true">◈</span> 掌游</a>
+    <a class="brand" href="./"><span aria-hidden="true">婷</span>婷宝游戏</a>
   </header>
-  <main>
-    <h1>手机网页游戏</h1>
-    <p class="intro">选择一款游戏，浏览器后退即可回到大厅。</p>
+  <main class="library">
+    <div class="library-heading">
+      <h1>游戏大厅</h1>
+      <p><!-- game-count --> 款网页游戏</p>
+    </div>
     <p id="lobby-status" class="lobby-status" role="status" hidden></p>
     <ul class="games">
-      <li class="game brush">
-        <a class="game-content" href="./games/brushwild/index.html">
-          <div class="cover" aria-hidden="true"><span>⌁</span></div>
-          <div class="info"><small>开放世界 RPG</small><h2>笔绘荒野</h2><p>穿过手绘风的城镇和地牢，挑选职业，收集装备。</p><strong>进入游戏 <span aria-hidden="true">↗</span></strong></div>
-        </a>
-      </li>
-      <li class="game little">
-        <a class="game-content" href="./games/little-city/index.html">
-          <div class="cover" aria-hidden="true"><span>⌂</span></div>
-          <div class="info"><small>沙盒建造</small><h2>手绘小城</h2><p>把几个方块摆在一起，看它们长成手绘小镇。</p><strong>进入游戏 <span aria-hidden="true">↗</span></strong></div>
-        </a>
-      </li>
-      <li class="game chase">
-        <a class="game-content" href="./games/red-clay-chase/index.html?q=low">
-          <div class="cover" aria-hidden="true"><span>⇄</span></div>
-          <div class="info"><small>驾驶追逐</small><h2>红土追车</h2><p>在红土路上甩开警车，撑过五星追捕。手机默认从低画质启动。</p><strong>进入游戏 <span aria-hidden="true">↗</span></strong></div>
-        </a>
-      </li>
+      <!-- game-cards -->
     </ul>
   </main>
 </body>

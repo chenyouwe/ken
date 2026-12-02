@@ -1,20 +1,16 @@
-const games = {
-  brushwild: '笔绘荒野',
-  'little-city': '手绘小城',
-  'red-clay-chase': '红土追车',
-};
+import { gamePath, games } from './catalog.js';
 
-const game = new URLSearchParams(location.search).get('game');
+const game = games.find(({ id }) => id === new URLSearchParams(location.search).get('game'));
 const title = document.querySelector('#game-title');
 const status = document.querySelector('#launch-status');
 const progress = document.querySelector('#launch-progress');
 const link = document.querySelector('#launch-link');
 
-if (Object.prototype.hasOwnProperty.call(games, game)) {
-  const name = games[game];
-  const destination = './games/' + game + '/index.html' + (game === 'red-clay-chase' ? '?q=low' : '');
+if (game) {
+  const name = game.name;
+  const destination = gamePath(game);
   title.textContent = name;
-  document.title = name + ' · 掌游';
+  document.title = name + ' · 婷宝游戏';
   link.href = destination;
   link.hidden = false;
 
