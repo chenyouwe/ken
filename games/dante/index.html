@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8"><title>但丁：地狱失物</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0" />
+    <link rel="stylesheet" href="./game.css" />
+  </head>
+
+  <body id="hB">
+    <canvas id="hD" height="128" width="128"></canvas>
+    <canvas id="hC"></canvas>
+    <h4 id="h4">加载中</h4>
+    <b id="b5">&#9776;</b>
+    <h3 id="h3"></h3>
+    <main>
+      <nav>
+        <h2>但丁：地狱失物</h2>
+        路西法说：
+        <i
+          >“糟了，地狱快递又出岔子了。一批恶魂掉进了施工区。但丁，把它们送到第八层去。”</i
+        >
+        <ul>
+          <li id="b1">开始探索</li>
+          <li id="b2">第一人称</li>
+          <li id="b3">重新开始</li>
+          <li id="b4"></li>
+        </ul>
+        <p>触屏：左侧滑动移动，右侧滑动转向，轻触操作拉杆。键盘：方向键移动，E 操作拉杆，Esc 打开菜单。</p>
+        <p>
+          © 2022 萨尔瓦托雷·普雷维蒂 · 音乐改编：瑞安·马尔姆
+        </p>
+      </nav>
+    </main>
+    <script type="module">
+      import('./game.js').catch(error => {
+        document.querySelector('#h4').textContent = '无法启动游戏。请使用支持 WebGL 2 的浏览器，或启用硬件加速。';
+        console.error(error);
+      });
+    </script>
+  </body>
+</html>

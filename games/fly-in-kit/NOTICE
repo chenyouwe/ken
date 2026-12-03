@@ -1,0 +1,15 @@
+Fly-in kit
+Copyright 2026 Amir Mushich
+
+This product includes software developed by Amir Mushich (https://amirmushich.com).
+Licensed under the Apache License, Version 2.0.
+
+Third-party material bundled with it, under its own licence:
+- Geist Pixel font, Copyright 2023 Vercel, in collaboration with basement.studio,
+  SIL Open Font License 1.1 (fonts/OFL-GeistPixel.txt).
+- Map images in maps/ are built from OpenStreetMap data,
+  © OpenStreetMap contributors, Open Database License (https://www.openstreetmap.org/copyright).
+
+The names "Amir Mushich" and "Fly-in" are not licensed for use to endorse or promote
+products derived from this software (see section 6 of the Apache License).
+The demo screenshots and video in docs/ are © Amir Mushich and are not covered by the Apache License.

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { gamePath, games } from '../catalog.js';
 import { viteGames } from './game-builds.mjs';
+import { buildCompactGame } from './compact-games.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const output = path.join(root, 'dist', 'arcade');
@@ -34,7 +35,9 @@ rmSync(output, { recursive: true, force: true });
 mkdirSync(gameOutput, { recursive: true });
 for (const { id } of games) {
   if (Object.hasOwn(viteGames, id)) buildViteGame(id, viteGames[id]);
-  else cpSync(path.join(gameRoot, id), path.join(gameOutput, id), { recursive: true });
+  else if (!(await buildCompactGame(id, path.join(gameRoot, id), path.join(gameOutput, id)))) {
+    cpSync(path.join(gameRoot, id), path.join(gameOutput, id), { recursive: true });
+  }
   if (!existsSync(path.join(gameOutput, id, 'index.html'))) throw new Error('Missing game entry: ' + id);
   if (!existsSync(path.join(root, 'covers', id + '.webp'))) throw new Error('Missing game cover: ' + id);
 }

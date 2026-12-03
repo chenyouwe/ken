@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"/>
+    <title>迷路机器人</title>
+    <link rel="stylesheet" href="assets/main.css"/>
+
+    <link rel="shortcut icon" href="assets/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"/>
+
+    <link rel="shortcut icon" href="assets/favicon.png" type="image/png"/>
+    <link rel="icon" href="assets/favicon.png" type="image/png"/>
+</head>
+<body>
+
+<canvas></canvas>
+
+<script src="vendor/SAT.js"></script>
+<script src="vendor/ZzFX.micro.js"></script>
+<script src="game.js" type="module"></script>
+
+<!-- MAIN MENU -->
+<div style="display: none">
+    <div id="scene--main-menu">
+        <div class="button-container">
+            <div class="button" data-action="scenarios">选择关卡</div>
+            <div class="button" data-action="objectives">任务目标</div>
+            <div class="button" data-action="controls">操作说明</div>
+            <div class="button" data-action="credits">制作人员</div>
+        </div>
+    </div>
+</div>
+
+<!-- LEVEL MENU -->
+<div style="display: none">
+    <div id="scene--level-menu">
+        <div class="content">
+            <div class="back-button" data-action="back">返回</div>
+            <h2>选择关卡</h2>
+
+            <!-- Template -->
+            <div id="level-select-template" style="display: none">
+                <div class="level-wrapper">
+                    <div class="level-button" data-level-id="{{ level.id }}">
+                        <div>{{ level.name }}</div>
+                        <div>{{ level.points }}</div>
+                        <div>{{ level.time }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="level-select">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- OBJECTIVES -->
+<div style="display: none">
+    <div id="scene--objectives">
+        <div class="content">
+            <div class="back-button" data-action="back">返回</div>
+            <h2>任务目标</h2>
+            <ul>
+                <li>引导机器人回到发光的充电点</li>
+                <li>经过地标可得分，并打开部分门</li>
+                <li>试着用更短的时间通关</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- CONTROLS -->
+<div style="display: none">
+    <div id="scene--controls">
+        <div class="content">
+            <div class="back-button" data-action="back">返回</div>
+
+            <h2>操作说明</h2>
+
+            <ul>
+                <li>切换镜头 <kbd>C</kbd></li>
+                <li>手机：使用屏幕上的控制区；简易模式适合初次游玩。</li>
+            </ul>
+
+            <h3>简易模式</h3>
+            <ul>
+                <li>移动 <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></li>
+                <li>加速 <kbd>T</kbd></li>
+            </ul>
+
+            <h3>差速模式</h3>
+            <ul>
+                <li>左轮 <kbd>W</kbd>/<kbd>S</kbd></li>
+                <li>右轮 <kbd>I</kbd>/<kbd>K</kbd></li>
+                <li>加速 <kbd>空格</kbd></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- CONTROLS -->
+<div style="display: none">
+    <div id="scene--credits">
+        <div class="content">
+            <div class="back-button" data-action="back">返回</div>
+
+            <h2>制作人员</h2>
+
+            <ul>
+                <li>
+                    丹尼斯·梅克尔用两周制作了这款游戏参加 JS13K 比赛。这里收录的是扩展版。
+                </li>
+                <li>Kontra.js</li>
+                <li>SAT.js</li>
+                <li>ZzFX 音效</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- PAUSE -->
+<div style="display: none">
+    <div id="scene--pause-menu">
+        <div style="">
+            <div>已暂停</div>
+            <div data-action="resume">继续</div>
+            <div data-action="restart">重新开始</div>
+            <div data-action="quit">退出关卡</div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

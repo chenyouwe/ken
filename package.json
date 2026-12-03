@@ -8,5 +8,11 @@
   "engines": {
     "node": "^22.19 || ^24 || >=26"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "kontra": "6.4.0",
+    "sass": "1.93.3",
+    "sat": "0.7.1"
+  }
 }

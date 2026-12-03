@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>矮人远征</title>
+        <link rel="stylesheet" href="stylesheets/app.css">
+        <link rel="shortcut icon" href="icon.png">
+    </head>
+    <body>
+        <div class="obj" id="title">
+            <h1>矮人 <b id="dwarf-count">1</b> 名<b id="dwarf-plural"></b><span id="gold-title"> · 金币 <b id="gold-count">0</b></span></h1>
+        </div>
+        <div class="obj" id="fortress">
+            <canvas id="can-fortress"></canvas>
+        </div>
+        <div class="obj" id="forest">
+            <canvas id="can-forest"></canvas>
+        </div>
+        <div class="obj" id="treasure">
+            <canvas id="can-treasure"></canvas>
+        </div>
+        <div class="controls">
+            <div class="obj" id="adventure">
+                <a id="btn-adventure" href="#">派出探险</a>
+            </div>
+            <div class="obj" id="draft">
+                <a id="btn-draft" href="#" disabled>招募矮人
+                    （<b id="dwarf-cost">1</b> 金币）</a>
+            </div>
+            <div class="obj" id="covfefe">
+                <a id="btn-covfefe" href="#" disabled>热咖啡
+                    （移动速度 +20%，10 金币）</a>
+            </div>
+            <div class="obj" id="autorun">
+                <a id="btn-autorun" href="#" disabled>自动探险
+                    （20 金币）</a>
+            </div>
+            <div class="obj" id="fasta">
+                <a id="btn-fasta" href="#" disabled>换上红跑鞋
+                    （移动速度 +10%，25 金币）</a>
+            </div>
+            <div class="obj" id="illuminate">
+                <a id="btn-illuminate" href="#" disabled>点亮森林
+                    （森林移速 +30%，25 金币）</a>
+            </div>
+            <div class="obj" id="turborun">
+                <a id="btn-turborun" href="#" disabled>涡轮按钮
+                    （自动派遣速度翻倍，30 金币）</a>
+            </div>
+            <div class="obj" id="speedrun">
+                <a id="btn-speedrun" href="#" disabled>升级处理器
+                    （自动派遣速度翻倍，40 金币）</a>
+            </div>
+            <div class="obj" id="orbital">
+                <a id="btn-orbital" href="#">让矮人恢复工作</a>
+            </div>
+            <div class="obj" id="develop">
+                <a id="btn-develop" href="#" disabled>开拓荒地
+                    （荒地移速 +30%，20 金币）</a>
+            </div>
+            <div class="obj" id="develop2">
+                <a id="btn-develop2" href="#" disabled>工业革命
+                    （负重翻倍，25 金币）</a>
+            </div>
+            <div class="obj" id="genetic">
+                <a id="btn-genetic" href="#" disabled>基因改造
+                    （负重 +50%，30 金币）</a>
+            </div>
+            <div class="obj" id="portal">
+                <a id="btn-portal" href="#" disabled>研究传送门
+                    （科技，60 金币）</a>
+            </div>
+            <div class="obj" id="delorean">
+                <a id="btn-delorean" href="#" disabled>建造时光机器
+                    （科技，90 金币）</a>
+            </div>
+            <div class="obj" id="back">
+                <a id="btn-back" href="#">回到过去（修正历史）</a>
+            </div>
+        </div>
+        <div id="fullscreen">
+            <div class="obj" id="kegs">
+                <div class="textbox">
+                    <p>矮人在森林里发现了喝不完的麦酒！</p>
+                    <p>他们开了一百桶酒，为勇士的功绩举杯上千次！</p>
+                    <p>所有人都停下了手头的工作。</p>
+                    <a id="btn-continue" href="#">继续</a>
+                </div>
+            </div>
+            <div class="obj" id="nuke">
+                <div class="textbox">
+                    <p>你心情沉重地下令对矮人所在的位置发动轨道打击。</p>
+                    <p>低轨道的无人武器平台启动了，炮口在轻微的嗡鸣中锁定目标。</p>
+                    <p>灼热的光束刺入下方的森林，炮弹落地，火焰席卷林间。</p>
+                    <a id="btn-continue2" href="#">继续</a>
+                </div>
+            </div>
+        </div>
+        <script src="javascript/reverbgen.js"></script>
+        <script src="javascript/audio.js"></script>
+        <script src="javascript/oborona.js"></script>
+
+        <script src="javascript/setup.js"></script>
+        <script src="javascript/font.js"></script>
+        <script src="javascript/cleartype.js"></script>
+        <script src="javascript/canvas.js"></script>
+        <script src="javascript/dwarfs.js"></script>
+        <script src="javascript/gold.js"></script>
+        <script src="javascript/zones.js"></script>
+        <script src="javascript/mainloop.js"></script>
+        <script src="javascript/app.js"></script>
+        <script src="javascript/actions.js"></script>
+    </body>
+</html>

@@ -1,6 +1,6 @@
 # 婷宝游戏
 
-大厅收录十款网页游戏，卡片和游戏资源都从同一站点加载。点卡片在当前页面打开游戏，浏览器后退返回大厅。大厅使用手机双列布局，旧加载页地址依然可访问。
+大厅收录十六款网页游戏，卡片和游戏资源都从同一站点加载。点卡片在当前页面打开游戏，浏览器后退返回大厅。大厅使用手机双列布局，旧加载页地址依然可访问。
 
 ## 构建与预览
 
@@ -9,10 +9,10 @@
 ```sh
 npm run setup
 npm run build
-python3 -m http.server 8000 --directory dist/arcade
+python3 -m http.server 3000 --directory dist/arcade
 ```
 
-预览地址为 `http://localhost:8000/`。腾讯云 Makers 的安装命令填 `npm run setup`，构建命令填 `npm run build`，输出目录填 `dist/arcade`。整个目录也可上传到任意静态站点，支持放在子路径。
+预览地址为 `http://localhost:3000/`。腾讯云 Makers 的安装命令填 `npm run setup`，构建命令填 `npm run build`，输出目录填 `dist/arcade`。整个目录也可上传到任意静态站点，支持放在子路径。
 
 ## 游戏源码
 
@@ -27,15 +27,23 @@ python3 -m http.server 8000 --directory dist/arcade
 | 雨夜货车赛 | `games/night-run` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
 | 魔药工坊 | `games/puzzling-potions` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
 | 泡泡星球 | `games/bubbo-bubbo` | pixijs/open-games · `cf9a69b4cdca926f1794cf582b5451eca6b93fc0` · MIT |
+| 飞行咖啡馆 | `games/fly-in-kit` | amirmushichge/fly-in-kit · `39dfdc4` · Apache-2.0（代码）、ODbL（地图）、OFL-1.1（字体） |
+| 夺剑追影 | `games/stolen-sword` | chiaogu/stolen-sword · `e5aa6e0` · MIT |
+| 但丁：地狱失物 | `games/dante` | SalvatorePreviti/js13k-2022 · `b88e159` · MIT，附 SoundBox 许可 |
+| 迷路机器人 | `games/lost-robot` | Rayne/js13k-lost-robot · `01b6e75` · MIT，附第三方许可 |
+| 幽灵旅馆 | `games/phantomicus` | codyebberson/js13k-phantomicus · `c622449` · MIT |
+| 矮人远征 | `games/dwarfs` | mvasilkov/dwarfs2019 · `e2d4d10` · MIT |
 | 你适合独处吗？ | `games/personality-quiz` | 本仓库 `personality-quiz` 分支 · `27089fd` |
 
 各上游许可证随源码和构建产物保留。《雨夜货车赛》提供单机竞速和赛道编辑。《纸上飞行》《沙虫骑士》《破势》提供触屏按键。大厅封面使用游戏截图或游戏内素材，首页只载入封面。原始游戏资源在点进相应页面后开始加载。
+
+《但丁：地狱失物》和《幽灵旅馆》需要支持 WebGL 2 的浏览器。六款新增游戏都可以用触屏操作。《幽灵旅馆》在触屏设备上提供方向、吸取和继续按钮。
 
 《纸上飞行》的场景纹理已随静态包提供。移动端和桌面端各自加载对应的 WebP，单张图片不可用时会使用原绘制程序。修改纹理绘制后，用 `npm --prefix games/ink-flight run bake:textures` 重新生成资源。生成工具使用 Chromium，也可用 `INK_CHROMIUM` 指定浏览器路径。日常打包直接使用仓库里的纹理。
 
 ## 引入游戏并发布
 
 1. 克隆作者仓库并核对发布许可与触屏操作。记录上游提交，使用 `git archive HEAD` 导入可运行源码、资源和许可证。
-2. 在 `catalog.js` 登记游戏，在 `covers/` 加对应的 WebP。使用 Vite 打包的游戏在 `tools/game-builds.mjs` 登记。构建脚本写出大厅卡片，并检查每款游戏的 HTML 入口。
+2. 在 `catalog.js` 登记游戏，在 `covers/` 加对应的 WebP。使用 Vite 打包的游戏在 `tools/game-builds.mjs` 登记，使用共享 esbuild 构建的游戏在 `tools/compact-games.mjs` 登记。独立静态游戏由构建脚本复制。构建脚本写出大厅卡片，并检查每款游戏的 HTML 入口。
 3. 执行 `npm run setup` 和 `npm run build`，本地检查触屏、返回大厅和资源请求。
 4. 确认上线后推送到 Makers 配置的生产分支。若要同时更新 GitHub Pages，在 `main` 的 `.github/workflows/pages.yml` 把「Check out arcade source」的 `ref` 改为待发布提交的 SHA，再推送 `main`。

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>飞行咖啡馆</title>
+<link rel="preload" href="fonts/GeistPixel-Square.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/GeistPixel-Circle.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* one family for everything: Geist Pixel (SIL OFL, fonts/OFL-GeistPixel.txt). Square sets the text, Circle the accents, like bulbs on a marquee */
+  @font-face { font-family: "Geist Pixel"; src: url(fonts/GeistPixel-Square.woff2) format("woff2"); font-display: block; }
+  @font-face { font-family: "Geist Pixel Circle"; src: url(fonts/GeistPixel-Circle.woff2) format("woff2"); font-display: block; }
+  /* sizes are multiples of the font's own pixel grid (1em = 26.316 font pixels), so the letters stay crisp */
+  :root { --wine: #8A1B2D; --wine-d: #5A0F1C; --wine-h: #9A2236; --blue: #BBD1E3; --cream: #F8F4EC;
+          --wine-rgb: 138, 27, 45; --cream-rgb: 248, 244, 236; --blue-rgb: 187, 209, 227; --key: #E3ECF3; --key-edge: #9FB6CE;   /* game.js derives all of these from the brand colours */
+          --soft: rgba(var(--wine-rgb), .66);
+          --sw: 48px; --pl: var(--cream); --pr: var(--blue); --u: 4px; --h1: 105.26px;
+          --px: "Geist Pixel", ui-monospace, monospace; --dot: "Geist Pixel Circle", "Geist Pixel", ui-monospace, monospace;
+          --s: 13.158px; --m: 15.789px; --l: 19.737px; --xl: 26.316px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--blue); overflow: hidden; overscroll-behavior: none; }
+  body { font-family: var(--px); font-weight: 400; font-size: var(--m); line-height: 1.32; color: var(--wine);
+         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  i { font-style: normal; font-family: var(--dot); }
+  #game, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
+  #game { image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; cursor: crosshair; }
+  #hud { z-index: 4; pointer-events: none; }
+
+  /* shared pieces: a tracked label, the wordmark plate, the pixel badge, square buttons */
+  .kick { margin: 0; font-size: var(--s); line-height: 1.5; letter-spacing: .1em; text-transform: uppercase; color: rgba(var(--wine-rgb), .8); }
+  /* the wordmark plate: cream, a double wine rule like the badges, a hard pixel shadow. the same plate in the HUD and on the awning */
+  .plate { display: flex; align-items: center; justify-content: center; padding: .5em 1em .46em;
+           background: var(--cream); box-shadow: inset 0 0 0 2px var(--wine), inset 0 0 0 5px var(--cream), inset 0 0 0 6px var(--wine), 0 var(--u) 0 var(--wine-d);
+           font-size: var(--xl); line-height: 1; white-space: nowrap; }
+  @media (max-width: 700px) { .plate { font-size: var(--l); } }
+  .badge { position: relative; text-align: center; }
+  .badge > .b-bg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + var(--u) * 2); image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+  .badge > .b-in { position: relative; }
+  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 14px; height: 56px; padding: 0 30px; border: 0; border-radius: 0;
+         background: var(--wine); color: var(--cream); font-size: var(--l); line-height: 1; text-decoration: none; white-space: nowrap;
+         box-shadow: 0 var(--u) 0 var(--wine-d); }
+  .btn:hover { background: var(--wine-h); }
+  .btn:active { transform: translateY(var(--u)); box-shadow: none; }
+  .btn.alt { background: var(--cream); color: var(--wine); box-shadow: inset 0 0 0 2px var(--wine), 0 var(--u) 0 var(--wine-d); }
+  .btn.alt:hover { background: #fff; }
+  .btn svg { width: 12px; height: 14px; shape-rendering: crispEdges; fill: currentColor; flex: none; }
+  .btn kbd { font: inherit; font-size: var(--s); letter-spacing: .06em; padding: 5px 7px 4px; background: rgba(var(--cream-rgb), .16); }
+  .touch .btn kbd { display: none; }
+  /* the controls as keycaps: a pale face with a heavier lower edge */
+  .ctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 0; text-align: left; }
+  .ctl div { min-width: 0; padding: 12px 14px 16px; text-align: center; background: var(--key); box-shadow: inset 0 0 0 2px var(--key-edge), inset 0 -5px 0 var(--key-edge); }
+  .ctl dt { font-size: var(--s); line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  .ctl dd { margin: 7px 0 0; font-size: var(--l); line-height: 1.15; white-space: nowrap; }
+  :root { --bleed: 180px; }
+
+  /* ---------- start page: a striped poster with pixel things flying over it, a tall badge rising from below the screen */
+  #land { position: fixed; inset: 0; z-index: 20; overflow: hidden; }
+  #land.gone { display: none; }
+  #land.go { pointer-events: none; }
+  #stripes { position: absolute; inset: 0; display: flex; background: var(--cream); }
+  #land.go #stripes { background: none; }
+  #stripes i { flex: 1 0 0; height: 100%; background: var(--cream); transition: transform .9s cubic-bezier(.7, 0, .2, 1); will-change: transform; }
+  #stripes i:nth-child(odd) { background: var(--blue); }
+  #land.go #stripes i { transform: translateY(-101%); }
+  #art, #art2 { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+  #art2 { z-index: 4; transition: opacity .35s; }
+  .l-ui { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; pointer-events: none;
+          padding: max(16px, env(safe-area-inset-top)) 16px 0; }
+  .l-ui .plate { flex: none; }
+  .l-mid { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .sp { display: block; flex: 1 1 0; }
+  .sp.top { flex-grow: 1.3; min-height: clamp(36px, 8vh, 120px); }
+  .sp.mid { min-height: clamp(26px, 4.5vh, 60px); }
+  .l-mid h1 { margin: 0; font-weight: 400; text-align: center; font-size: var(--h1); line-height: 1; letter-spacing: -0.038em; }
+  #play { flex: none; pointer-events: auto; margin-top: clamp(18px, 3.4vh, 36px); height: 72px; min-width: 250px; font-size: var(--xl); }
+  #play svg { width: 18px; height: 21px; }
+  #play:not(:disabled) { animation: playPulse 1.2s infinite; }
+  #play:not(:disabled):hover, #play:not(:disabled):active { animation: none; }
+  @keyframes playPulse {
+    0% { transform: scale(1); box-shadow: 0 var(--u) 0 var(--wine-d), 0 0 0 0 rgba(var(--wine-rgb), .5); animation-timing-function: steps(6, end); }
+    50% { transform: scale(1.05); box-shadow: 0 var(--u) 0 var(--wine-d), 0 0 0 calc(var(--u) * 3) rgba(var(--wine-rgb), .18); animation-timing-function: steps(6, end); }
+    100% { transform: scale(1); box-shadow: 0 var(--u) 0 var(--wine-d), 0 0 0 calc(var(--u) * 5) rgba(var(--wine-rgb), 0); }
+  }
+  #play:disabled { background: rgba(var(--wine-rgb), .3); box-shadow: none; font-size: var(--s); cursor: default; }
+  /* the badge is as tall as its content plus what runs off the screen; the free height goes to the sky above */
+  #lCard { flex: none; width: min(1000px, 100%); margin: 0 0 calc(-1 * var(--bleed)); padding: 58px 56px calc(var(--bleed) + clamp(30px, 5vh, 56px)); }
+  #lCard > .b-in { display: flex; flex-direction: column; align-items: center; }
+  #lCard .sub { margin: 14px auto 0; max-width: 50ch; line-height: 1.45; text-wrap: balance; }
+  #lCard .ctl { margin-top: 30px; max-width: 560px; }
+  @media (min-width: 1060px) { #lCard .ctl { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 888px; } }
+  #art, .l-ui > * { transition: opacity .35s; }
+  #land.go #art, #land.go #art2, #land.go .l-ui > * { opacity: 0; }
+  @media (orientation: portrait), (max-width: 700px) {
+    #lCard { padding: 50px 18px calc(var(--bleed) + 26px); }
+    #lCard .sub { max-width: 34ch; }
+    #lCard .ctl { gap: 10px; padding-top: 24px; }
+    .ctl dd { font-size: var(--m); }
+    #play { height: 58px; min-width: 170px; }
+  }
+
+  /* ---------- in the air: view, boost, help */
+  #chrome { position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+            display: none; gap: 10px; align-items: flex-end; }
+  .playing #chrome { display: flex; }
+  .won #chrome, .won #hud, .won #osm { display: none; }
+  body[data-view="1"]:not(.touch) #chrome { bottom: auto; top: max(16px, env(safe-area-inset-top)); }
+  #chrome button { height: 44px; border: 0; border-radius: 0; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 10px;
+                   background: var(--cream); color: var(--wine); font-size: var(--s); letter-spacing: .06em; text-transform: uppercase; touch-action: none;
+                   box-shadow: inset 0 0 0 2px var(--wine), 0 4px 0 var(--wine-d); }
+  #chrome b { font-weight: 400; color: var(--soft); }
+  #chrome kbd { font: inherit; padding: 4px 6px 3px; background: rgba(var(--wine-rgb), .1); }
+  #bHelp { width: 44px; padding: 0 !important; font-size: var(--l) !important; }
+  #bBoost { display: none !important; }
+  .touch #chrome button { height: 64px; min-width: 64px; }
+  .touch #chrome kbd, .touch #chrome b { display: none; }
+  .touch #bBoost { display: flex !important; }
+  .touch #bHelp { height: 44px !important; min-width: 44px !important; width: 44px; }
+  #bBoost.on { background: var(--wine) !important; color: var(--cream) !important; }
+  #osm { position: fixed; z-index: 4; left: 10px; bottom: 8px; font-size: var(--s); color: var(--soft); }
+
+  /* ---------- pause: the same badge, hanging down from above the screen */
+  #help { position: fixed; inset: 0; z-index: 15; display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+          padding: 0 16px 16px; background: rgba(var(--cream-rgb), .62); }
+  #help.on { display: flex; }
+  #hBadge { flex: none; width: min(620px, 100%); margin-top: calc(-1 * var(--bleed)); padding: calc(var(--bleed) + max(40px, env(safe-area-inset-top) + 24px)) 56px 70px; }
+  #hBadge > .b-in { display: flex; flex-direction: column; align-items: center; }
+  #help h2 { margin: 8px 0 26px; font-weight: 400; font-size: var(--xl); line-height: 1; letter-spacing: -0.038em; }
+  #help .ctl { max-width: 480px; }
+  #help .note { margin: 22px 0 0; max-width: 36ch; font-size: var(--s); line-height: 1.5; color: var(--soft); text-wrap: balance; }
+  #hClose { margin-top: 30px; }
+  @media (max-width: 480px) { #hBadge { padding-left: 18px; padding-right: 18px; padding-bottom: 60px; } }
+
+  /* ---------- the reward: a packshot. the cup is the hero, a ribbon behind it, the badge in front with the code and the two ways to us */
+  #win { position: fixed; inset: 0; z-index: 12; display: none; overflow: hidden; background: var(--cream); }
+  #win.on { display: block; }
+  #wArt { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .w-ui { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(var(--awn, 60px) + 4px) 16px 0; }
+  .w-cup { position: relative; flex: 1 1 0; min-height: 150px; width: 100%; }
+  /* the two halves of the ribbon carry one short fact each, set the same way, so the ribbon stays symmetric */
+  .rib { position: absolute; top: var(--ry, 40%); transform: translateY(-50%); margin: 0; min-width: 6.4em; color: var(--cream); white-space: nowrap; line-height: 1; text-align: center; }
+  .rib.l { right: calc(50% + var(--cupw, 200px) / 2 + 30px); }
+  .rib.r { left: calc(50% + var(--cupw, 200px) / 2 + 30px); }
+  .rib b { display: block; font-weight: 400; font-size: var(--s); letter-spacing: .1em; text-transform: uppercase; color: rgba(var(--cream-rgb), .78); }
+  .rib span { display: block; margin-top: 8px; font-size: var(--l); }
+  #wBadge .blend { margin: -6px 0 22px; max-width: 70ch; font-size: var(--s); line-height: 1.5; color: var(--soft); text-wrap: balance; }
+  #wBadge .blend b { font-weight: 400; letter-spacing: .1em; text-transform: uppercase; margin-right: .7em; color: var(--wine); }
+  #wPlate { position: absolute; z-index: 2; left: 50%; top: calc(var(--awb, 40px) / 2); transform: translate(-50%, -50%); min-width: 0;
+            background: var(--cream); box-shadow: inset 0 0 0 2px var(--wine), 0 var(--u) 0 var(--wine-d); }
+  #wBadge { flex: none; width: min(880px, 100%); margin-bottom: calc(-1 * var(--bleed)); padding: 60px 64px calc(var(--bleed) + max(26px, env(safe-area-inset-bottom) + 12px)); }
+  #wBadge > .b-in { display: flex; flex-direction: column; align-items: center; }
+  #wHead { margin: 0 0 20px; font-weight: 400; font-size: var(--wh, 52.63px); line-height: 1; letter-spacing: -0.038em; }
+  .ticket { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 16px 30px 14px; max-width: 100%;
+            border: 2px dashed var(--wine); background: rgba(var(--blue-rgb), .28); }
+  .ticket b { font-weight: 400; font-size: var(--wc, 39.47px); line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+  .ticket span { font-size: var(--s); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); text-wrap: balance; }
+  .acts { display: flex; gap: 14px; margin-top: 28px; }
+  .acts .btn { height: 64px; min-width: 250px; font-size: var(--l); }
+  #wAgain { display: inline-flex; align-items: center; gap: 9px; margin: 18px 0 0; border: 0; background: none; padding: 8px 10px;
+            font-size: var(--s); letter-spacing: .1em; text-transform: uppercase; color: var(--wine); }
+  #wAgain svg { width: 12px; height: 12px; fill: currentColor; shape-rendering: crispEdges; }
+  #wAgain:hover { text-decoration: underline 2px; text-underline-offset: 5px; }
+  #win.on { animation: winIn .5s ease-out; }
+  @keyframes winIn { from { opacity: 0; } to { opacity: 1; } }
+  #win .w-ui > * { opacity: 0; transform: translateY(18px); transition: opacity .45s, transform .6s cubic-bezier(.2, .8, .2, 1); }
+  #win.in .w-ui > * { opacity: 1; transform: none; }
+  #win.in #wBadge { transition-delay: .35s; }
+  @media (max-width: 700px) {
+    .rib { min-width: 3.8em; }
+    .rib.l { right: calc(50% + var(--cupw, 160px) / 2 + 10px); }
+    .rib.r { left: calc(50% + var(--cupw, 160px) / 2 + 10px); }
+    .rib span { font-size: var(--m); margin-top: 6px; }
+    #wBadge .blend { margin: -4px 0 18px; }
+    #wBadge { padding: 48px 18px calc(var(--bleed) + max(20px, env(safe-area-inset-bottom) + 8px)); }
+    #wHead { margin-bottom: 16px; }
+    .ticket { padding: 12px 16px 11px; }
+    .acts { width: 100%; max-width: 420px; gap: 10px; margin-top: 22px; }
+    .acts .btn { flex: 1; min-width: 0; height: 56px; padding: 0 10px; font-size: var(--m); }
+  }
+
+  @media (max-height: 760px) and (min-width: 701px) { #wBadge { padding-top: 42px; } #wHead { margin-bottom: 16px; } .acts { margin-top: 20px; } .acts .btn { height: 58px; } #wAgain { margin-top: 10px; } }
+  @media (min-width: 1500px) and (min-height: 900px) {
+    :root { --s: 15.789px; --m: 19.737px; --l: 26.316px; --xl: 32.895px; }
+    #lCard { width: min(1240px, 100%); padding-top: 70px; }
+    #lCard .ctl { max-width: 1100px; gap: 16px; }
+    .ctl div { padding: 16px 18px 20px; }
+    #play { height: 88px; min-width: 300px; }
+    .acts .btn { height: 76px; min-width: 300px; }
+    #wBadge { width: min(1040px, 100%); padding-top: 72px; }
+    #hBadge { width: min(760px, 100%); }
+    #chrome button { height: 52px; }
+    #bHelp { width: 52px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="hud"></canvas>
+
+<div id="chrome">
+  <button id="bHelp" aria-label="操作说明">?</button>
+  <button id="bBoost">加速</button>
+  <button id="bView">视角 <b id="vName">尾随</b><kbd>空格</kbd></button>
+</div>
+<div id="osm"><span>© 开放街图（OpenStreetMap）贡献者 · 开放数据库许可 1.0</span></div>
+
+<div id="help">
+  <div class="badge" id="hBadge"><div class="b-in">
+    <p class="kick">飞行指南</p>
+    <h2>操作说明</h2>
+    <dl class="ctl"></dl>
+    <p class="note"></p>
+  </div></div>
+  <button class="btn" id="hClose">继续飞行<kbd>退出键</kbd></button>
+</div>
+
+<div id="win" role="dialog" aria-live="polite">
+  <canvas id="wArt"></canvas>
+  <div class="plate" id="wPlate"></div>
+  <div class="w-ui">
+    <div class="w-cup" id="wCup">
+      <p class="rib l" id="rL"><b id="wItemsL">咖啡豆</b><span id="wItems"></span></p>
+      <p class="rib r" id="rR"><b>飞行用时</b><span id="wTime"></span></p>
+    </div>
+    <div class="badge" id="wBadge"><div class="b-in">
+      <h1 id="wHead"></h1>
+      <p class="blend"><b>今日拼配</b><span id="wBlend"></span></p>
+      <div class="ticket"><b id="wCode"></b><span id="wLine"></span></div>
+      <div class="acts" id="wActs"></div>
+      <button id="wAgain"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 0h4v1h1v1h1v3h-2v-2h-1v-1h-2v1h-1v3h1v1h2v2h-3v-1h-1v-1h-1v-5h1v-1h1z"/></svg>再飞一次</button>
+    </div></div>
+  </div>
+</div>
+
+<div id="land">
+  <div id="stripes"></div>
+  <canvas id="art"></canvas>
+  <canvas id="art2"></canvas>
+  <div class="l-ui">
+    <div class="plate" id="lPlate"></div>
+    <div class="l-mid">
+      <span class="sp top"></span>
+      <h1 id="lHead"></h1>
+      <button class="btn" id="play" disabled>正在加载街区</button>
+      <span class="sp mid"></span>
+      <div class="badge" id="lCard"><div class="b-in">
+        <p class="kick" id="lKick"></p>
+        <p class="sub" id="lSub"></p>
+        <dl class="ctl"></dl>
+      </div></div>
+    </div>
+  </div>
+</div>
+<script src="vox.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
