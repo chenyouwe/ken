@@ -53,7 +53,7 @@ const CLOUDS = [
 ];
 
 export class Air {
-  constructor(scene, seed = 77) {
+  constructor(scene, seed = 77, lite = false) {
     this.rnd = makeRng(seed);
     this.scene = scene;
     this.layers = [];
@@ -65,8 +65,8 @@ export class Air {
     let s = 600;
     for (const [x, y, z, w, a] of CLOUDS) {
       for (let k = 0; k < 2; k++) {
-        const d = drawCloud({ seed: s++, w: 640, h: 320 });
-        const tex = sheetTexture(d.canvas, { aniso: 4 });
+        const d = drawCloud({ seed: s++, w: lite ? 320 : 640, h: lite ? 160 : 320 });
+        const tex = sheetTexture(d.canvas, { aniso: lite ? 1 : 4, mips: !lite });
         const sc = [1, 0.92][k], lw = w * sc, lh = lw * 0.5;
         const la = a + [0, Math.PI / 2][k];
         const nx = Math.sin(la), nz = Math.cos(la), rx = Math.cos(la), rz = -Math.sin(la);
@@ -80,7 +80,7 @@ export class Air {
       }
     }
     // scratch for smudging: a soft round sample of the drawing
-    this.sr = 40;
+    this.sr = lite ? 20 : 40;
     this.scratch = canvas(this.sr * 2, this.sr * 2);
     this.sctx = this.scratch.getContext('2d');
     const g = this.sctx.createRadialGradient(this.sr, this.sr, 0, this.sr, this.sr, this.sr);
@@ -89,7 +89,7 @@ export class Air {
 
     // ---- wind ----
     const wind = drawWind();
-    this.wind = new Quads(170, sheetTexture(wind.canvas, { aniso: 4 }), {});
+    this.wind = new Quads(170, sheetTexture(wind.canvas, { aniso: lite ? 1 : 4, mips: !lite }), {});
     scene.add(this.wind.mesh);
     this.strokes = [];
     this.windDir = new THREE.Vector3(0.93, 0, 0.36);
@@ -97,7 +97,7 @@ export class Air {
 
     // ---- birds ----
     const birds = drawBirds();
-    this.birds = new Quads(20, sheetTexture(birds.canvas, { aniso: 4 }), {});
+    this.birds = new Quads(20, sheetTexture(birds.canvas, { aniso: lite ? 1 : 4, mips: !lite }), {});
     scene.add(this.birds.mesh);
     this.flocks = [
       { cx: LIGHT.x - 70, cz: LIGHT.z + 90, rx: 150, rz: 110, y: 96, sp: 0.085, n: 6, ph: 0 },

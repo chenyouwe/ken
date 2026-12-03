@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const compactOnly = process.argv.includes('--compact');
 const output = new URL('../public/textures/', import.meta.url);
 const manifestFile = new URL('../src/texture-manifest.json', import.meta.url);
 const executablePath = process.env.INK_CHROMIUM
@@ -30,9 +31,10 @@ await server.listen();
 let browser;
 try {
   browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const manifest = {};
-  const written = new Set();
-  for (const variant of ['compact', 'full']) {
+  const manifest = compactOnly ? JSON.parse(await readFile(manifestFile, 'utf8')) : {};
+  if (compactOnly && !Object.keys(manifest.full ?? {}).length) throw new Error('A full texture bake is required first.');
+  const written = new Set(Object.values(manifest.full ?? {}).map(entry => entry.file));
+  for (const variant of compactOnly ? ['compact'] : ['compact', 'full']) {
     const compact = variant === 'compact';
     const page = await browser.newPage({
       viewport: compact ? { width: 390, height: 844 } : { width: 1280, height: 720 },
@@ -59,7 +61,21 @@ try {
             const drawing = draw();
             const geometry = Object.fromEntries(['w', 'h', ...keys].filter(key => drawing[key] !== undefined)
               .map(key => [key, ArrayBuffer.isView(drawing[key]) ? Array.from(drawing[key]) : drawing[key]]));
-            const blob = await new Promise(resolve => drawing.canvas.toBlob(resolve, 'image/webp', compact ? 0.86 : 0.9));
+            let source = drawing.canvas;
+            if (compact) {
+              const limit = id === 'ground' || id === 'sky' ? 1024 : 512;
+              const scale = Math.min(1, limit / Math.max(source.width, source.height));
+              if (scale < 1) {
+                const resized = document.createElement('canvas');
+                resized.width = Math.round(source.width * scale);
+                resized.height = Math.round(source.height * scale);
+                const ctx = resized.getContext('2d');
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(source, 0, 0, resized.width, resized.height);
+                source = resized;
+              }
+            }
+            const blob = await new Promise(resolve => source.toBlob(resolve, 'image/webp', compact ? 0.83 : 0.9));
             if (blob?.type !== 'image/webp') throw new Error(`WebP encoding failed for ${id}`);
             const data = await new Promise((resolve, reject) => {
               const reader = new FileReader();

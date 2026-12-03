@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { makeRng, clamp } from './draw/rng.js';
 import { drawRidge, drawHill, drawCliff, drawTree, drawTreeLine } from './draw/scenery.js';
 import { drawHouse, drawTownRow, drawChurch, drawBridge, drawMill, drawSails, drawLighthouse, drawBoat } from './draw/buildings.js';
-import { drawGround, drawFarGround, drawGroundDetail } from './draw/ground.js';
+import { drawGround, drawGroundOverview, drawFarGround, drawGroundDetail } from './draw/ground.js';
 import { drawNote, drawSun, drawSky, drawGrain } from './draw/marks.js';
 import { canvas, papers } from './draw/paper.js';
 import { Pen } from './draw/ink.js';
@@ -59,29 +59,34 @@ class Batch {
 
 export async function buildWorld(scene, renderer, step, {
   compact = matchMedia('(any-pointer: coarse)').matches,
-  texture = createTextureSource(compact),
+  lite = false,
+  texture = createTextureSource(compact, lite),
 } = {}) {
   const rnd = makeRng(4242);
   const maxAniso = renderer.getMaxAnisotropy?.() ?? 8;
-  const world = { sheets: [], spin: [], stats: { sheets: 0, textures: 0 } };
+  const world = { sheets: [], spin: [], uploads: [], stats: { sheets: 0, textures: 0 } };
+  const makeTexture = (source, options) => {
+    const tex = sheetTexture(source, lite ? { ...options, aniso: 1, mips: false } : options);
+    if (lite) world.uploads.push(tex);
+    return tex;
+  };
   const P = papers();
   const sheetScale = compact ? 0.5 : 1;
   const sheetSize = (w, h) => ({ w: Math.round(w * sheetScale), h: Math.round(h * sheetScale) });
 
-  const grain = sheetTexture((await texture('grain', drawGrain)).canvas, { repeat: true, aniso: 4 });
-  setGrain(grain);
+  setGrain(lite ? null : makeTexture((await texture('grain', drawGrain)).canvas, { repeat: true, aniso: 4 }));
 
   // add one drawing as standing sheets, with their ground shadows
   const stand = (drawing, places, o = {}) => {
-    const tex = sheetTexture(drawing.canvas, { aniso: Math.min(maxAniso, o.aniso ?? 8) });
+    const tex = makeTexture(drawing.canvas, { aniso: Math.min(maxAniso, o.aniso ?? 8) });
     const b = new Batch(), s = new Batch();
     for (const pl of places) {
       b.quad(pl.x, pl.y ?? 0, pl.z, pl.w, pl.h, pl.a ?? 0, pl);
-      if (o.shadow !== false && (pl.y ?? 0) < 1.5 && pl.shadow !== false) s.shadow(pl.x, pl.z, pl.w, pl.h * (o.shadowLen ?? 1), pl.a ?? 0, pl);
+      if (!lite && o.shadow !== false && (pl.y ?? 0) < 1.5 && pl.shadow !== false) s.shadow(pl.x, pl.z, pl.w, pl.h * (o.shadowLen ?? 1), pl.a ?? 0, pl);
       world.sheets.push({ x: pl.x, y: pl.y ?? 0, z: pl.z, w: pl.w, h: pl.h, a: pl.a ?? 0 });
     }
-    const mesh = new THREE.Mesh(b.geometry(), sheetMaterial(tex, o));
-    mesh.frustumCulled = places.length === 1;
+    const mesh = new THREE.Mesh(b.geometry(), sheetMaterial(tex, { ...o, lite }));
+    mesh.frustumCulled = lite || places.length === 1;
     mesh.renderOrder = 0;
     scene.add(mesh);
     if (s.count) {
@@ -97,14 +102,14 @@ export async function buildWorld(scene, renderer, step, {
   await step('sky');
   const skyGroup = new THREE.Group();
   const sunAz0 = Math.atan2(SUN[2], -SUN[0]) / (Math.PI * 2);
-  const skyTex = sheetTexture((await texture('sky', () => drawSky((sunAz0 + 1) % 1, 0.5 + Math.asin(SUN[1]) / Math.PI))).canvas, { aniso: 8 });
+  const skyTex = makeTexture((await texture('sky', () => drawSky((sunAz0 + 1) % 1, 0.5 + Math.asin(SUN[1]) / Math.PI))).canvas, { aniso: 8 });
   skyTex.wrapS = THREE.RepeatWrapping;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(5200, 48, 24), skyMaterial(skyTex));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(5200, 48, 24), skyMaterial(skyTex, lite));
   sky.frustumCulled = false; sky.renderOrder = -10;
   skyGroup.add(sky);
   // marks on the backdrop: the sun, and notes in the margins
   const onSky = (cnv, az, el, w, h, opacity) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), markMaterial(sheetTexture(cnv, { aniso: 4 }), { opacity, depthTest: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), markMaterial(makeTexture(cnv, { aniso: 4 }), { opacity, depthTest: false }));
     const r = 4600, ce = Math.cos(el);
     m.position.set(Math.sin(az) * ce * r, Math.sin(el) * r, -Math.cos(az) * ce * r);
     m.lookAt(0, 0, 0);
@@ -120,16 +125,17 @@ export async function buildWorld(scene, renderer, step, {
 
   // ---- ground -------------------------------------------------------------
   await step('ground');
-  const detail = sheetTexture((await texture('ground-detail', () => ({ canvas: drawGroundDetail() }))).canvas, { repeat: true, aniso: maxAniso });
-  const farTex = sheetTexture((await texture('ground-far', () => ({ canvas: drawFarGround(7200) }))).canvas, { aniso: maxAniso });
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), groundMaterial(farTex, detail));
+  const detail = lite ? null : makeTexture((await texture('ground-detail', () => ({ canvas: drawGroundDetail() }))).canvas, { repeat: true, aniso: maxAniso });
+  const farTex = makeTexture((await texture('ground-far', () => ({ canvas: drawFarGround(7200) }))).canvas, { aniso: maxAniso });
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200), groundMaterial(farTex, detail, { lite }));
   far.rotation.x = -Math.PI / 2; far.position.y = -0.4; far.renderOrder = -6;
   scene.add(far);
   await step('map');
   const groundDrawing = await texture('ground', () => {
-    const gc = drawGround();
+    const gc = lite ? drawGroundOverview() : drawGround();
     // feather the edge of the map into the paper beyond it
-    const g = gc.getContext('2d'), n = gc.width, m = 150;
+    const g = gc.getContext('2d'), n = gc.width, m = lite ? 56 : 150;
+    g.resetTransform();
     g.globalCompositeOperation = 'destination-out';
     for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, m, 0, 0, 0, m, n], [n, 0, n - m, 0, n - m, 0, m, n], [0, 0, 0, m, 0, 0, n, m], [0, n, 0, n - m, 0, n - m, n, m]]) {
       const gr = g.createLinearGradient(x0, y0, x1, y1);
@@ -138,8 +144,8 @@ export async function buildWorld(scene, renderer, step, {
     }
     return { canvas: gc };
   });
-  const groundTex = sheetTexture(groundDrawing.canvas, { aniso: maxAniso });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.half * 2, WORLD.half * 2), groundMaterial(groundTex, detail, { transparent: true, crisp: 4096 }));
+  const groundTex = makeTexture(groundDrawing.canvas, { aniso: maxAniso });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.half * 2, WORLD.half * 2), groundMaterial(groundTex, detail, { transparent: true, crisp: 4096, lite }));
   ground.rotation.x = -Math.PI / 2; ground.renderOrder = -5;
   scene.add(ground);
 
@@ -305,8 +311,8 @@ export async function buildWorld(scene, renderer, step, {
     dx.globalCompositeOperation = 'multiply';
     const dp = new Pen(dx, makeRng(77), { k: 1 });
     for (let k = 0; k < 40; k++) { const yy = rnd() * 256; dp.line(rnd() * 200, yy, rnd() * 200 + 50, yy + rnd.bell() * 4, { w: 1, a: 0.7 }); }
-    const dt = sheetTexture(dc, { repeat: true });
-    scene.add(new THREE.Mesh(g, sheetMaterial(dt, { fade: 0.5 })));
+    const dt = makeTexture(dc, { repeat: true });
+    scene.add(new THREE.Mesh(g, sheetMaterial(dt, { fade: 0.5, lite })));
   }
 
   // ---- windmill --------------------------------------------------------------
@@ -317,9 +323,9 @@ export async function buildWorld(scene, renderer, step, {
   stand(mill, [{ x: MILL.x, z: MILL.z, y: my, w: mw, h: mh, a: 0 }], { fade: 0.5 });
   {
     const sails = await texture('sails', () => drawSails({ seed: 52 }));
-    const tex = sheetTexture(sails.canvas, { aniso: maxAniso });
+    const tex = makeTexture(sails.canvas, { aniso: maxAniso });
     const size = sails.w * mu;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), sheetMaterial(tex, { fade: 0.5 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), sheetMaterial(tex, { fade: 0.5, lite }));
     m.position.set(MILL.x - mw / 2 + mill.hub[0] * mu, my + mh - mill.hub[1] * mu, MILL.z + 1.4);
     scene.add(m);
     world.spin.push({ mesh: m, speed: -0.42 });

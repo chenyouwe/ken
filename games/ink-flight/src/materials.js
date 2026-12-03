@@ -28,6 +28,7 @@ export function sheetTexture(source, o = {}) {
   t.needsUpdate = true;
   t.colorSpace = THREE.NoColorSpace;
   t.premultiplyAlpha = true;
+  if (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) t.flipY = false;
   t.anisotropy = o.aniso ?? 8;
   t.generateMipmaps = o.mips ?? true;
   t.minFilter = t.generateMipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
@@ -105,7 +106,15 @@ function lightSheet(rgb, o = {}) {
 export function sheetMaterial(tex, o = {}) {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   // a small negative bias keeps pen lines from dissolving when a sheet is far off
-  const t = decode(texture(tex, uv()).bias(o.bias ?? -0.75));
+  const t = decode(texture(tex, uv()).bias(o.bias ?? (o.lite ? -0.25 : -0.75)));
+  if (o.lite) {
+    const distance = length(cameraPosition.sub(positionWorld));
+    const haze = smoothstep(U.fadeNear, U.fadeFar, distance).mul(o.fade ?? 0.5);
+    m.colorNode = mix(t.rgb.mul(vec3(0.97, 0.94, 0.88)), U.haze, haze);
+    m.opacityNode = t.a;
+    m.alphaTest = 0.4;
+    return m;
+  }
   const size = Math.max(tex.image?.width ?? 1024, tex.image?.height ?? 1024);
   m.colorNode = lightSheet(weigh(o.crisp === false ? t.rgb : crisp(t.rgb, uv(), size)), o);
   // The cut edge is resolved by multisample coverage instead of a hard test.
@@ -160,6 +169,13 @@ export function groundMaterial(tex, detail, o = {}) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: !!o.transparent });
   const t = texture(tex, uv());
   let rgb = pow(max(t.rgb.div(max(t.a, 0.004)), 0.0), vec3(2.2));
+  if (o.lite) {
+    const distance = length(cameraPosition.sub(positionWorld));
+    const haze = smoothstep(U.fadeNear.mul(1.6), U.fadeFar.mul(1.25), distance).mul(0.94);
+    m.colorNode = mix(rgb, U.sky, haze);
+    if (o.transparent) m.opacityNode = t.a;
+    return m;
+  }
   if (o.crisp) rgb = crisp(rgb, uv(), o.crisp);
   rgb = weigh(rgb, 0.4);
   const d = length(cameraPosition.sub(positionWorld));
@@ -181,9 +197,10 @@ export function groundMaterial(tex, detail, o = {}) {
 }
 
 // The backdrop sheet. Where the sun stands behind it the paper lights up.
-export function skyMaterial(tex) {
+export function skyMaterial(tex, lite = false) {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   const t = pow(texture(tex, uv()).rgb, vec3(2.2));
+  if (lite) { m.colorNode = t; return m; }
   const dir = normalize(positionLocal);
   const s = saturate(dot(dir, U.sun));
   let grain = float(1);

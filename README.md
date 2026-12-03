@@ -39,7 +39,7 @@ python3 -m http.server 3000 --directory dist/arcade
 
 《但丁：地狱失物》和《幽灵旅馆》需要支持 WebGL 2 的浏览器。六款新增游戏都可以用触屏操作。《幽灵旅馆》在触屏设备上提供方向、吸取和继续按钮。
 
-《纸上飞行》的场景纹理已随静态包提供。移动端和桌面端各自加载对应的 WebP，单张图片不可用时会使用原绘制程序。修改纹理绘制后，用 `npm --prefix games/ink-flight run bake:textures` 重新生成资源。生成工具使用 Chromium，也可用 `INK_CHROMIUM` 指定浏览器路径。日常打包直接使用仓库里的纹理。
+《纸上飞行》的场景纹理已随静态包提供。移动端使用更小的 WebP、较低的渲染分辨率和简化的光影，并分批准备贴图。移动贴图缺失时先尝试桌面贴图，地面贴图都不可用时使用简化地图。修改纹理绘制后，用 `npm --prefix games/ink-flight run bake:textures` 重新生成资源。仅更新移动端时可在命令末尾加 `-- --compact`。生成工具使用 Chromium，也可用 `INK_CHROMIUM` 指定浏览器路径。日常打包直接使用仓库里的纹理。
 
 ## 引入游戏并发布
 

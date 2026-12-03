@@ -29,6 +29,37 @@ function riverBanks() {
   return { mid, L, R };
 }
 
+// A small map keeps the flight playable when both baked map files are unavailable.
+export function drawGroundOverview() {
+  const c = canvas(768, 768), ctx = c.getContext('2d');
+  ctx.scale(c.width / N, c.height / N);
+  ctx.fillStyle = '#d9d0a4';
+  ctx.fillRect(0, 0, N, N);
+  for (const [i, [x, z, w, h, angle]] of FIELDS.entries()) {
+    ctx.save();
+    ctx.translate(px(x), px(z));
+    ctx.rotate(angle);
+    ctx.fillStyle = ['#c8bea0', '#c1c495', '#c3b988'][i % 3];
+    ctx.fillRect(-w * K / 2, -h * K / 2, w * K, h * K);
+    ctx.restore();
+  }
+  ctx.fillStyle = '#9eb8b4';
+  const coast = smoothPts(COAST.map(P2), 10);
+  const { L, R } = riverBanks();
+  ctx.beginPath();
+  path(coast.concat([[N, N], [N, 0]]))(ctx);
+  path(L.concat(R.slice().reverse()))(ctx);
+  ctx.fill();
+  ctx.strokeStyle = '#efe1bd';
+  ctx.lineWidth = 6 * K;
+  for (const road of ROADS) {
+    ctx.beginPath();
+    path(smoothPts(road.map(P2), 8), false)(ctx);
+    ctx.stroke();
+  }
+  return c;
+}
+
 export function drawGround() {
   const c = canvas(N, N), ctx = c.getContext('2d');
   const rnd = makeRng(9001);

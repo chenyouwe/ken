@@ -13,6 +13,16 @@
 </head>
 <body>
   <canvas id="view"></canvas>
+  <section id="loading" aria-label="加载游戏">
+    <div class="loading-card">
+      <p id="loading-status" role="status">正在展开速写本…</p>
+      <progress id="loading-progress" max="1" value="0" aria-label="加载进度"></progress>
+      <div class="loading-actions">
+        <button id="loading-retry" type="button" hidden>重新加载</button>
+        <a href="../../">返回大厅</a>
+      </div>
+    </div>
+  </section>
   <div id="start" hidden>
     <div class="scrap">
       <button id="start-btn" type="button">开始飞行</button>

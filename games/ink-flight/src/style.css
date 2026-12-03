@@ -3,6 +3,20 @@
 html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 
+#loading:not([hidden]) {
+  position: fixed; inset: 0; z-index: 7; display: grid; place-items: center;
+  padding: 20px; color: var(--ink); background: #efe3c6;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+.loading-card { width: min(100%, 280px); text-align: center; }
+.loading-card p { margin: 0 0 12px; }
+.loading-card progress { width: 100%; height: 12px; accent-color: #795532; }
+.loading-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; }
+.loading-actions a, .loading-actions button {
+  padding: 8px 12px; color: inherit; background: #f8efdc; border: 1px solid #b89972;
+  border-radius: 6px; font: inherit;
+}
+
 /* the loader paints itself on a canvas that covers the game exactly, so
    nothing moves when one gives way to the other */
 #loader { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 6; pointer-events: none; }

@@ -46,21 +46,50 @@ const breathe = () => new Promise((res) => {
   requestAnimationFrame(f); setTimeout(f, 40);
 });
 
-export async function boot(q, loader, onReady) {
+async function yieldAfterUpload(gl) {
+  // Let WebGL drain each batch before submitting more textures.
+  const fence = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!fence) { await breathe(); return; }
+  gl.flush();
+  try {
+    await breathe();
+    const deadline = performance.now() + 1000;
+    while (performance.now() < deadline && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+      await breathe();
+    }
+  } finally {
+    gl.deleteSync(fence);
+  }
+}
+
+export async function boot(q, loader, onReady, { mobile, onContextLost }) {
   const debug = q.has('debug') || import.meta.env.DEV;
   const freeze = q.get('freeze') === '1';
   const camName = q.get('cam');
   const showHud = q.get('hud') !== '0' && !camName;
 
   const canvas = document.getElementById('view');
-  const touchDevice = matchMedia('(any-pointer: coarse)').matches;
-  const forceWebGL = q.get('webgl') === '1' || !navigator.gpu || (touchDevice && q.get('webgl') !== '0');
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL });
+  const forceWebGL = q.get('webgl') === '1' || !navigator.gpu || (mobile && q.get('webgl') !== '0');
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', forceWebGL });
+  let contextLost = false, sound;
+  const reportDeviceLost = renderer.onDeviceLost.bind(renderer);
+  renderer.onDeviceLost = info => {
+    contextLost = true;
+    renderer.setAnimationLoop(null);
+    reportDeviceLost(info);
+    sound?.ctx?.suspend().catch(() => {});
+    onContextLost?.();
+  };
   await renderer.init();
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  const sizeRenderer = () => {
+    const { innerWidth: width, innerHeight: height, devicePixelRatio = 1 } = window;
+    const pixelRatio = mobile ? Math.min(devicePixelRatio, 1, Math.sqrt(190000 / (width * height))) : Math.min(devicePixelRatio, 1.5);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+  };
+  sizeRenderer();
   loader?.set(0.05);
 
   const gpu = await describeGpu(renderer);
@@ -107,15 +136,16 @@ export async function boot(q, loader, onReady) {
   // ---- build the set; the loader's pen draws as far as this has got ----------
   papers();
   let done = 0, lastBreath = performance.now();
+  const buildProgress = mobile ? 0.63 : 0.92;
   const step = async (label) => {
     done++;
-    loader?.set(0.06 + 0.92 * Math.min(1, done / STEPS));
+    loader?.set(0.06 + buildProgress * Math.min(1, done / STEPS));
     if (performance.now() - lastBreath > 22) { await breathe(); lastBreath = performance.now(); }
     return label;
   };
   const t0 = performance.now();
-  const world = await buildWorld(scene, renderer, step);
-  const air = new Air(scene);
+  const world = await buildWorld(scene, renderer, step, { compact: mobile, lite: mobile });
+  const air = new Air(scene, 77, mobile);
   plane = buildPlane();
   scene.add(plane);
   // its shadow on the map: a soft smudge that slides away from the sun
@@ -124,7 +154,7 @@ export async function boot(q, loader, onReady) {
     const g = c.getContext('2d');
     g.filter = 'blur(7px)'; g.fillStyle = 'rgba(58,62,84,0.9)';
     g.beginPath(); g.moveTo(64, 14); g.lineTo(104, 104); g.lineTo(64, 86); g.lineTo(24, 104); g.closePath(); g.fill();
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), markMaterial(sheetTexture(c, { aniso: 4 }), { opacity: 0.5 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), markMaterial(sheetTexture(c, { aniso: mobile ? 1 : 4, mips: !mobile }), { opacity: 0.5 }));
     m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.renderOrder = -1;
     scene.add(m);
     return m;
@@ -134,7 +164,7 @@ export async function boot(q, loader, onReady) {
 
   if (q.get('light') === '0') U.light.value = 0;
 
-  const sound = new Sound();
+  sound = new Sound();
 
   // ---- start screen, hints, key legend ---------------------------------------
   const startEl = document.getElementById('start'), hintEl = document.getElementById('hint'), hud = document.getElementById('hud');
@@ -148,10 +178,17 @@ export async function boot(q, loader, onReady) {
 
   // ---- input: mouse (pointer lock) and keyboard together ----------------------
   const timer = new THREE.Timer();
+  let renderReady = false, lastFrame = -Infinity;
+  function startLoop() {
+    if (!renderReady || contextLost || freeze || document.hidden || (mobile && !controls.started)) return;
+    lastFrame = -Infinity;
+    timer.reset();
+    renderer.setAnimationLoop(tick);
+  }
   controls = new Controls(canvas, {
     invert: q.get('invert') === '1',
     on: (what, arg) => {
-      if (what === 'start') { showTouchControls(showHud); sound.start(); startEl.classList.remove('on'); setTimeout(() => { startEl.hidden = true; }, 700); showKeys(); timer.reset(); }
+      if (what === 'start') { showTouchControls(showHud); sound.start(); startEl.classList.remove('on'); setTimeout(() => { startEl.hidden = true; }, 700); showKeys(); startLoop(); }
       else if (what === 'pause') { sound.hush(true); if (showHud) { hintEl.hidden = false; requestAnimationFrame(() => hintEl.classList.add('on')); } }
       else if (what === 'resume') { sound.hush(false); hintEl.classList.remove('on'); timer.reset(); }
       else if (what === 'mute') sound.setMuted(!sound.muted);
@@ -168,11 +205,15 @@ export async function boot(q, loader, onReady) {
   if (fixed) setFixed(fixed);
 
   const resize = () => {
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    sizeRenderer();
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
   };
-  addEventListener('resize', () => { resize(); if (freeze) frame(0); });
+  addEventListener('resize', () => {
+    if (contextLost) return;
+    resize();
+    if (renderReady && (freeze || (mobile && !controls.started))) frame(0);
+  });
 
   // ---- loop --------------------------------------------------------------------
   let worldT = parseFloat(q.get('t') || '0'), idleT = 0, frames = 0, acc = 0, fps = 0, lastRustle = 0;
@@ -215,7 +256,13 @@ export async function boot(q, loader, onReady) {
     frames++; acc += rawDt;
     if (acc > 1) { fps = frames / acc; frames = 0; acc = 0; if (q.has('debug')) console.log(`[fps] ${fps.toFixed(0)}  calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}`); }
   };
-  const tick = (ms) => { timer.update(ms); frame(Math.min(timer.getDelta(), 0.1)); };
+  const tick = ms => {
+    if (mobile && ms - lastFrame < 32) return;
+    if (mobile && controls.paused) return;
+    lastFrame = ms;
+    timer.update(ms);
+    frame(Math.min(timer.getDelta(), 0.1));
+  };
 
   // where the plane sits on screen, so the loader's dart can land on it
   const planeScreen = () => {
@@ -227,8 +274,31 @@ export async function boot(q, loader, onReady) {
     return { x: (nose[0] + mx) / 2, y: (nose[1] + my) / 2, w: Math.abs(tr[0] - tl[0]), h: Math.abs(my - nose[1]) };
   };
 
+  // Spread initial shader compilation over multiple tasks on a touch device.
+  if (mobile) {
+    loader?.set(0.70, '正在准备飞行画面…');
+    world.sky.position.set(camera.position.x, 0, camera.position.z);
+    await breathe();
+    const uploadStart = performance.now();
+    for (const [index, texture] of world.uploads.entries()) {
+      if (contextLost) return;
+      renderer.initTexture(texture);
+      if (index % 4 === 3) {
+        loader?.set(0.70 + 0.12 * (index + 1) / world.uploads.length);
+        await yieldAfterUpload(renderer.backend.gl);
+      }
+    }
+    const compileStart = performance.now();
+    await renderer.compileAsync(scene, camera, null, event => {
+      loader?.set(0.82 + 0.15 * event.loaded / event.total);
+    });
+    if (debug) console.log(`[startup] texture upload ${Math.round(compileStart - uploadStart)} ms, shader compilation ${Math.round(performance.now() - compileStart)} ms`);
+  }
+  if (contextLost) return;
   // Draw the first scene while the loader is still visible.
+  const firstFrame = performance.now();
   frame(0.016);
+  if (debug) console.log(`[startup] first frame ${Math.round(performance.now() - firstFrame)} ms`);
   loader?.set(1);
   // the world is built and drawing: let Wavedash lift its loading screen now,
   // so the fold and the flight below are seen
@@ -238,14 +308,16 @@ export async function boot(q, loader, onReady) {
   if (loader && !freeze && !fixed) plane.visible = false;
   await loader?.finish(landing, freeze || !!fixed || gpu.software);
   plane.visible = true;
+  if (contextLost) return;
   if (showStart) { startEl.hidden = false; await breathe(); startEl.classList.add('on'); }
+  renderReady = true;
   worldReady(); onReady?.();
   if (!freeze) {
-    renderer.setAnimationLoop(tick);
+    startLoop();
     // nothing renders while the tab is hidden
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { renderer.setAnimationLoop(null); sound.ctx?.suspend(); }
-      else { timer.reset(); renderer.setAnimationLoop(tick); if (sound.ctx && !sound.muted) sound.ctx.resume(); }
+      else { startLoop(); if (sound.ctx && !sound.muted) sound.ctx.resume(); }
     });
   }
 
