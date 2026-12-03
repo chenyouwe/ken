@@ -1,7 +1,7 @@
 import { Flight } from './flight-model.js';
 import { SPAWN } from './layout.js';
 import { Controls } from './input.js';
-import { showTouchControls } from './touch.js';
+import { createFlightTouch } from './touch.js';
 import { createCanvasWorld } from './canvas-world.js';
 
 export function bootCanvas(query, onReady) {
@@ -14,20 +14,26 @@ export function bootCanvas(query, onReady) {
   });
   let frameId = 0;
   let lastTime = 0;
+  const pixelBudgets = [320000, 215000, 145000];
+  let qualityTier = 0, slowFrames = 0;
 
+  const touch = createFlightTouch();
   const controls = new Controls(canvas, {
+    touch: touch.state,
     pointerLock: false,
     invert: query.get('invert') === '1',
     on(action) {
       if (action === 'start') {
-        showTouchControls(true);
+        touch.show(true);
         start.hidden = true;
         schedule();
       } else if (action === 'pause') {
+        touch.show(false);
         stop();
         hint.hidden = false;
         hint.classList.add('on');
       } else if (action === 'resume') {
+        touch.show(true);
         hint.hidden = true;
         hint.classList.remove('on');
         schedule();
@@ -40,7 +46,7 @@ export function bootCanvas(query, onReady) {
 
   function resize() {
     const { innerWidth: width, innerHeight: height } = window;
-    const scale = Math.min(1, 600 / Math.max(width, height), Math.sqrt(130000 / (width * height)));
+    const scale = Math.min(1.15, 1000 / Math.max(width, height), Math.sqrt(pixelBudgets[qualityTier] / (width * height)));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     world.render(flight);
@@ -60,7 +66,8 @@ export function bootCanvas(query, onReady) {
   function tick(now) {
     frameId = 0;
     if (!lastTime || now - lastTime >= 32) {
-      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.08) : 0.016;
+      const frameTime = lastTime ? now - lastTime : 32;
+      const dt = Math.min(frameTime / 1000, 0.08);
       lastTime = now;
       const input = controls.update(dt);
       for (let left = dt; left > 0.0001;) {
@@ -70,6 +77,15 @@ export function bootCanvas(query, onReady) {
       }
       flight.events.length = 0;
       world.render(flight);
+      // Drop resolution only after sustained slow frames, so a short stall does not reduce detail.
+      if (qualityTier < pixelBudgets.length - 1) {
+        slowFrames = frameTime > 55 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+        if (slowFrames >= 12) {
+          qualityTier++;
+          slowFrames = 0;
+          resize();
+        }
+      }
     }
     schedule();
   }

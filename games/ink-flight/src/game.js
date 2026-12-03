@@ -1,6 +1,6 @@
 import '@fontsource/kristi/400.css';
 import '@fontsource/caveat/latin-500.css';
-import { showTouchControls } from './touch.js';
+import { createFlightTouch } from './touch.js';
 // Boot, loop, cameras, and the hooks the browser check uses.
 //
 // URL flags:
@@ -188,12 +188,14 @@ export async function boot(q, loader, onReady, { mobile, onContextLost }) {
     timer.reset();
     renderer.setAnimationLoop(tick);
   }
+  const touch = createFlightTouch();
   controls = new Controls(canvas, {
+    touch: touch.state,
     invert: q.get('invert') === '1',
     on: (what, arg) => {
-      if (what === 'start') { showTouchControls(showHud); sound.start(); startEl.classList.remove('on'); setTimeout(() => { startEl.hidden = true; }, 700); showKeys(); startLoop(); }
-      else if (what === 'pause') { sound.hush(true); if (showHud) { hintEl.hidden = false; requestAnimationFrame(() => hintEl.classList.add('on')); } }
-      else if (what === 'resume') { sound.hush(false); hintEl.classList.remove('on'); timer.reset(); }
+      if (what === 'start') { touch.show(showHud); sound.start(); startEl.classList.remove('on'); setTimeout(() => { startEl.hidden = true; }, 700); showKeys(); startLoop(); }
+      else if (what === 'pause') { touch.show(false); sound.hush(true); if (showHud) { hintEl.hidden = false; requestAnimationFrame(() => hintEl.classList.add('on')); } }
+      else if (what === 'resume') { touch.show(showHud); sound.hush(false); hintEl.classList.remove('on'); timer.reset(); }
       else if (what === 'mute') sound.setMuted(!sound.muted);
       else if (what === 'reset') { flight.reset(); chase.snap(flight); }
       else if (what === 'key') { if (controls.started) sound.start(); void arg; }

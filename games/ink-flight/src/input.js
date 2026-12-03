@@ -16,6 +16,7 @@ export class Controls {
     this.canvas = canvas;
     this.invert = o.invert ? -1 : 1;
     this.pointerLock = o.pointerLock ?? true;
+    this.touch = o.touch;
     this.on = o.on ?? (() => {});            // 'start' | 'pause' | 'resume' | 'key' | 'reset' | 'mute'
     this.keys = new Set();
     this.input = { pitch: 0, roll: 0, gust: false, level: false };
@@ -127,9 +128,9 @@ export class Controls {
     const keyPitch = ((k('KeyS') || k('ArrowDown')) - (k('KeyW') || k('ArrowUp'))) * this.invert;
     const keyRoll = (k('KeyD') || k('ArrowRight')) - (k('KeyA') || k('ArrowLeft'));
     const i = this.input;
-    i.pitch = clamp(keyPitch + (this.locked ? st.y : 0), -1, 1);
-    i.roll = clamp(keyRoll + (this.locked ? st.x : 0), -1, 1);
-    i.gust = !!(k('ShiftLeft') || k('ShiftRight'));
+    i.pitch = clamp(keyPitch + (this.locked ? st.y : 0) + (this.touch?.pitch ?? 0) * this.invert, -1, 1);
+    i.roll = clamp(keyRoll + (this.locked ? st.x : 0) + (this.touch?.roll ?? 0), -1, 1);
+    i.gust = !!(k('ShiftLeft') || k('ShiftRight') || this.touch?.gust);
     i.level = level;
     return i;
   }

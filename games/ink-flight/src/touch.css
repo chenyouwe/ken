@@ -1,0 +1,52 @@
+.flight-touch {
+  position: fixed;
+  z-index: 5;
+  inset: auto max(18px, env(safe-area-inset-right)) max(19px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.flight-touch[hidden] { display: none; }
+.flight-stick, .flight-boost {
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 50%;
+  border: 1px solid #f9eed9b3;
+  box-shadow: 0 3px 14px #392b1b45, inset 0 0 0 4px #f7e7be23;
+}
+.flight-stick {
+  --size: clamp(94px, 27vw, 122px);
+  width: var(--size);
+  height: var(--size);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #503b275e 0 46%, #54412b72 47% 100%);
+}
+.flight-stick-thumb {
+  width: 45%;
+  height: 45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 29%, #fff5df, #d7bd8e);
+  box-shadow: 0 3px 8px #32210b70, inset 0 0 0 1px #fff6dc;
+  pointer-events: none;
+  transition: transform 120ms ease-out;
+}
+.flight-stick.held .flight-stick-thumb { transition: none; }
+.flight-boost {
+  --size: clamp(58px, 16vw, 74px);
+  width: var(--size);
+  height: var(--size);
+  aspect-ratio: 1;
+  color: #fff7e8;
+  background: #6b4938e8;
+  padding: 0;
+  font: 700 16px/1 system-ui, sans-serif;
+}
+.flight-boost[aria-pressed="true"] { background: #a86637; box-shadow: inset 0 0 0 4px #fff4d948; }
