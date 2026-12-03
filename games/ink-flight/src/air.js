@@ -7,7 +7,7 @@ import { canvas } from './draw/paper.js';
 import { drawCloud } from './draw/scenery.js';
 import { drawWind, drawBirds } from './draw/marks.js';
 import { sheetTexture, cloudMaterial, markMaterial } from './materials.js';
-import { THERMALS } from './flight.js';
+import { THERMALS } from './flight-model.js';
 import { LIGHT, WORLD } from './layout.js';
 
 // A pool of camera-facing quads rebuilt on the CPU each frame: one draw call.

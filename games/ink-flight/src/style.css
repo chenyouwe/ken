@@ -60,3 +60,8 @@ body.gallery #view, body.gallery #start, body.gallery #hint, body.gallery #hud {
 .gal figure { margin: 0; }
 .gal canvas { display: block; max-width: 100%; height: auto; }
 .gal figcaption { font: 11px/1.6 ui-monospace, monospace; color: #5a4a30; }
+
+[data-renderer="canvas2d"] #start { width: min(90vw, 340px); }
+[data-renderer="canvas2d"] #start .scrap { padding: 20px 14px; }
+[data-renderer="canvas2d"] #start-btn { font: 700 28px/1.4 system-ui, sans-serif; }
+[data-renderer="canvas2d"] #start p { font: 15px/1.5 system-ui, sans-serif; margin-top: 13px; white-space: normal; }

@@ -1,3 +1,5 @@
+import '@fontsource/kristi/400.css';
+import '@fontsource/caveat/latin-500.css';
 import { showTouchControls } from './touch.js';
 // Boot, loop, cameras, and the hooks the browser check uses.
 //
@@ -14,7 +16,8 @@ import { showTouchControls } from './touch.js';
 
 import * as THREE from 'three/webgpu';
 import { buildWorld } from './world.js';
-import { buildPlane, Flight, Chase } from './flight.js';
+import { buildPlane, Chase } from './flight.js';
+import { Flight } from './flight-model.js';
 import { Air } from './air.js';
 import { Sound } from './audio.js';
 import { Controls } from './input.js';
@@ -99,7 +102,7 @@ export async function boot(q, loader, onReady, { mobile, onContextLost }) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 9000);
-  const flight = new Flight(SPAWN);
+  const flight = new Flight(SPAWN, THREE.Vector3);
   const chase = new Chase(camera);
   chase.snap(flight);
 

@@ -1,3 +1,5 @@
+import '@fontsource/kristi/400.css';
+import '@fontsource/caveat/latin-500.css';
 // The loader is the first page of the sketchbook. A loose sheet lies on the
 // old paper and a pen draws a paper dart on it, one stroke after another, as
 // far as the real loading has got. When the world is ready the sheet folds

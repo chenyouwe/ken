@@ -7,7 +7,7 @@
 // carries on with the keyboard, and never jumps when it comes back.
 
 import { clamp } from './draw/rng.js';
-import { TUNE } from './flight.js';
+import { TUNE } from './flight-model.js';
 
 const CONTROL = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space'];
 
@@ -15,6 +15,7 @@ export class Controls {
   constructor(canvas, o = {}) {
     this.canvas = canvas;
     this.invert = o.invert ? -1 : 1;
+    this.pointerLock = o.pointerLock ?? true;
     this.on = o.on ?? (() => {});            // 'start' | 'pause' | 'resume' | 'key' | 'reset' | 'mute'
     this.keys = new Set();
     this.input = { pitch: 0, roll: 0, gust: false, level: false };
@@ -44,7 +45,7 @@ export class Controls {
   // a click: start if needed, and ask for the pointer
   engage() {
     if (!this.started) { this.started = true; this.on('start'); }
-    if (matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+    if (!this.pointerLock || (matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches)) {
       this.resume();
       return;
     }
