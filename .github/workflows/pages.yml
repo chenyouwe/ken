@@ -22,7 +22,7 @@ jobs:
       - name: Check out arcade source
         uses: actions/checkout@v5
         with:
-          ref: 49c06faeaa9603572de6c17b295df3ea9b5c5046
+          ref: 2494bdb108d1bd4a0020dc0a8d9ba8c0250a0997
           path: .arcade-source
           persist-credentials: false
       - uses: actions/setup-node@v5
@@ -31,6 +31,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
+            .arcade-source/package-lock.json
             .arcade-source/games/*/package-lock.json
       - uses: actions/configure-pages@v5
         id: pages
