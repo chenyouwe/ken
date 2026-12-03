@@ -10,7 +10,7 @@ if (game) {
   const name = game.name;
   const destination = gamePath(game);
   title.textContent = name;
-  document.title = name + ' · 婷宝游戏';
+  document.title = name + ' · 婷宝的游戏大厅';
   link.href = destination;
   link.hidden = false;
 
