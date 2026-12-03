@@ -60,12 +60,12 @@ export class GameEntity {
     return this.isFlashing() ? 0xff000080 : color;
   }
 
-  move(moveDir: Vec3): void {
+  move(moveDir: Vec3, strength = 1): void {
     moveDir[1] = 0;
     normalizeVec3(moveDir, moveDir);
     if (magnitudeVec3(moveDir) > 0.5) {
       scaleVec3(this.shape.angularVelocity, this.shape.angularVelocity, 0.5 * dt);
-      scaleAndAddVec3(this.shape.velocity, this.shape.velocity, moveDir, dt * this.accelerationPower);
+      scaleAndAddVec3(this.shape.velocity, this.shape.velocity, moveDir, dt * this.accelerationPower * strength);
       const speed = magnitudeVec3(this.shape.velocity);
       const maxSpeed = 48;
       if (speed > maxSpeed) {

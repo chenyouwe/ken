@@ -20,7 +20,7 @@ canvas {
 
 #touch-controls { display: none; }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   #touch-controls {
     position: fixed;
     z-index: 1;
@@ -30,9 +30,6 @@ canvas {
     align-items: flex-end;
     pointer-events: none;
   }
-  .directions { display: grid; grid-template-columns: repeat(3, minmax(44px, 50px)); gap: 4px; }
-  .directions button:first-child { grid-column: 2; }
-  .directions button:nth-child(2) { grid-column: 1; }
   .actions { display: flex; gap: 6px; }
   #touch-controls button {
     pointer-events: auto;
@@ -50,7 +47,7 @@ canvas {
   #touch-controls button:active { background: #7458a8; }
 }
 
-@media (pointer: coarse) and (orientation: landscape) {
+@media (any-pointer: coarse) and (orientation: landscape) {
   #touch-controls .actions { flex-direction: column; }
 }
 

@@ -1,5 +1,5 @@
 import './styles.css';
-import './input/touch';
+import { movement } from './input/touch';
 import { gameMusic } from './audio/music/game';
 import { titleMusic } from './audio/music/title';
 import { preloadAudio } from './audio/preload';
@@ -424,7 +424,11 @@ const handleGameInput = (): void => {
     moveDir[2] -= gamepad.axes[1];
   }
 
-  if (magnitudeVec3(moveDir) > 0) {
+  const touchStrength = Math.hypot(movement.x, movement.y);
+  if (touchStrength) {
+    setVec3(moveDir, movement.x, 0, -movement.y);
+    player.move(moveDir, touchStrength);
+  } else if (magnitudeVec3(moveDir) > 0) {
     player.move(moveDir);
   } else {
     const linearDamping = 0.001 ** dt;

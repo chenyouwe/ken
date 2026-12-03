@@ -1,3 +1,4 @@
+import { movement } from "../touch.js"
 import type { View3D } from "@pixi/3d"
 import { FixedLoop, Result } from "@typeonce/ritmo"
 import { Keyboard, Pointer } from "@typeonce/ritmo-browser"
@@ -109,8 +110,11 @@ export const makeHost = (options: HostOptions): HostControls => {
         keyboard: {
           ...keyboard,
           snapshot: () => {
-            const snapshot = keyboard.snapshot()
+            const keysNow = keyboard.snapshot()
             if (loading) return quiet
+            const snapshot = movement.x || movement.y
+              ? { ...keysNow, vectors: { ...keysNow.vectors, move: { ...movement } }, used: true }
+              : keysNow
             return flow.keys ? snapshot : { ...snapshot, actions: { ...snapshot.actions, pause: quiet.actions.pause, confirm: quiet.actions.confirm } }
           }
         },

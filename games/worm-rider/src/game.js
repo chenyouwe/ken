@@ -1,4 +1,4 @@
-import { showTouchControls } from './touch.js';
+import { showTouchControls, movement } from './touch.js';
 // Worm Rider: one scene, one loop. Ride the worm around the ring road and eat the haulers
 // before they make it back through the gate.
 import * as THREE from 'three';
@@ -59,6 +59,7 @@ addEventListener('resize', resize); resize();
 /* --------------------------------------------------------------- input */
 const keys = new Set(), orbit = { yaw: 0, pitch: 0, zoom: 1, drag: false, x: 0, y: 0 }; let auto = Q.get('auto') !== '0', idle = 0, started = false;
 const manual = () => { if (auto) { auto = false; $('auto').classList.remove('on'); } idle = 0; };
+if (matchMedia('(any-pointer: coarse)').matches) $('auto').textContent = '自动驾驶 · 拖动摇杆或按下潜接管';
 const begin = () => { if (started) return; started = true; sound.start(); $('title').classList.add('gone'); showTouchControls(true); };
 addEventListener('keydown', (e) => {
   if (e.repeat) return; begin(); keys.add(e.code);
@@ -227,11 +228,12 @@ function step(rdt) {
   idle += rdt; if (!auto && idle > 12) { auto = true; $('auto').classList.add('on'); }
   const n = nearestTruck(); let steer = 0, dive = false;
   if (n) { ai.closing += ((ai.prev - n.d) / Math.max(dt, 1e-3) - ai.closing) * Math.min(1, dt * 4); ai.prev = n.d; } else { ai.prev = 1e9; ai.closing = 0; }
+  if (movement.x) manual();
   if (auto) ({ steer, dive } = autopilot(dt, n));
   else {
     // yaw grows toward screen-left in the chase view, so the right key steers negative
     const key = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0); dive = keys.has('Space'); if (key || dive) idle = 0;
-    steer = clamp(-key + avoidance(sim.yaw) * 0.6, -1, 1);
+    steer = clamp(-clamp(key + movement.x, -1, 1) + avoidance(sim.yaw) * 0.6, -1, 1);
   }
   // attack assist: close to a hauler the worm leans into it by itself, and the last metres are magnetic
   let err = 0;

@@ -28,8 +28,6 @@ export let APP_CONFIG = {
     // resize_canvas: true,
     mapStates: {},
     relative_camera_enabled: true,
-    touch2keys: {},
-    touch_control_enabled: false,
 };
 
 document.APP_CONFIG = APP_CONFIG;

@@ -2,7 +2,6 @@ import * as kontra from "kontra/kontra.mjs";
 import {GameStateMachine} from "./GameState/GameStateMachine.js";
 import * as MenuStateMachine from "./Menu/MenuStateMachine.js";
 import {IntroGameState} from "./GameState/IntroGameState.js";
-import {APP_CONFIG} from "./config.js";
 
 document.addEventListener('DOMContentLoaded', function () {
     /**
@@ -27,16 +26,6 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('fullscreenchange', resize);
 
     resize();
-
-    // Enable touch controls on first touch input.
-    {
-        let listenForFirstTouchEvent = () => {
-            APP_CONFIG.touch_control_enabled = true;
-            window.removeEventListener('touchstart', listenForFirstTouchEvent);
-        };
-
-        window.addEventListener('touchstart', listenForFirstTouchEvent);
-    }
 
     let gameStateMachine = new GameStateMachine();
     gameStateMachine.pushState(new IntroGameState(gameStateMachine, context));

@@ -33,6 +33,9 @@ const escape = (value) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<'
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(gameOutput, { recursive: true });
+for (const file of ['joystick.js', 'joystick.css']) {
+  copyFileSync(path.join(gameRoot, file), path.join(gameOutput, file));
+}
 for (const { id } of games) {
   if (Object.hasOwn(viteGames, id)) buildViteGame(id, viteGames[id]);
   else if (!(await buildCompactGame(id, path.join(gameRoot, id), path.join(gameOutput, id)))) {

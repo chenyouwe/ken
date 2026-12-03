@@ -30,7 +30,7 @@ export let createRobot = function () {
             new SAT.Vector(40, -17.5),
             new SAT.Vector(0, -20),
         ]),
-        update: function (dt, controls) {
+        update: function (dt, controls, movement) {
             this.color = this.defaultColor;
             this.isMoving = false;
             this.isColliding = false;
@@ -114,8 +114,19 @@ export let createRobot = function () {
 
                 let isMoving = false;
 
+                if (movement.x || movement.y) {
+                    const throttle = -movement.y;
+                    const turn = movement.x;
+                    const rotation = turn * (Math.abs(throttle) > 0.25 ? rotationPerFrame : stopRotationPerFrame);
+                    this.polygon.pos.add(direction.multiply(multOneDirection * throttle));
+                    this.polygon.setAngle(this.polygon.angle + AM.deg2rad(rotation));
+                    leftAcceleration = Math.sign(throttle + turn);
+                    rightAcceleration = Math.sign(throttle - turn);
+                    isMoving = true;
+                }
+
                 // Move forwards.
-                if (leftAcceleration > 0 && rightAcceleration > 0) {
+                else if (leftAcceleration > 0 && rightAcceleration > 0) {
                     isMoving = true;
                     this.polygon.pos.add(direction.multiply(multOneDirection));
                 }

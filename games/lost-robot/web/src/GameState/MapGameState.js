@@ -7,8 +7,7 @@ import * as kontra from 'kontra/kontra.mjs';
 import {APP_CONFIG, RENDER_MODE_CUSTOM_RATIO, RENDER_MODE_SENSOR_RANGE} from "../config.js";
 import {Map} from "../Map.js";
 import * as Input from "../Input/Input.js";
-import {MultiTouchInput} from "../Input/MultiTouchInput.js";
-import {TouchToKeyboard} from "../Input/TouchToKeyboard.js";
+import {movement, showTouchControls} from "../Input/touch.js";
 import {createRobot} from "../Level/robot.js";
 import {Log} from "../Log.js";
 import {maps} from "../maps.js";
@@ -50,10 +49,7 @@ export class MapGameState extends GameState {
         this.context = context;
         this.levelId = 1;
 
-        this.multiTouchInput = new MultiTouchInput(context.canvas);
-
         this.transparency = 0;
-        this.touchToKeyboard = null;
 
         this.rememberedPoints = [];
         this.rememberedPointsPos = 0;
@@ -74,6 +70,7 @@ export class MapGameState extends GameState {
 
     onEnter() {
         super.onEnter();
+        this.onResume();
 
         kontra.on(EVENT_LEVEL_RESTART, this.EVENT_RESTART_LEVEL);
         kontra.on(EVENT_QUIT, this.EVENT_QUIT);
@@ -179,7 +176,18 @@ export class MapGameState extends GameState {
         });
     }
 
+    onResume() {
+        showTouchControls(true, () => {
+            this.gameStateMachine.pushState(new PauseMenuGameState(this.gameStateMachine));
+        });
+    }
+
+    onPause() {
+        showTouchControls(false);
+    }
+
     onExit() {
+        this.onPause();
         super.onExit();
 
         kontra.off(EVENT_LEVEL_RESTART, this.EVENT_RESTART_LEVEL);
@@ -187,17 +195,6 @@ export class MapGameState extends GameState {
     }
 
     update(dt) {
-        // Synchronize touch input.
-        {
-            if (this.touchToKeyboard === null && APP_CONFIG.touch_control_enabled) {
-                this.touchToKeyboard = new TouchToKeyboard();
-            }
-
-            if (this.touchToKeyboard !== null) {
-                this.touchToKeyboard.update(this.multiTouchInput);
-            }
-        }
-
         this.userInput.update();
 
         if (this.map.timerEnabled) {
@@ -233,7 +230,7 @@ export class MapGameState extends GameState {
             let oldPos = robot.polygon.pos.clone();
             let oldAngle = robot.polygon.angle;
 
-            robot.update(dt, this.userInput.state);
+            robot.update(dt, this.userInput.state, movement);
 
             let obstacles = this.map.obstacles.obstacles.slice().concat(this.map.doors);
 
@@ -351,8 +348,6 @@ export class MapGameState extends GameState {
         if (this.robot.disabled) {
             this.transparency += 1 / (60 * 2); // Needs two seconds at 60 UPS.
         }
-
-        this.multiTouchInput.tick();
     }
 
     render() {
@@ -586,10 +581,6 @@ export class MapGameState extends GameState {
 
             context.fillText(format_time(this.map.time * 1000), x, y);
             context.fillText(format_points(this.map.points), x, y + 32);
-        }
-
-        if (this.touchToKeyboard !== null) {
-            this.touchToKeyboard.render();
         }
 
         if (APP_CONFIG.DEBUG.render_log) {

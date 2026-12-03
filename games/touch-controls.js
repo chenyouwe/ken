@@ -1,14 +1,20 @@
 import './touch-controls.css';
+import './joystick.css';
+import { createJoystick } from './joystick.js';
 
 const keyName = code => ({ Space: ' ', Escape: 'Escape', Enter: 'Enter' })[code] ?? code.replace(/^Key/, '').toLowerCase();
 
-export function addTouchControls(groups) {
-  if (!matchMedia('(any-pointer: coarse)').matches) return () => {};
+export function addTouchControls(groups, joystickOptions) {
+  if (!matchMedia('(any-pointer: coarse)').matches && !navigator.maxTouchPoints) {
+    return { show: () => {}, movement: { x: 0, y: 0 } };
+  }
+  const joystick = createJoystick(joystickOptions);
   const pad = document.createElement('div');
   pad.className = 'arcade-touch';
   pad.hidden = true;
   pad.setAttribute('role', 'group');
   pad.setAttribute('aria-label', '触屏操作');
+  pad.append(joystick.element);
   const held = new Map();
   const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: keyName(code), bubbles: true }));
   function release(pointerId) {
@@ -49,8 +55,14 @@ export function addTouchControls(groups) {
   window.addEventListener('blur', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
   document.body.append(pad);
-  return visible => {
-    if (!visible) clear();
-    pad.hidden = !visible;
+  return {
+    movement: joystick.state,
+    show(visible) {
+      if (!visible) {
+        clear();
+        joystick.reset();
+      }
+      pad.hidden = !visible;
+    },
   };
 }

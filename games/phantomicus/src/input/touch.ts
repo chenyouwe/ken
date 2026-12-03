@@ -1,5 +1,10 @@
+import { createJoystick } from '../../../joystick.js';
 import { audioCtx } from '../audio/player';
 import { keys } from './keyboard';
+
+const joystick = createJoystick();
+export const movement = joystick.state;
+document.querySelector('#touch-controls')?.prepend(joystick.element);
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('#touch-controls button')) {
   const key = keys.get(Number(button.dataset.key));

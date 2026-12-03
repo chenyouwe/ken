@@ -46,7 +46,7 @@
   };
 
   let renderer, scene, camera, sun, hemi, sky, car, post, hud;
-  const input = { up: 0, down: 0, left: 0, right: 0, hand: 0, pSt: 0, pThr: 0, pBrk: 0, pHb: 0, pY: false };
+  const input = { up: 0, down: 0, left: 0, right: 0, hand: 0, touchSteer: 0, pSt: 0, pThr: 0, pBrk: 0, pHb: 0, pY: false };
 
   /* ================= sky ================= */
   const SKY_FRAG = `
@@ -638,7 +638,7 @@ void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = v
     const R = G.road;
     let thr, brk, st, hb;
     if (P.auto) { autopilot(dt); thr = input.thrA; brk = input.brkA; st = input.steerA; hb = 0; }
-    else { thr = Math.max(input.up, input.pThr); brk = Math.max(input.down, input.pBrk); st = U.clamp(input.left - input.right + input.pSt, -1, 1); hb = (input.hand || input.pHb) ? 1 : 0; }
+    else { thr = Math.max(input.up, input.pThr); brk = Math.max(input.down, input.pBrk); st = U.clamp(input.left - input.right + input.pSt - input.touchSteer, -1, 1); hb = (input.hand || input.pHb) ? 1 : 0; }
     if (G.touchMode && !P.auto && !brk && !hb) thr = Math.max(thr, U.clamp((27 - (P.vx * Math.sin(P.yaw) + P.vz * Math.cos(P.yaw))) * 0.5, 0, 1)); // phones: the car holds 60 mph by itself; the gas button is for more
     if (G.bot && !P.auto) { const o = G.bot(); thr = o.t; brk = o.b; st = o.s; hb = 0; } // test driver
     if (G.dead) { thr = 0; brk = 0.18; st = 0; hb = 0; } // wrecked: the car just rolls to a stop
@@ -965,10 +965,17 @@ void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = v
     window.addEventListener('keyup', e => { if (e.code === 'KeyE') { if (lookWas || performance.now() - lookT > 280) G.lookBack = false; return; } const k = map[e.code]; if (k) { if (G.slowmo) heldUp[k] = 1; else input[k] = 0; e.preventDefault(); } });
     window.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'home') return; if (G.attract && !(G.menu && G.menu.open)) { G.sound.start(); G.startGame(); } });
     window.addEventListener('blur', () => { G.lookBack = false; input.up = input.down = input.left = input.right = input.hand = 0; });
+    G.setTouchSteering = x => {
+      input.touchSteer = (G.intro || G.attract || G.menu?.open || G.won || G.dead) ? 0 : x;
+      if (input.touchSteer) {
+        G.sound.start();
+        P.auto = false;
+      }
+    };
     const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    if (touch && window.matchMedia('(pointer: coarse)').matches) {
+    if (touch && window.matchMedia('(any-pointer: coarse)').matches) {
       document.body.classList.add('touch'); G.touchMode = true;
-      const btns = Array.from(document.querySelectorAll('.tc')), HOLD = { left: 1, right: 1, up: 1, down: 1, hand: 1, look: 1 }, held = {};
+      const btns = Array.from(document.querySelectorAll('.tc')), HOLD = { up: 1, down: 1, hand: 1, look: 1 }, held = {};
       const btnAt = t => { const el = document.elementFromPoint(t.clientX, t.clientY); return el && el.closest ? el.closest('.tc') : null; };
       const scan = e => { // which hold-buttons have a finger on them right now
         const now = {}; for (const t of e.touches) { const bt = btnAt(t); if (bt) now[bt.dataset.k] = 1; }

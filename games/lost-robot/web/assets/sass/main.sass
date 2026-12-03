@@ -20,3 +20,22 @@ $screen-lg-min: 980px
 @import "scenes/level-menu"
 @import "scenes/main-menu"
 @import "scenes/pause-menu"
+
+.robot-touch:not([hidden])
+  position: fixed
+  z-index: 10
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))
+  display: flex
+  justify-content: space-between
+  align-items: end
+  pointer-events: none
+
+  button
+    pointer-events: auto
+    touch-action: manipulation
+    min-height: 44px
+    padding: 0 14px
+    border: 1px solid white
+    border-radius: 8px
+    background: #222b
+    color: white

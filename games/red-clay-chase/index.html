@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>红土追车</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="../joystick.css">
 <style>
+  #mobile-steering { display: none; position: fixed; z-index: 6; left: calc(14px + var(--sl)); bottom: calc(20px + var(--sb)); }
+  body.touch #mobile-steering { display: block; }
+  body.touch:is(.intro, .menu, .over, .attract) #mobile-steering { display: none; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; font-family: "Bahnschrift", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
   body { cursor: none; } body.menu { cursor: default; } /* no mouse cursor while driving, it returns with the settings menu */
@@ -21,7 +25,6 @@
     border: 1.5px solid rgba(255,255,255,0.38); color: rgba(255,255,255,0.9); font-size: 26px; line-height: 68px; text-align: center; }
   .tc.on { background: rgba(255,255,255,0.3); }
   body.touch .tc { display: block; }
-  #tL { left: 22px; bottom: 190px; } #tR { left: 104px; bottom: 190px; }
   #tG { right: 24px; bottom: 236px; } #tB { right: 106px; bottom: 164px; }
   #tH { right: 24px; bottom: 154px; width: 56px; height: 56px; line-height: 56px; font-size: 14px; font-weight: 700; }
   #tX { right: 16px; top: 14px; width: 44px; height: 44px; line-height: 44px; font-size: 20px; }
@@ -115,7 +118,6 @@
     #compass { width: 280px; top: 6px; }
     #speedo { transform: scale(0.72); transform-origin: right bottom; right: 8px; bottom: 0; }
     #hp { right: 12px; bottom: 50px; width: 90px; } #stars i { width: 20px; height: 20px; } #stars { top: 12px; } body.touch #stars { top: 62px; }
-    #tL { left: 14px; bottom: 132px; } #tR { left: 94px; bottom: 132px; }
     #tG { right: 16px; bottom: 176px; } #tB { right: 96px; bottom: 112px; } #tH { right: 18px; bottom: 106px; }
   }
   /* ================= phones and tablets (body.touch): one layout, nothing overlaps =================
@@ -130,8 +132,6 @@
   body.touch #goal { top: calc(90px + var(--st)); right: calc(14px + var(--sr)); font-size: 11px; }
   body.touch #tM, body.touch #tX, body.touch #tV, body.touch #tA { top: calc(12px + var(--st)); width: 42px; height: 42px; line-height: 40px; font-size: 18px; }
   body.touch #tM { right: calc(12px + var(--sr)); } body.touch #tX { right: calc(62px + var(--sr)); } body.touch #tV { right: calc(112px + var(--sr)); } body.touch #tA { right: calc(162px + var(--sr)); }
-  body.touch #tL, body.touch #tR, body.touch #tB, body.touch #tG { width: 78px; height: 78px; line-height: 78px; font-size: 28px; bottom: calc(20px + var(--sb)); }
-  body.touch #tL { left: calc(14px + var(--sl)); } body.touch #tR { left: calc(102px + var(--sl)); }
   body.touch #tG { right: calc(14px + var(--sr)); } body.touch #tB { right: calc(102px + var(--sr)); }
   body.touch #tH { right: calc(26px + var(--sr)); bottom: calc(110px + var(--sb)); width: 54px; height: 54px; line-height: 54px; }
   body.touch.menu .tc, body.touch.over .tc, body.touch.attract .tc { opacity: 0; pointer-events: none; }
@@ -143,8 +143,6 @@
   body.touch #overPanel { padding: 20px 22px 18px; } body.touch #overPanel h1 { font-size: 24px; } body.touch #overStats { font-size: 12px; }
   @media (orientation: portrait) {
     body.touch #minimap { width: 130px; height: 74px; } body.touch #fps { top: calc(92px + var(--st)); }
-    body.touch #tL, body.touch #tR, body.touch #tB, body.touch #tG { width: 70px; height: 70px; line-height: 70px; }
-    body.touch #tL { left: calc(10px + var(--sl)); } body.touch #tR { left: calc(86px + var(--sl)); }
     body.touch #tG { right: calc(10px + var(--sr)); } body.touch #tB { right: calc(86px + var(--sr)); }
     body.touch #tH { right: calc(18px + var(--sr)); bottom: calc(100px + var(--sb)); }
     body.touch #speedo { bottom: calc(100px + var(--sb)); } body.touch #hp { bottom: calc(150px + var(--sb)); }
@@ -159,8 +157,7 @@
 <canvas id="minimap"></canvas>
 <canvas id="speedo"></canvas>
 <canvas id="compass"></canvas>
-<div class="tc" id="tL" data-k="left">&#9664;</div>
-<div class="tc" id="tR" data-k="right">&#9654;</div>
+<div id="mobile-steering"></div>
 <div class="tc" id="tG" data-k="up">&#9650;</div>
 <div class="tc" id="tB" data-k="down">&#9660;</div>
 <div class="tc" id="tH" data-k="hand">手刹</div>
@@ -211,5 +208,6 @@
 <script src="js/game.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>
+<script type="module" src="js/touch.js"></script>
 </body>
 </html>
