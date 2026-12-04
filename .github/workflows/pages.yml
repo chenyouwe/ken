@@ -22,7 +22,7 @@ jobs:
       - name: Check out arcade source
         uses: actions/checkout@v5
         with:
-          ref: 2c5125b7fa4577fd13c8137c14196f42dae7e761
+          ref: b344177dd266c20025bc830f228f415ebb20008f
           path: .arcade-source
           persist-credentials: false
       - uses: actions/setup-node@v5
