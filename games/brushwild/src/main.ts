@@ -8,7 +8,7 @@ import { h, render } from 'preact';
 import { DEVICE } from './core/device.js';
 import { VIEWS } from './config.js';
 import { Game } from './game/game';
-import { PaperRenderer } from './gfx/paperRenderer.js';
+import { MobileRenderer } from './gfx/mobileRenderer.js';
 import { SaveStore } from './game/save/store';
 import { newCharacter, type Character } from './game/state/character';
 import { CLASSES } from './game/content/classes';
@@ -40,8 +40,8 @@ try {
   const requested = params.get('render');
   const phone = DEVICE.touch || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const paper = requested === 'paper' || (integrated && requested !== '3d' && phone);
-  const Backend = paper ? PaperRenderer : (await import('./gfx/renderer.js')).Renderer;
+  const mobileGraphics = requested === 'mobile' || (integrated && requested !== '3d' && phone);
+  const Backend = mobileGraphics ? MobileRenderer : (await import('./gfx/renderer.js')).Renderer;
   const fresh = params.has('new');
   if (fresh) {
     const cleaned = new URL(location.href);
@@ -53,21 +53,29 @@ try {
 
   const game = new Game(canvas, {
     seed: account.seed, touch: DEVICE.touch, integrated, settings, char: preview,
-    createRenderer: (world) => paper
-      ? new PaperRenderer(canvas, world)
+    createRenderer: (world) => mobileGraphics
+      ? new MobileRenderer(canvas, world)
       : new Backend(canvas, world, { lite: DEVICE.touch || settings.quality === 'low' || (integrated && settings.quality === 'auto') }),
     persist: (c) => store.saveCharacter(c, account),
     stash: account.stash,
     persistAccount: () => store.saveAccount(account),
   });
   (window as unknown as { __game: Game }).__game = game;
-  document.body.dataset.renderer = paper ? 'paper' : 'webgl';
-  if (!paper && integrated) canvas.addEventListener('webglcontextlost', (event) => {
+  document.body.dataset.renderer = mobileGraphics ? 'mobile-3d' : 'webgl';
+  if (integrated) canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     game.save();
-    const fallback = new URL(location.href);
-    fallback.searchParams.set('render', 'paper');
-    location.replace(fallback);
+    game.graphicsLost = true;
+    if (!mobileGraphics) {
+      const fallback = new URL(location.href);
+      fallback.searchParams.set('render', 'mobile');
+      location.replace(fallback);
+      return;
+    }
+    const boot = document.getElementById('arcade-boot')!;
+    boot.querySelector('[role="status"]')!.textContent = '3D 图形连接已中断，请重新进入。';
+    boot.querySelector('a')!.textContent = '重新进入轻量 3D';
+    boot.hidden = false;
   }, { once: true });
   initSettings(settings, game);
   bindGame(game);
@@ -89,7 +97,7 @@ try {
     ui.screen.value = 'game';
     game.begin();
     const [pitch, distance] = c.view ?? [VIEWS.behind[0], VIEWS.behind[1] * (game.touch ? 0.9 : 1)];
-    if (paper) game.camera.distance = distance;
+    if (mobileGraphics) Object.assign(game.camera, { pitch, distance });
     Object.assign(game.camera.goal, { pitch, distance });
     game.player.yaw = Math.PI - game.camera.goal.yaw;
     setTimeout(layout, 30);

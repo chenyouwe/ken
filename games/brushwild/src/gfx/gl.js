@@ -34,6 +34,7 @@ function compile(gl, type, source, label) {
 }
 
 const SETTERS = {
+  0x8b5c: (gl, l, v) => gl.uniformMatrix4fv(l, false, v),
   0x1406: (gl, l, v, n) => (n > 1 || v.length ? gl.uniform1fv(l, v) : gl.uniform1f(l, v)),
   0x8b50: (gl, l, v) => gl.uniform2fv(l, v),
   0x8b51: (gl, l, v) => gl.uniform3fv(l, v),

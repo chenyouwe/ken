@@ -2,8 +2,7 @@ import { GAME } from '../config.js';
 import { damp } from '../core/math.js';
 import { World } from '../world/world.js';
 import type { Renderer } from '../gfx/renderer.js';
-import { PaperRenderer } from '../gfx/paperRenderer.js';
-import { PaperCamera } from '../gfx/paperCamera.js';
+import { MobileRenderer } from '../gfx/mobileRenderer.js';
 import { Camera } from '../gfx/camera.js';
 import { EventBus } from '../engine/events';
 import { Input } from '../engine/input';
@@ -45,7 +44,7 @@ export interface GameOptions {
   seed: number;
   touch: boolean;
   integrated?: boolean;
-  createRenderer: (world: World) => Renderer | PaperRenderer;
+  createRenderer: (world: World) => Renderer | MobileRenderer;
   settings: Settings;
   char: Character;
   persist: (char: Character) => void;
@@ -65,7 +64,7 @@ export class Game {
 
   world: World;
   readonly overworld: World;
-  readonly renderer: Renderer | PaperRenderer;
+  readonly renderer: Renderer | MobileRenderer;
   readonly camera: Camera;
   readonly env: Env;
   readonly entities = new Entities();
@@ -81,6 +80,7 @@ export class Game {
   started = false;
   menuPause = false;
   venueActive = false;
+  graphicsLost = false;
   enterVenue?: () => boolean;
   time = 0;
   private saveTimer = 8;
@@ -123,7 +123,7 @@ export class Game {
     this.overworld = new World(o.seed, undefined, o.integrated);
     this.world = this.overworld;
     this.renderer = o.createRenderer(this.world);
-    this.camera = this.renderer instanceof PaperRenderer ? new PaperCamera() : new Camera();
+    this.camera = new Camera();
     this.env = createEnv();
     this.biome = this.world.biome(0, 0);
 
@@ -179,15 +179,15 @@ export class Game {
   }
 
   fillWorld(): void {
-    if (this.renderer instanceof PaperRenderer) return;
+    if (this.renderer instanceof MobileRenderer) return;
     const p = this.player;
     while (this.renderer.worldTex.update(p.x, p.z, 16) > 0) {}
   }
 
-  get paperMode(): boolean { return this.renderer instanceof PaperRenderer; }
+  get mobileGraphics(): boolean { return this.renderer instanceof MobileRenderer; }
 
   refreshTerrain(cx: number, cz: number): void {
-    if (this.renderer instanceof PaperRenderer) this.renderer.refreshTerrain(cx, cz);
+    if (this.renderer instanceof MobileRenderer) this.renderer.refreshTerrain(cx, cz);
     else this.renderer.worldTex.refresh(cx, cz);
   }
 
@@ -196,7 +196,7 @@ export class Game {
     this.input.keyBindings = s.keys;
     this.input.padBindings = s.pad;
     this.reducedMotion = wantsLessMotion(s);
-    if (!(this.renderer instanceof PaperRenderer)) {
+    if (!(this.renderer instanceof MobileRenderer)) {
       if (s.quality !== 'auto') this.renderer.quality = s.quality;
       this.renderer.steady = s.steadyLines;
     }
@@ -213,13 +213,13 @@ export class Game {
     let last = performance.now();
     const tick = (now: number) => {
       requestAnimationFrame(tick);
-      const cap = this.paperMode ? 30 : this.settings.fpsCap;
+      const cap = this.mobileGraphics ? 30 : this.settings.fpsCap;
       if (cap && now - this.lastFrame < 1000 / cap - 1.5) return;
       this.lastFrame = now;
       const ms = now - last;
       last = now;
       this.fps += (1000 / Math.max(1, ms) - this.fps) * 0.05;
-      if (!this.venueActive && !document.hidden) this.frame(Math.min(ms / 1000, 0.05), ms);
+      if (!this.venueActive && !this.graphicsLost && !document.hidden) this.frame(Math.min(ms / 1000, 0.05), ms);
     };
     requestAnimationFrame(tick);
   }
@@ -275,8 +275,8 @@ export class Game {
     w.prune(p.x, p.z);
     this.camera.still = this.reducedMotion;
     this.camera.update(real, [p.x, p.y + 1.0, p.z], this.renderer.size.cssW / this.renderer.size.cssH, (x: number, z: number) => w.surface(x, z));
-    if (this.renderer instanceof PaperRenderer) {
-      this.renderer.render(this.view.buildPaper(), this.entities.list);
+    if (this.renderer instanceof MobileRenderer) {
+      this.renderer.render(this.view.buildMobile(), this.entities.list);
     } else {
       this.renderer.worldTex.update(p.x, p.z, 2);
       if (!this.warmed && !this.started && !this.touch) this.warmed = this.renderer.warm();

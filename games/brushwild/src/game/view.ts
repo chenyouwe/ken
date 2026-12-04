@@ -98,7 +98,7 @@ export class View {
     return f;
   }
 
-  buildPaper() {
+  buildMobile() {
     this.markTarget();
     this.game.fx.write();
     this.minimap();
