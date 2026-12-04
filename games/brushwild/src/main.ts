@@ -38,9 +38,7 @@ try {
   const integrated = document.documentElement.dataset.world === 'brushwild';
   const params = new URLSearchParams(location.search);
   const requested = params.get('render');
-  const phone = DEVICE.touch || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const mobileGraphics = requested === 'mobile' || (integrated && requested !== '3d' && phone);
+  const mobileGraphics = requested === 'mobile' || (integrated && requested !== '3d');
   const Backend = mobileGraphics ? MobileRenderer : (await import('./gfx/renderer.js')).Renderer;
   const fresh = params.has('new');
   if (fresh) {

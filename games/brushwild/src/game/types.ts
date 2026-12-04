@@ -1,3 +1,4 @@
+import type { Ride } from './state/expedition';
 import type { Character } from './state/character';
 import type { Build } from './rules/build';
 import type { ItemInstance } from './rules/items';
@@ -48,6 +49,7 @@ export interface EntityBase {
   name: string; level: number;
   pose?: [number, number, number, number];
   marked?: boolean;
+  ride?: Ride;
   face?: number;
   tint?: Vec3 | null;
 }
@@ -123,6 +125,7 @@ export interface AIState {
 }
 
 export interface Monster extends Actor {
+  duelist?: boolean;
   kind: 'monster';
   def: import('./content/monsters').MonsterDef;
   defId: string;

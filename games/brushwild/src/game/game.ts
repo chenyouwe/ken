@@ -1,3 +1,4 @@
+import { settlementStructures } from '../world/settlement.js';
 import { GAME } from '../config.js';
 import { damp } from '../core/math.js';
 import { World } from '../world/world.js';
@@ -10,7 +11,7 @@ import { Rng } from '../engine/rng';
 import type { Settings } from '../settings/settings';
 import { wantsLessMotion } from '../settings/settings';
 import type { GameEvents } from './events';
-import type { Monster, Player } from './types';
+import type { EntityBase, Monster, Player } from './types';
 import type { Character } from './state/character';
 import type { ItemInstance } from './rules/items';
 import { Entities } from './entities';
@@ -79,9 +80,12 @@ export class Game {
   paused = true;
   started = false;
   menuPause = false;
-  venueActive = false;
   graphicsLost = false;
   enterVenue?: () => boolean;
+  expeditionMove?: (dt: number) => boolean;
+  expeditionActors: EntityBase[] = [];
+  expeditionSafePosition: { x: number; z: number } | null = null;
+  expeditionParry?: (monster: Monster) => boolean;
   time = 0;
   private saveTimer = 8;
   private warmed = false;
@@ -164,6 +168,7 @@ export class Game {
     if (this.world !== this.overworld) this.useWorld(this.overworld);
     if (char.zone.kind === 'dungeon') { char.pos = { x: char.zone.x + 1.5, z: char.zone.z + 4.2 }; char.zone = { kind: 'overworld' }; }
     this.player = this.entities.add(makePlayer(this, char));
+    this.updateWorkshop();
     this.hour = char.hour;
     for (const s of this.systems) s.reset?.();
     this.playerSystem.recompile(true);
@@ -182,6 +187,16 @@ export class Game {
     if (this.renderer instanceof MobileRenderer) return;
     const p = this.player;
     while (this.renderer.worldTex.update(p.x, p.z, 16) > 0) {}
+  }
+
+  updateWorkshop(): void {
+    const town = this.overworld.sites.siteAt(0, 0);
+    town.workshop = settlementStructures(this.player.char.expedition.buildings);
+    town.built = null;
+    for (const z of [-38, -23]) {
+      const [cx, cz] = this.overworld.refreshAt(-12, z);
+      if (this.world === this.overworld) this.refreshTerrain(cx, cz);
+    }
   }
 
   get mobileGraphics(): boolean { return this.renderer instanceof MobileRenderer; }
@@ -219,7 +234,7 @@ export class Game {
       const ms = now - last;
       last = now;
       this.fps += (1000 / Math.max(1, ms) - this.fps) * 0.05;
-      if (!this.venueActive && !this.graphicsLost && !document.hidden) this.frame(Math.min(ms / 1000, 0.05), ms);
+      if (!this.graphicsLost && !document.hidden) this.frame(Math.min(ms / 1000, 0.05), ms);
     };
     requestAnimationFrame(tick);
   }
@@ -255,10 +270,6 @@ export class Game {
     }
     this.entities.sweep();
     this.bus.emit('frame', real);
-    if (this.venueActive) {
-      this.input.endFrame();
-      return;
-    }
 
     this.biome = w.biome(p.x, p.z);
     updateEnv(this.env, this.hour, this.biome.rock);
@@ -274,9 +285,9 @@ export class Game {
 
     w.prune(p.x, p.z);
     this.camera.still = this.reducedMotion;
-    this.camera.update(real, [p.x, p.y + 1.0, p.z], this.renderer.size.cssW / this.renderer.size.cssH, (x: number, z: number) => w.surface(x, z));
+    this.camera.update(real, [p.x, p.y + 1.0 + (p.ride ? p.lift * .64 : 0), p.z], this.renderer.size.cssW / this.renderer.size.cssH, (x: number, z: number) => w.surface(x, z));
     if (this.renderer instanceof MobileRenderer) {
-      this.renderer.render(this.view.buildMobile(), this.entities.list);
+      this.renderer.render(this.view.buildMobile(), this.expeditionActors.length ? [...this.entities.list, ...this.expeditionActors] : this.entities.list);
     } else {
       this.renderer.worldTex.update(p.x, p.z, 2);
       if (!this.warmed && !this.started && !this.touch) this.warmed = this.renderer.warm();
@@ -293,7 +304,7 @@ export class Game {
     const p = this.player;
     if (!p || !this.started) return;
     const c = p.char;
-    if (this.world === this.overworld) c.pos = { x: p.x, z: p.z };
+    if (this.world === this.overworld) c.pos = this.expeditionSafePosition ?? { x: p.x, z: p.z };
     c.hour = this.hour;
     c.hp = p.hp;
     c.resource = p.resource;

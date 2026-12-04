@@ -1,3 +1,4 @@
+import { cleanExpedition } from '../state/expedition';
 import type { ClassId } from '../types';
 import { EQUIP_SLOTS } from '../types';
 import { BAG_SIZE, BAR_SIZE, newCharacter, newJourney, type Character, type Bounty } from '../state/character';
@@ -65,6 +66,7 @@ export function sanitizeCharacter(raw: unknown): Character | null {
   c.tally = { ...base.tally, ...(r.tally ?? {}) };
   c.materials = { ...(r.materials ?? {}) };
   c.quests = { ...(r.quests ?? {}) };
+  c.expedition = cleanExpedition(r.expedition);
   c.bag = Array.from({ length: BAG_SIZE }, (_, i) => r.bag?.[i] ?? null);
   c.bar = Array.from({ length: BAR_SIZE }, (_, i) => r.bar?.[i] ?? null);
   c.equipment = {};

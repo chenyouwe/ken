@@ -4,6 +4,7 @@ import { generateItem, starterItem } from '../rules/items';
 import { buildTree, pointsEarned, pointsSpent } from '../rules/tree';
 import { CLASSES } from '../content/classes';
 import { BASE, slotsFor } from '../content/items';
+import { cleanExpedition, type ExpeditionSave } from './expedition';
 import { Rng } from '../../engine/rng';
 
 export const BAG_SIZE = 33;
@@ -65,6 +66,7 @@ export interface Character {
   difficulty: Difficulty;
   journey: Journey;
   quests: Record<string, QuestProgress>;
+  expedition: ExpeditionSave;
   zone: ZoneRef;
   pos: { x: number; z: number };
   hour: number;
@@ -114,6 +116,7 @@ export function newCharacter(classId: ClassId, name: string, seed = Date.now()):
     difficulty: 'normal',
     journey: newJourney(),
     quests: {},
+    expedition: cleanExpedition(),
     zone: { kind: 'overworld' },
     pos: { x: 3.5, z: 6.5 },
     hour: 9.5,

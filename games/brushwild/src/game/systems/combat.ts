@@ -138,6 +138,7 @@ export class Combat {
     const g = this.game, p = g.player;
     if (p.dead) return false;
     if (p.invuln > 0) { if (!quiet) g.bus.emit('miss', { target: p, text: '免疫' }); return false; }
+    if (g.expeditionParry?.(m)) return false;
     const night = 1 + 0.2 * g.stakes.night();
     const res = resolveHit(this.monsterAttacker(m), this.heroDefender(Math.hypot(p.x - m.x, p.z - m.z)), {
       base: m.atk * mult * night * (0.85 + g.rng.next() * 0.3), element, tags: [], canCrit: false,

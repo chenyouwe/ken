@@ -106,6 +106,22 @@ export function actorModel(out, actor) {
   if (r < .01 || actor.gone) return;
   const base = y + lift;
   const h = height * scale * grow, facing = -yaw;
+  if (actor.ride) {
+    const type = actor.ride;
+    if (type === 'worm') {
+      for (let segment = 0; segment < 5; segment += 1) {
+        mesh(out, jewel, jewelFaces, x + Math.sin(yaw) * segment * .58, base, z - Math.cos(yaw) * segment * .58,
+          .58 - .045 * segment, .65, .57, facing, [.75,.49,.25]);
+      }
+    } else if (type === 'flight' || type === 'courier') {
+      box(out, x, base+.13, z, 1.75, .1, .35, facing, [.75,.70,.51]);
+      box(out, x, base+.1, z, .32, .34, 1.16, facing, type === 'courier' ? BRICK : [.72,.79,.75]);
+    } else {
+      box(out, x, base, z, .62, .48, .96, facing, type === 'race' ? [.29,.39,.55] : BRICK);
+      box(out, x, base+.48, z, .47, .24, .4, facing, [.63,.75,.74]);
+    }
+    return;
+  }
   if (kind === 'player' || kind === 'npc') {
     const step = Math.min(1, actor.move) * Math.sin(actor.walk) * r * .36;
     const c = Math.cos(facing), s = Math.sin(facing);

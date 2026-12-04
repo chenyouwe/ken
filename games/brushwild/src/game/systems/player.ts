@@ -89,6 +89,7 @@ export class PlayerSystem {
     p.invuln = Math.max(0, p.invuln - dt);
     if (p.dead) return this.updateDead(dt);
     this.recompile();
+    if (g.expeditionMove?.(dt)) return;
 
     if (p.action) {
       p.actionT += dt / p.actionDur;

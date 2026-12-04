@@ -5,7 +5,6 @@ import path from 'node:path';
 import { games } from '../catalog.js';
 import { venues } from '../games/brushwild/src/world/venues.js';
 import { viteGames } from './game-builds.mjs';
-import { buildCompactGame } from './compact-games.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const output = path.join(root, 'dist', 'arcade');
@@ -38,31 +37,21 @@ if (venues.length !== ids.size || new Set(venues.map(venue => venue.id)).size !=
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(gameOutput, { recursive: true });
-for (const file of ['joystick.js', 'joystick.css', 'town-exit.js']) {
-  copyFileSync(path.join(gameRoot, file), path.join(gameOutput, file));
-}
+buildViteGame('brushwild', viteGames.brushwild);
+const entry = path.join(gameOutput, 'brushwild', 'index.html');
+const html = readFileSync(entry, 'utf8');
+const homepage = html
+  .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-world="brushwild">')
+  .replaceAll(/(src|href)="\.\//g, '$1="./games/brushwild/');
+if (!homepage.includes('data-world="brushwild"')) throw new Error('Missing Brushwild world marker.');
+writeFileSync(path.join(output, 'index.html'), homepage);
+const redirect = readFileSync(path.join(root, 'play.html'), 'utf8');
+writeFileSync(path.join(output, 'play.html'), redirect);
+writeFileSync(entry, redirect.replaceAll('./', '../../'));
+const notices = path.join(output, 'licenses');
+mkdirSync(notices);
 for (const { id } of games) {
-  if (Object.hasOwn(viteGames, id)) buildViteGame(id, viteGames[id]);
-  else if (!(await buildCompactGame(id, path.join(gameRoot, id), path.join(gameOutput, id)))) {
-    cpSync(path.join(gameRoot, id), path.join(gameOutput, id), { recursive: true });
-  }
-  const entry = path.join(gameOutput, id, 'index.html');
-  if (!existsSync(entry)) throw new Error('Missing game entry: ' + id);
-  const html = readFileSync(entry, 'utf8');
-  if (id === 'brushwild') {
-    const homepage = html
-      .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-world="brushwild">')
-      .replaceAll(/(src|href)="\.\//g, '$1="./games/brushwild/');
-    if (!homepage.includes('data-world="brushwild"')) throw new Error('Missing Brushwild world marker.');
-    writeFileSync(path.join(output, 'index.html'), homepage);
-    continue;
-  }
-  const withExit = html.replace(/<\/head>/i, '<script type="module" src="../town-exit.js"></script>\n</head>');
-  if (withExit === html) throw new Error('Could not add map exit: ' + id);
-  writeFileSync(entry, withExit);
-}
-for (const file of [
-  'style.css', 'favicon.png', 'play.html', 'play.js', 'catalog.js',
-]) {
-  copyFileSync(path.join(root, file), path.join(output, file));
+  if (id === 'brushwild') continue;
+  const license = path.join(gameRoot, id, 'LICENSE');
+  if (existsSync(license)) copyFileSync(license, path.join(notices, id + '.txt'));
 }

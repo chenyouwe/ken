@@ -43,7 +43,7 @@ export class MonsterAI {
       let dx = 0, dz = 0;
       const toP = Math.hypot(p.x - m.x, p.z - m.z);
       const fromHome = Math.hypot(m.x - ai.hx, m.z - ai.hz);
-      const fair = !p.dead && !p.safe;
+      const fair = !p.dead && (!p.safe || m.duelist === true);
       this.affixes(m, dt, toP);
 
       if (held) {

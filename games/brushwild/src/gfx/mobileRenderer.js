@@ -14,15 +14,18 @@ layout(location=1) in vec3 aColor;
 uniform mat4 uView;
 uniform vec3 uFocus;
 out vec3 vColor;
+out vec2 vLand;
 out float vDistance;
 void main() {
   gl_Position = uView * vec4(aPos, 1.0);
   vColor = aColor;
+  vLand = aPos.xz;
   vDistance = distance(aPos.xz, uFocus.xz);
 }
 `;
 const FRAGMENT = `
 in vec3 vColor;
+in vec2 vLand;
 in float vDistance;
 out vec4 outColor;
 uniform vec3 uFog;
@@ -31,6 +34,17 @@ uniform float uMap;
 void main() {
   float hatch = 0.96 + 0.04 * step(1.0, mod(gl_FragCoord.x + 2.0 * gl_FragCoord.y, 3.0));
   vec3 color = vColor * hatch * mix(1.0, 0.58, uNight);
+  if (uMap < .5) {
+    float redClay = (1.0 - smoothstep(9.0, 23.0, distance(vLand, vec2(44.0, -4.0))));
+    float nightRoad = (1.0 - smoothstep(8.0, 23.0, distance(vLand, vec2(10.0, 40.0))));
+    float dune = (1.0 - smoothstep(9.0, 24.0, distance(vLand, vec2(-43.0, -5.0))));
+    float ruin = (1.0 - smoothstep(5.0, 15.0, distance(vLand, vec2(-24.0, -22.0))));
+    float wash = .94 + .06 * sin(vLand.y * 7.0 + sin(vLand.x * 1.3));
+    color = mix(color, vec3(.63,.31,.21) * wash, .38 * redClay);
+    color = mix(color, vec3(.36,.43,.66) * hatch, .39 * nightRoad);
+    color = mix(color, vec3(.82,.65,.40) * wash, .46 * dune);
+    color = mix(color, vec3(.38,.36,.42) * hatch, .44 * ruin);
+  }
   outColor = vec4(mix(color, uFog, smoothstep(42.0, 88.0, vDistance) * (1.0 - uMap)), 1.0);
 }
 `;

@@ -139,7 +139,7 @@ export function createWorldGen(seed, integrated = false) {
 
   function structureProps(site) {
     if (site.built) return site.built;
-    site.built = site.structures.map((s, i) => {
+    site.built = [...site.structures, ...(site.workshop ?? [])].map((s, i) => {
       const def = propById(s.id);
       return {
         def, type: def.type, x: s.x, y: height(s.x, s.z) - 0.04, z: s.z, scale: s.scale || 1,
