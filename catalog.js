@@ -18,3 +18,4 @@ export const games = [
 ];
 
 export const gamePath = game => './games/' + game.id + '/index.html' + (game.query ?? '');
+export const scenePath = game => './play.html?game=' + encodeURIComponent(game.id);

@@ -2,23 +2,23 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6f1">
-  <title>游戏加载 · 婷宝的游戏大厅</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#27233a">
+  <title>婷宝的失物小镇</title>
   <link rel="icon" href="./favicon.png">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./play.js"></script>
 </head>
-<body class="launch">
-  <main class="launch-panel">
-    <h1 id="game-title">准备打开游戏</h1>
-    <p id="launch-status" role="status">正在查找试玩地址…</p>
-    <progress id="launch-progress" aria-label="准备打开游戏" hidden></progress>
-    <div class="launch-actions">
-      <a class="launch-link" id="launch-link" hidden>手动打开游戏</a>
-      <a class="launch-back" href="./">返回大厅</a>
+<body class="scene">
+  <header class="scene-bar">
+    <a id="exit-scene" href="./">← 返回地图</a>
+    <h1 id="scene-title">小镇场景</h1>
+  </header>
+  <main id="scene-stage">
+    <div id="scene-load">
+      <p id="scene-status" role="status">正在加载玩法…</p>
+      <button id="scene-retry" type="button" hidden>重新加载</button>
     </div>
-    <noscript><p>启用 JavaScript 后即可从本页打开游戏。</p></noscript>
   </main>
 </body>
 </html>

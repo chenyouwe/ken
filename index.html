@@ -2,26 +2,32 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6f1">
-  <title>婷宝的游戏大厅</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5ecd9">
+  <title>婷宝的失物小镇</title>
   <link rel="icon" href="./favicon.png">
   <link rel="stylesheet" href="./style.css">
-  <script src="./lobby.js" defer></script>
+  <link rel="stylesheet" href="./games/joystick.css">
+  <script type="module" src="./town.js"></script>
 </head>
-<body class="lobby">
-  <header class="top">
-    <a class="brand" href="./"><span aria-hidden="true">婷</span>婷宝的游戏大厅</a>
+<body class="town">
+  <header class="town-header">
+    <h1>婷宝的失物小镇</h1>
+    <button id="fast-travel" type="button" hidden>回到广场</button>
+    <span id="town-progress">探访 0 / 16</span>
   </header>
-  <main class="library">
-    <div class="library-heading">
-      <h1>游戏大厅</h1>
-      <p><!-- game-count --> 款网页游戏</p>
+  <main id="viewport" aria-label="小镇地图">
+    <div id="world">
+      <canvas id="terrain" width="1440" height="1080" aria-hidden="true"></canvas>
+      <div id="landmarks" aria-label="小镇地点"></div>
+      <div id="walker" aria-hidden="true"><span></span></div>
     </div>
-    <p id="lobby-status" class="lobby-status" role="status" hidden></p>
-    <ul class="games">
-      <!-- game-cards -->
-    </ul>
+    <p id="journal" aria-live="polite"></p>
+    <div id="town-controls">
+      <p id="town-hint" role="status">点地面行走，靠近地点后可以进入。</p>
+      <button id="enter-scene" type="button" hidden></button>
+    </div>
+    <noscript><p>启用 JavaScript 后即可探索小镇。</p></noscript>
   </main>
 </body>
 </html>
