@@ -235,7 +235,7 @@ export class Game {
       const cap = this.mobileGraphics || (!(this.renderer instanceof MobileRenderer) && this.renderer.bounded) ? 30 : this.settings.fpsCap;
       if (cap && now - this.lastFrame < 1000 / cap - 1.5) return;
       this.lastFrame = now;
-      const ms = now - last;
+      const ms = Math.max(0, now - last);
       last = now;
       this.fps += (1000 / Math.max(1, ms) - this.fps) * 0.05;
       if (!this.graphicsLost && !document.hidden) this.frame(Math.min(ms / 1000, 0.05), ms);

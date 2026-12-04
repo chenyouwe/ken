@@ -7,10 +7,14 @@ export const postcard = (id: string) => covers['../../../../covers/' + id + '.we
 export const bubbles = [red, green, blue];
 
 export function preloadWorldArt(): void {
-  for (const url of [...Object.values(covers), ...bubbles]) {
-    if (!url) continue;
-    const image = new Image();
-    image.src = url;
-    void image.decode().catch(() => {});
-  }
+  const urls = [...Object.values(covers), ...bubbles];
+  // Warm the HTTP cache after play starts, without decoding every postcard into memory.
+  setTimeout(async () => {
+    for (const url of urls) {
+      try {
+        const response = await fetch(url, { priority: 'low' });
+        await response.blob();
+      } catch { /* The venue image can retry when opened. */ }
+    }
+  }, 8000);
 }

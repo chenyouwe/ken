@@ -17,19 +17,10 @@ export function createContext(canvas) {
   return { gl, caps };
 }
 
-function compile(gl, type, source, label) {
+function compile(gl, type, source) {
   const sh = gl.createShader(type);
   gl.shaderSource(sh, source);
   gl.compileShader(sh);
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(sh) || '';
-    const lines = source.split('\n');
-    const around = [...log.matchAll(/ERROR: \d+:(\d+)/g)].slice(0, 4).map((m) => {
-      const n = +m[1];
-      return lines.slice(Math.max(0, n - 3), n + 1).map((l, i) => `${Math.max(1, n - 2) + i}: ${l}`).join('\n');
-    }).join('\n---\n');
-    throw new Error(`Shader "${label}" failed to compile:\n${log}\n${around}`);
-  }
   return sh;
 }
 
@@ -49,12 +40,21 @@ export class Program {
     this.gl = gl;
     this.name = name;
     const p = (this.handle = gl.createProgram());
-    const v = compile(gl, gl.VERTEX_SHADER, assemble(vs, defines), name + ' (vertex)');
-    const f = compile(gl, gl.FRAGMENT_SHADER, assemble(fs, defines), name + ' (fragment)');
+    const v = compile(gl, gl.VERTEX_SHADER, assemble(vs, defines));
+    const f = compile(gl, gl.FRAGMENT_SHADER, assemble(fs, defines));
     gl.attachShader(p, v); gl.attachShader(p, f);
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Program "${name}" failed to link: ${gl.getProgramInfoLog(p)}`);
-    gl.deleteShader(v); gl.deleteShader(f);
+    this.shaders = [v, f];
+    this.uniforms = null;
+  }
+
+  finish() {
+    const gl = this.gl, p = this.handle;
+    const linked = gl.getProgramParameter(p, gl.LINK_STATUS);
+    const error = linked ? '' : [gl.getProgramInfoLog(p), ...this.shaders.map(sh => gl.getShaderInfoLog(sh))].join('\n');
+    for (const shader of this.shaders) gl.deleteShader(shader);
+    this.shaders = [];
+    if (!linked) throw new Error(`Program "${this.name}" failed to link: ${error}`);
     this.uniforms = {};
     const count = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < count; i++) {
@@ -65,6 +65,7 @@ export class Program {
     this.unit = 0;
   }
   use() {
+    if (!this.uniforms) this.finish();
     this.gl.useProgram(this.handle);
     this.unit = 0;
     return this;

@@ -52,6 +52,17 @@ export class Renderer {
     this.steady = false;
   }
 
+  async prepareStart() {
+    const programs = [this.worldPass.program(this.quality), this.post.ink, this.post.final, this.entityPass.program('humanoid')];
+    const gl = this.gl;
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    if (!parallel) return;
+    while (programs.some(p => !gl.getProgramParameter(p.handle, parallel.COMPLETION_STATUS_KHR))) {
+      if (gl.isContextLost()) throw new Error('启动时图形连接中断，请刷新重试。');
+      await new Promise(resolve => setTimeout(resolve, 16));
+    }
+  }
+
   setWorld(world) {
     this.worldTex.setWorld(world);
   }

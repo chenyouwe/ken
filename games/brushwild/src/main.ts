@@ -82,11 +82,11 @@ try {
   };
 
   let previewing = false, cheer = 0;
-  const enter = (c: Character) => {
+  const enter = (c: Character, alreadyLoaded = false) => {
     previewing = false;
     game.camera.shift = 0;
     game.camera.portrait = false;
-    game.loadCharacter(c);
+    if (!alreadyLoaded) game.loadCharacter(c);
     closeAll();
     document.body.classList.remove('titled');
     ui.screen.value = 'game';
@@ -186,8 +186,12 @@ try {
     installVenues(game);
     if (!fresh) {
       if (!lastId || preview.id !== lastId) store.saveCharacter(preview, account);
-      enter(preview);
+      enter(preview, true);
     }
+  }
+  if (integrated && !(game.renderer instanceof MobileRenderer)) {
+    document.querySelector('#arcade-boot [role="status"]')!.textContent = '正在准备人物与城镇的 3D 画面…';
+    await game.renderer.prepareStart();
   }
   game.start();
 } catch (err) {

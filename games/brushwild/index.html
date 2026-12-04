@@ -31,11 +31,11 @@
   const boot = document.getElementById('arcade-boot');
   requestAnimationFrame(() => requestAnimationFrame(() => {
     import('/src/main.ts').then(() => {
-      if (!document.getElementById('fatal').hidden) throw new Error('游戏初始化失败');
+      if (!document.getElementById('fatal').hidden) throw new Error(document.querySelector('#fatal p').textContent || '游戏初始化失败');
       boot.hidden = true;
     }).catch((error) => {
       console.error(error);
-      boot.querySelector('[role="status"]').textContent = '《笔绘荒野》启动失败，可以用轻量 3D 重试。';
+      boot.querySelector('[role="status"]').textContent = '《笔绘荒野》启动失败。' + error.message;
     });
   }));
 </script>
