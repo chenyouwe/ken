@@ -213,8 +213,8 @@ export class Game {
     this.reducedMotion = wantsLessMotion(s);
     if (!(this.renderer instanceof MobileRenderer)) {
       if (s.quality !== 'auto') this.renderer.quality = s.quality;
-      this.renderer.steady = s.steadyLines;
     }
+    this.renderer.steady = s.steadyLines;
     this.view.smooth = s.smoothFigures;
   }
 
@@ -287,7 +287,7 @@ export class Game {
     this.camera.still = this.reducedMotion;
     this.camera.update(real, [p.x, p.y + 1.0 + (p.ride ? p.lift * .64 : 0), p.z], this.renderer.size.cssW / this.renderer.size.cssH, (x: number, z: number) => w.surface(x, z));
     if (this.renderer instanceof MobileRenderer) {
-      this.renderer.render(this.view.buildMobile(), this.expeditionActors.length ? [...this.entities.list, ...this.expeditionActors] : this.entities.list);
+      this.renderer.render(this.view.buildMobile(this.time), this.expeditionActors.length ? [...this.entities.list, ...this.expeditionActors] : this.entities.list);
     } else {
       this.renderer.worldTex.update(p.x, p.z, 2);
       if (!this.warmed && !this.started && !this.touch) this.warmed = this.renderer.warm();

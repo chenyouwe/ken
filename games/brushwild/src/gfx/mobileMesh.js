@@ -101,7 +101,7 @@ export function propModel(out, prop) {
 }
 
 export function actorModel(out, actor) {
-  const { x, y, z, yaw, kind, radius, height, scale, grow, colors, lift } = actor;
+  const { x, y, z, yaw, radius, height, scale, grow, colors, lift } = actor;
   const r = radius * scale * grow;
   if (r < .01 || actor.gone) return;
   const base = y + lift;
@@ -120,17 +120,6 @@ export function actorModel(out, actor) {
       box(out, x, base, z, .62, .48, .96, facing, type === 'race' ? [.29,.39,.55] : BRICK);
       box(out, x, base+.48, z, .47, .24, .4, facing, [.63,.75,.74]);
     }
-    return;
-  }
-  if (kind === 'player' || kind === 'npc') {
-    const step = Math.min(1, actor.move) * Math.sin(actor.walk) * r * .36;
-    const c = Math.cos(facing), s = Math.sin(facing);
-    for (const side of [-1, 1]) {
-      const dx = side * r * .43, dz = side * step;
-      box(out, x + c*dx-s*dz, base, z + s*dx+c*dz, r*.26, h*.40, r*.30, facing, WOOD);
-    }
-    box(out, x, base + h*.34, z, r*.78, h*.36, r*.48, facing, colors[0]);
-    mesh(out, jewel, jewelFaces, x, base+h*.66, z, r*.56, h*.34, r*.49, facing, colors[1]);
     return;
   }
   mesh(out, jewel, jewelFaces, x, base, z, r, Math.max(.18,h), r*.86, facing, colors[0]);

@@ -38,6 +38,25 @@ export class View {
     return b;
   }
 
+  private addFigure(e: AnyEntity, newDrawing: boolean, flashes: boolean): void {
+    const b = this.batch(e.archetype);
+    if ((b.count + 1) * INSTANCE_FLOATS > b.data.length) {
+      const bigger = new Float32Array(b.data.length * 2);
+      bigger.set(b.data);
+      b.data = bigger;
+    }
+    const d = b.data, o = b.count++ * INSTANCE_FLOATS, c = e.colors, s = e.scale * e.grow;
+    d[o] = e.x; d[o + 1] = e.y + e.lift; d[o + 2] = e.z; d[o + 3] = s;
+    if (newDrawing || e.pose === undefined) e.pose = [e.yaw, e.walk, e.action, e.actionT];
+    d[o + 4] = e.pose[0]; d[o + 5] = e.pose[1]; d[o + 6] = e.pose[2]; d[o + 7] = e.pose[3];
+    d[o + 8] = e.seed; d[o + 9] = flashes ? e.flash : e.flash * 0.3; d[o + 10] = e.shade; d[o + 11] = (e.ghost ? 1 : 0) + (e.hover || e === this.game.player.target ? 2 : 0);
+    const t = e.tint, k = t ? 0.45 : 0;
+    d[o + 12] = c[0][0] + (t ? (t[0] - c[0][0]) * k : 0); d[o + 13] = c[0][1] + (t ? (t[1] - c[0][1]) * k : 0); d[o + 14] = c[0][2] + (t ? (t[2] - c[0][2]) * k : 0);
+    d[o + 15] = e.kind === 'drop' ? 0 : e.move;
+    d[o + 16] = c[1][0]; d[o + 17] = c[1][1]; d[o + 18] = c[1][2]; d[o + 19] = e.extra;
+    d[o + 20] = c[2][0]; d[o + 21] = c[2][1]; d[o + 22] = c[2][2]; d[o + 23] = (e.kind === 'player' ? gearFlags(e) : 0) + 8 * (e.face ?? 0);
+  }
+
   build(time: number) {
     const g = this.game, p = g.player, f = this.frame, cam = g.camera;
     for (const b of this.batches.values()) b.count = 0;
@@ -56,22 +75,7 @@ export class View {
         .height[((Math.floor(e.z) & (WORLD.CHUNK - 1)) * WORLD.CHUNK + (Math.floor(e.x) & (WORLD.CHUNK - 1))) * 4 + 1];
       e.shade += ((1 - occ * 0.75) - e.shade) * 0.12;
 
-      const b = this.batch(e.archetype);
-      if ((b.count + 1) * INSTANCE_FLOATS > b.data.length) {
-        const bigger = new Float32Array(b.data.length * 2);
-        bigger.set(b.data);
-        b.data = bigger;
-      }
-      const d = b.data, o = b.count++ * INSTANCE_FLOATS, c = e.colors, s = e.scale * e.grow;
-      d[o] = e.x; d[o + 1] = e.y + e.lift; d[o + 2] = e.z; d[o + 3] = s;
-      if (newDrawing || e.pose === undefined) e.pose = [e.yaw, e.walk, e.action, e.actionT];
-      d[o + 4] = e.pose[0]; d[o + 5] = e.pose[1]; d[o + 6] = e.pose[2]; d[o + 7] = e.pose[3];
-      d[o + 8] = e.seed; d[o + 9] = flashes ? e.flash : e.flash * 0.3; d[o + 10] = e.shade; d[o + 11] = (e.ghost ? 1 : 0) + (e.hover || e === p.target ? 2 : 0);
-      const t = e.tint, k = t ? 0.45 : 0;
-      d[o + 12] = c[0][0] + (t ? (t[0] - c[0][0]) * k : 0); d[o + 13] = c[0][1] + (t ? (t[1] - c[0][1]) * k : 0); d[o + 14] = c[0][2] + (t ? (t[2] - c[0][2]) * k : 0);
-      d[o + 15] = e.kind === 'drop' ? 0 : e.move;
-      d[o + 16] = c[1][0]; d[o + 17] = c[1][1]; d[o + 18] = c[1][2]; d[o + 19] = e.extra;
-      d[o + 20] = c[2][0]; d[o + 21] = c[2][1]; d[o + 22] = c[2][2]; d[o + 23] = (e.kind === 'player' ? gearFlags(e) : 0) + 8 * (e.face ?? 0);
+      this.addFigure(e, newDrawing, flashes);
       if (e.kind !== 'drop' && e.kind !== 'missile' && dist < 45) casters.push({ e, dist });
     }
 
@@ -98,11 +102,27 @@ export class View {
     return f;
   }
 
-  buildMobile() {
+  buildMobile(time: number) {
+    const g = this.game, f = this.frame, cam = g.camera;
+    const tick = Math.floor(time * 12);
+    const newDrawing = this.smooth || tick !== this.tick;
+    this.tick = tick;
+    f.time = time;
+    f.timeTwos = this.smooth ? time : tick / 12;
+    const flashes = g.settings.flashes && !g.reducedMotion;
+    for (const b of this.batches.values()) b.count = 0;
+    for (const e of g.entities.list) {
+      if (e.ride || e.grow <= .01 || e.kind === 'drop' || e.kind === 'missile') continue;
+      // Only run the detailed figure shader on characters visible around the player.
+      if (e !== g.player && Math.hypot(e.x - g.player.x, e.z - g.player.z) > 42) continue;
+      const point = cam.project(e.x, e.y + e.height * .5 + e.lift, e.z);
+      if (!point || point.x < -.18 || point.x > 1.18 || point.y < -.18 || point.y > 1.18) continue;
+      this.addFigure(e, newDrawing, flashes);
+    }
     this.markTarget();
-    this.game.fx.write();
+    g.fx.write();
     this.minimap();
-    return this.frame;
+    return f;
   }
 
   private minimap(): void {

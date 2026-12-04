@@ -1,5 +1,10 @@
 import { WORLD } from '../config.js';
 import { Program } from './gl.js';
+import './glsl/common.js';
+import { EntityPass } from './passes/entities.js';
+import './archetypes/humanoid.js';
+import './archetypes/critters.js';
+import './archetypes/cyborg.js';
 import { Minimap } from './passes/minimap.js';
 import { FX_FLOATS } from './passes/fx.js';
 import { actorModel, disc, ground, propModel, rectangle } from './mobileMesh.js';
@@ -60,6 +65,8 @@ export class MobileRenderer {
     this.program = new Program(gl, 'Brushwild mobile', VERTEX, FRAGMENT);
     this.vao = gl.createVertexArray();
     this.dynamic = gl.createBuffer();
+    this.figures = new EntityPass(gl, true);
+    this.steady = false;
     this.tiles = new Map();
     this.overworld = world;
     this.world = world;
@@ -181,7 +188,9 @@ export class MobileRenderer {
 
     const dynamic = [];
     for (const actor of actors) {
-      if (Math.hypot(actor.x-x,actor.z-z) < 58) actorModel(dynamic, actor);
+      if ((actor.ride || actor.kind === 'drop' || actor.kind === 'missile') && Math.hypot(actor.x-x,actor.z-z) < 58) {
+        actorModel(dynamic, actor);
+      }
     }
     const { data, count } = frame.fx;
     for (let i = Math.max(0,count-90); i < count; i += 1) {
@@ -192,6 +201,15 @@ export class MobileRenderer {
       }
     }
     this.drawDynamic(dynamic);
+    this.figures.draw(frame, frame.batches, program => {
+      program.set('uCamPos', camera.pos).set('uCamRight', camera.right)
+        .set('uCamUp', camera.up).set('uCamFwd', camera.fwd)
+        .set('uNight', env.night).set('uLightCount', 0);
+      const stroke = this.steady ? 0 : Math.floor(frame.time * 6);
+      program.set('uPencil', [2 * camera.tan[1] / this.canvas.height, 4.6, stroke, 1]);
+    }, this.canvas.height);
+    gl.bindVertexArray(this.vao);
+    this.program.use();
     this.drawMinimap(camera);
   }
 

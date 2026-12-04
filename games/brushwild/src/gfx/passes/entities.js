@@ -37,7 +37,11 @@ const entityFS = (def) => glsl`
 in vec3 vWorld;
 flat in vec4 vPosScale, vPose, vLook, vColA, vColB, vColC;
 layout(location = 0) out vec4 oColor;
+#ifdef DIRECT_DEPTH
+uniform mat4 uViewProj;
+#else
 layout(location = 1) out vec4 oAux;
+#endif
 uniform vec2 uBound;
 uniform float uFar, uPixel;
 
@@ -135,14 +139,20 @@ void main() {
   }
   float tw = tOut * scale;
   oColor = vec4(col * alpha, alpha);
+#ifdef DIRECT_DEPTH
+  vec4 clip = uViewProj * vec4(uCamPos + rdW * tw, 1.0);
+  gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+#else
   oAux = vec4(tw, mod(flags, 2.0), hit ? lineOut * 0.5 : edge, 1.0);
   gl_FragDepth = clamp(tw / uFar, 0.0, 0.9999);
+#endif
 }
 `;
 
 export class EntityPass {
-  constructor(gl) {
+  constructor(gl, direct = false) {
     this.gl = gl;
+    this.direct = direct;
     this.programs = new Map();
     this.vao = gl.createVertexArray();
     this.vbo = gl.createBuffer();
@@ -162,7 +172,7 @@ export class EntityPass {
     if (!p) {
       const def = ARCHETYPES.get(id);
       if (!def) throw new Error(`Unknown archetype "${id}"`);
-      p = new Program(this.gl, 'entity:' + id, ENTITY_VS, entityFS(def), { OUTLINE_PX: '1.6' });
+      p = new Program(this.gl, 'entity:' + id, ENTITY_VS, entityFS(def), this.direct ? { OUTLINE_PX: '1.6', DIRECT_DEPTH: 1 } : { OUTLINE_PX: '1.6' });
       p.def = def;
       def.init?.(this.gl);
       this.programs.set(id, p);
@@ -177,6 +187,11 @@ export class EntityPass {
     gl.clearDepth(1);
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.draw(frame, batches, applyFrame, target.height);
+  }
+
+  draw(frame, batches, applyFrame, height) {
+    const gl = this.gl;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
     gl.enable(gl.BLEND);
@@ -189,7 +204,7 @@ export class EntityPass {
       applyFrame(p);
       p.set('uTime', frame.timeTwos);
       p.set('uViewProj', frame.camera.viewProj).set('uBound', [p.def.boundY, p.def.boundR]);
-      p.set('uFar', frame.far).set('uPixel', 2 * frame.camera.tan[1] / target.height);
+      p.set('uFar', frame.far).set('uPixel', 2 * frame.camera.tan[1] / height);
       p.def.bind?.(p, gl);
       const bytes = batch.count * INSTANCE_FLOATS * 4;
       if (bytes > this.capacity) {
