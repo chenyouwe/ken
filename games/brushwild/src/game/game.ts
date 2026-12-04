@@ -174,7 +174,7 @@ export class Game {
     this.playerSystem.recompile(true);
     this.biome = this.world.biome(this.player.x, this.player.z);
     this.camera.target = [this.player.x, this.player.y + 1, this.player.z];
-    this.fillWorld();
+    this.fillWorld(this.started);
     this.bus.emit('character:loaded', this.player);
   }
 
@@ -183,9 +183,13 @@ export class Game {
     this.renderer.setWorld(world);
   }
 
-  fillWorld(): void {
+  fillWorld(all = true): void {
     if (this.renderer instanceof MobileRenderer) return;
     const p = this.player;
+    if (!all && this.renderer.bounded) {
+      this.renderer.worldTex.update(p.x, p.z, 14);
+      return;
+    }
     while (this.renderer.worldTex.update(p.x, p.z, 16) > 0) {}
   }
 
@@ -228,7 +232,7 @@ export class Game {
     let last = performance.now();
     const tick = (now: number) => {
       requestAnimationFrame(tick);
-      const cap = this.mobileGraphics ? 30 : this.settings.fpsCap;
+      const cap = this.mobileGraphics || (!(this.renderer instanceof MobileRenderer) && this.renderer.bounded) ? 30 : this.settings.fpsCap;
       if (cap && now - this.lastFrame < 1000 / cap - 1.5) return;
       this.lastFrame = now;
       const ms = now - last;

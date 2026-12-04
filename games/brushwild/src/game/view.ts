@@ -1,11 +1,17 @@
 import { RENDER, WORLD } from '../config.js';
 import { INSTANCE_FLOATS } from '../gfx/passes/entities.js';
 import type { Game } from './game';
-import type { AnyEntity, Monster, Player } from './types';
+import type { AnyEntity, EntityBase, Monster, Player, Vec3 } from './types';
+import type { Ride } from './state/expedition';
 import { BASE } from './content/items';
 import type { Particle } from './fx';
 
 const DRAW_RANGE = 78;
+const RIDE_TYPES: Ride[] = ['chase', 'race', 'worm', 'flight', 'courier'];
+const RIDE_PIGMENTS: Record<Ride, Vec3> = {
+  chase: [.64, .33, .29], race: [.31, .46, .61], worm: [.74, .48, .26],
+  flight: [.78, .75, .62], courier: [.63, .39, .31],
+};
 
 interface Batch { data: Float32Array; count: number }
 interface Light { x: number; y: number; z: number; r: number; k: number; d?: number }
@@ -38,8 +44,8 @@ export class View {
     return b;
   }
 
-  private addFigure(e: AnyEntity, newDrawing: boolean, flashes: boolean): void {
-    const b = this.batch(e.archetype);
+  private addFigure(e: EntityBase, newDrawing: boolean, flashes: boolean): void {
+    const b = this.batch(e.ride ? 'expedition-ride' : e.archetype);
     if ((b.count + 1) * INSTANCE_FLOATS > b.data.length) {
       const bigger = new Float32Array(b.data.length * 2);
       bigger.set(b.data);
@@ -54,7 +60,13 @@ export class View {
     d[o + 12] = c[0][0] + (t ? (t[0] - c[0][0]) * k : 0); d[o + 13] = c[0][1] + (t ? (t[1] - c[0][1]) * k : 0); d[o + 14] = c[0][2] + (t ? (t[2] - c[0][2]) * k : 0);
     d[o + 15] = e.kind === 'drop' ? 0 : e.move;
     d[o + 16] = c[1][0]; d[o + 17] = c[1][1]; d[o + 18] = c[1][2]; d[o + 19] = e.extra;
-    d[o + 20] = c[2][0]; d[o + 21] = c[2][1]; d[o + 22] = c[2][2]; d[o + 23] = (e.kind === 'player' ? gearFlags(e) : 0) + 8 * (e.face ?? 0);
+    d[o + 20] = c[2][0]; d[o + 21] = c[2][1]; d[o + 22] = c[2][2]; d[o + 23] = (e.kind === 'player' ? gearFlags(e as Player) : 0) + 8 * (e.face ?? 0);
+    if (e.ride) {
+      d.set(RIDE_PIGMENTS[e.ride], o + 12);
+      d.set([.5, .68, .72], o + 16);
+      d[o + 19] = RIDE_TYPES.indexOf(e.ride);
+      d[o + 11] = 0;
+    }
   }
 
   build(time: number) {
@@ -79,6 +91,7 @@ export class View {
       if (e.kind !== 'drop' && e.kind !== 'missile' && dist < 45) casters.push({ e, dist });
     }
 
+    for (const ride of g.expeditionActors) this.addFigure(ride, newDrawing, flashes);
     casters.sort((a, b) => a.dist - b.dist);
     f.casterCount = Math.min(casters.length, RENDER.MAX_CASTERS);
     for (let i = 0; i < f.casterCount; i++) {

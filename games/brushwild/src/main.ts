@@ -38,7 +38,7 @@ try {
   const integrated = document.documentElement.dataset.world === 'brushwild';
   const params = new URLSearchParams(location.search);
   const requested = params.get('render');
-  const mobileGraphics = requested === 'mobile' || (integrated && requested !== '3d');
+  const mobileGraphics = requested === 'mobile';
   const Backend = mobileGraphics ? MobileRenderer : (await import('./gfx/renderer.js')).Renderer;
   const fresh = params.has('new');
   if (fresh) {
@@ -53,7 +53,10 @@ try {
     seed: account.seed, touch: DEVICE.touch, integrated, settings, char: preview,
     createRenderer: (world) => mobileGraphics
       ? new MobileRenderer(canvas, world)
-      : new Backend(canvas, world, { lite: DEVICE.touch || settings.quality === 'low' || (integrated && settings.quality === 'auto') }),
+      : new Backend(canvas, world, {
+        lite: DEVICE.touch || settings.quality === 'low',
+        bounded: integrated && DEVICE.touch,
+      }),
     persist: (c) => store.saveCharacter(c, account),
     stash: account.stash,
     persistAccount: () => store.saveAccount(account),
@@ -64,15 +67,9 @@ try {
     event.preventDefault();
     game.save();
     game.graphicsLost = true;
-    if (!mobileGraphics) {
-      const fallback = new URL(location.href);
-      fallback.searchParams.set('render', 'mobile');
-      location.replace(fallback);
-      return;
-    }
     const boot = document.getElementById('arcade-boot')!;
     boot.querySelector('[role="status"]')!.textContent = '3D 图形连接已中断，请重新进入。';
-    boot.querySelector('a')!.textContent = '重新进入轻量 3D';
+    boot.querySelector('a')!.textContent = '使用轻量 3D 重新进入';
     boot.hidden = false;
   }, { once: true });
   initSettings(settings, game);
@@ -95,7 +92,10 @@ try {
     ui.screen.value = 'game';
     game.begin();
     const [pitch, distance] = c.view ?? [VIEWS.behind[0], VIEWS.behind[1] * (game.touch ? 0.9 : 1)];
-    if (mobileGraphics) Object.assign(game.camera, { pitch, distance });
+    if (integrated) {
+      Object.assign(game.camera, { pitch, distance });
+      game.look.fade = 1;
+    }
     Object.assign(game.camera.goal, { pitch, distance });
     game.player.yaw = Math.PI - game.camera.goal.yaw;
     setTimeout(layout, 30);

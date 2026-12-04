@@ -15,12 +15,14 @@ import './archetypes/humanoid.js';
 import './archetypes/critters.js';
 import './archetypes/missiles.js';
 import './archetypes/cyborg.js';
+import './archetypes/expedition.js';
 
 export class Renderer {
   constructor(canvas, world, opts = {}) {
     this.canvas = canvas;
     const { gl } = createContext(canvas);
     this.gl = gl;
+    this.bounded = !!opts.bounded;
     this.worldTex = new WorldTextures(gl, world);
     this.minimap = new Minimap(this.worldTex);
     this.worldPass = new WorldPass(gl);
@@ -31,7 +33,7 @@ export class Renderer {
     this.fxPass = new FxPass(gl);
     this.post = new PostChain(gl);
     this.targets = {
-      scene: new Target(gl, [{}, { filter: 'nearest', precise: true }, {}, { filter: 'nearest', precise: true }]),
+      scene: new Target(gl, [{}, { filter: 'nearest', precise: !this.bounded }, {}, { filter: 'nearest', precise: !this.bounded }]),
       edge: new Target(gl, [{}]),
       ent: new Target(gl, [{}, { filter: 'nearest' }], true),
     };
@@ -56,6 +58,7 @@ export class Renderer {
 
   resize(cssW, cssH, dpr) {
     const s = this.size;
+    if (this.bounded) dpr = Math.min(dpr, 1.15, Math.sqrt(460000 / (cssW * cssH)));
     s.cssW = cssW; s.cssH = cssH; s.dpr = dpr;
     s.width = Math.round(cssW * dpr); s.height = Math.round(cssH * dpr);
     if (this.canvas.width !== s.width || this.canvas.height !== s.height) {
@@ -87,7 +90,7 @@ export class Renderer {
       p.lastDown = p.ema;
     } else if (p.ema < 17.6 && ++p.calm >= 5) { next += 0.05; p.calm = 0; p.lastDown = 0; }
     if (p.hold > 0) { p.hold--; next = this.scale; }
-    next = clamp(next, RENDER.SCALE_MIN, RENDER.SCALE_MAX);
+    next = clamp(next, RENDER.SCALE_MIN, this.bounded ? .72 : RENDER.SCALE_MAX);
     if (Math.abs(next - this.scale) > 0.001) {
       this.scale = next;
       this.resize(this.size.cssW, this.size.cssH, this.size.dpr);
