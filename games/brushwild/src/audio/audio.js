@@ -427,7 +427,7 @@ export function createAudio(game) {
   function setMaster(seconds = 0.12) {
     if (!kit) return;
     const hidden = mix.muteHidden && typeof document !== 'undefined' && document.hidden;
-    const target = hidden ? 0 : LEVELS.master * mix.master;
+    const target = hidden || game.venueActive ? 0 : LEVELS.master * mix.master;
     kit.master.gain.setTargetAtTime(target, kit.ctx.currentTime, seconds / 3);
   }
 
@@ -468,8 +468,10 @@ export function createAudio(game) {
 
   const bus = game.bus;
   bus.on('begin', () => safely(boot));
+  if (game.started) safely(boot);
   bus.on('audio:mix', (m) => { Object.assign(mix, m); safely(applyMix); });
   bus.on('frame', () => safely(tick));
+  bus.on('venue:active', () => safely(setMaster));
   for (const type of Object.keys(SOUNDS)) bus.on(type, (payload) => trigger(type, payload));
   if (typeof addEventListener === 'function') {
     for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { passive: true });

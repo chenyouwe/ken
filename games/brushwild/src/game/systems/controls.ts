@@ -137,7 +137,7 @@ export class Controls {
 
   act(): AnyEntity | null {
     const g = this.game;
-    if (g.zones.interact()) return null;
+    if (g.enterVenue?.() || g.zones.interact()) return null;
     const e = this.actTarget();
     if (e && e.kind === 'monster') this.engage(e, 0);
     else if (e) this.setTarget(e, true);

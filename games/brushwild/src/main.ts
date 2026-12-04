@@ -18,6 +18,7 @@ import { App } from './ui/App';
 import { watchTouch } from './ui/touch';
 import { startPadNav } from './ui/padnav';
 import type { Session } from './ui/screens';
+import { installVenues } from './venues/host';
 import { FACE } from './game/systems/faces';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -33,13 +34,14 @@ try {
   const settings = loadSettings();
   const store = new SaveStore();
   const account = store.loadAccount();
+  const integrated = document.documentElement.dataset.world === 'brushwild';
   const fresh = new URLSearchParams(location.search).has('new');
   if (fresh) history.replaceState(null, '', location.pathname + location.hash);
   const lastId = account.heroes[0];
-  const preview = (lastId && store.loadCharacter(lastId)) || newCharacter('warden', 'Wayfarer', account.seed);
+  const preview = (lastId && store.loadCharacter(lastId)) || newCharacter('warden', integrated ? '婷宝' : 'Wayfarer', account.seed);
 
   const game = new Game(canvas, {
-    seed: account.seed, touch: DEVICE.touch, settings, char: preview,
+    seed: account.seed, touch: DEVICE.touch, integrated, settings, char: preview,
     persist: (c) => store.saveCharacter(c, account),
     stash: account.stash,
     persistAccount: () => store.saveAccount(account),
@@ -151,6 +153,13 @@ try {
   import('./audio/audio.js')
     .then((m) => { m.createAudio(game); bindGameSettings(game); })
     .catch((e) => console.warn('Audio unavailable:', e));
+  if (integrated) {
+    installVenues(game);
+    if (!fresh) {
+      if (!lastId || preview.id !== lastId) store.saveCharacter(preview, account);
+      enter(preview);
+    }
+  }
   game.start();
 } catch (err) {
   fatal(err);

@@ -7,6 +7,7 @@ export interface XYZ { x: number; y: number; z: number }
 export interface GameEvents {
   frame: number;
   begin: void;
+  'venue:active': boolean;
   'character:loaded': Player;
 
   step: { entity: AnyEntity; water: boolean };

@@ -11,136 +11,24 @@ button, a { color: inherit; }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid #9c5532; outline-offset: 3px; }
 
-.town, .scene {
+.scene {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
 }
-.town-header, .scene-bar {
+.scene-bar {
   display: flex;
   align-items: center;
-  gap: clamp(.45rem, 2vw, 1rem);
+  gap: 1rem;
   padding: max(.6rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .6rem max(.75rem, env(safe-area-inset-left));
 }
-.town-header {
-  background: #fff8e8;
-  border-bottom: 1px solid #9a9262;
-}
-.town-header h1, .scene-bar h1 {
+.scene-bar h1 {
   margin: 0;
   font-size: clamp(1rem, 3.3vw, 1.4rem);
 }
-.town-header h1 { flex: 1; }
-#town-progress { white-space: nowrap; font-size: .8rem; color: #54523d; }
-#fast-travel {
-  border: 1px solid #a69a71;
-  border-radius: 8px;
-  background: #fffaf0;
-  min-height: 36px;
-  padding: 4px 8px;
-  font-size: .78rem;
-}
-#viewport {
-  position: relative;
-  overflow: clip;
-  touch-action: none;
-  background: #cfddae;
-}
-#world {
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: max-content;
-  will-change: transform;
-}
-#terrain { display: block; }
-#landmarks { position: absolute; inset: 0; pointer-events: none; }
-.district, .landmark {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-}
-.district {
-  font-weight: 800;
-  font-size: 16px;
-  color: #3c4831;
-  letter-spacing: .13em;
-}
-.landmark {
-  pointer-events: auto;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  border: 0;
-  background: transparent;
-  padding: 3px;
-  color: #2a2c23;
-}
-.landmark-icon {
-  display: grid;
-  place-items: center;
-  width: 65px;
-  height: 45px;
-  border: 2px solid #fff7dc;
-  border-radius: 15px 15px 7px 7px;
-  background: var(--site-color);
-  box-shadow: 0 5px 0 #564c39a8, 3px 9px 0 #68694c43;
-  color: white;
-  font-size: 25px;
-}
-.landmark-label {
-  margin-top: 5px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #fff9e6;
-  font-size: 13px;
-  font-weight: 750;
-}
-.landmark.visited .landmark-label::after { content: ' ✓'; color: #356b30; }
-#walker {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-#walker span {
-  position: absolute;
-  left: -10px;
-  bottom: 0;
-  width: 20px;
-  height: 26px;
-  border: 2px solid #463c41;
-  border-radius: 7px 7px 5px 5px;
-  background: linear-gradient(#f3c5a0 0 44%, #9b4e74 44% 100%);
-  box-shadow: 3px 4px 0 #48453466, inset 0 4px #432d37;
-}
-#walker.walking span { animation: steps .24s alternate infinite; }
-@keyframes steps { to { translate: 0 -4px; } }
-#town-controls {
-  position: absolute;
-  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 8px;
-  pointer-events: none;
-}
-#town-controls .arcade-joystick { display: none; }
-.touch #town-controls .arcade-joystick { display: grid; }
-#town-hint {
-  margin: 0;
-  padding: 6px 8px;
-  max-width: 30ch;
-  border-radius: 7px;
-  background: #fff9e7e8;
-  color: #4d483a;
-  font-size: .78rem;
-}
-#enter-scene, #scene-retry {
-  pointer-events: auto;
+#scene-retry {
   min-height: 44px;
   padding: 7px 12px;
   border-radius: 8px;
@@ -150,7 +38,6 @@ button { font: inherit; cursor: pointer; }
   font-size: .88rem;
   font-weight: 750;
 }
-#enter-scene { flex: none; }
 .scene { background: #29253b; color: #fff8e9; }
 .scene-bar { gap: 1rem; }
 .scene-bar a { flex: none; padding-block: .2rem; text-decoration: none; }
@@ -165,25 +52,4 @@ button { font: inherit; cursor: pointer; }
   justify-items: center;
   padding: 1rem;
   background: #29253b;
-}
-@media (prefers-reduced-motion: reduce) {
-  #walker.walking span { animation: none; }
-}
-#journal {
-  position: absolute;
-  inset: 10px auto auto 12px;
-  max-width: min(36ch, calc(100% - 24px));
-  margin: 0;
-  padding: 8px 10px;
-  border-left: 3px solid #8d6a46;
-  border-radius: 4px;
-  background: #fff9e8eb;
-  color: #4d4639;
-  font-size: .82rem;
-}
-.plaza .landmark-icon {
-  width: 39px;
-  height: 31px;
-  border-radius: 50%;
-  font-size: 15px;
 }

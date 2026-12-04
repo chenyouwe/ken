@@ -1,5 +1,4 @@
 import { gamePath, games } from './catalog.js';
-import { recordVisit } from './town-quest.js';
 
 const game = games.find(({ id }) => id === new URLSearchParams(location.search).get('game'));
 const stage = document.querySelector('#scene-stage');
@@ -34,7 +33,6 @@ function openScene() {
     }
     clearTimeout(deadline);
     loading.hidden = true;
-    recordVisit(game.id);
   });
   stage.prepend(next);
   deadline = setTimeout(() => {
@@ -58,11 +56,11 @@ window.addEventListener('message', event => {
 
 if (game) {
   document.querySelector('#scene-title').textContent = game.name;
-  document.title = game.name + ' · 婷宝的失物小镇';
+  document.title = game.name + ' · 笔绘荒野';
   retry.addEventListener('click', openScene);
   window.addEventListener('pageshow', () => {
     requestAnimationFrame(() => requestAnimationFrame(openScene));
   });
 } else {
-  status.textContent = '找不到这个地点，请返回地图。';
+  status.textContent = '找不到这个地点，请返回荒野。';
 }

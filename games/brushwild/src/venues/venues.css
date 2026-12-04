@@ -1,0 +1,61 @@
+.venue-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.venue-labels button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  min-height: 34px;
+  padding: 4px 8px;
+  color: #30251d;
+  border: 1px solid #73604a;
+  border-radius: 5px;
+  background: #f7ecd3;
+  font: 700 .82rem system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px #3727193b;
+}
+.venue-labels button.at-door {
+  background: #4f5841;
+  color: #fff6df;
+}
+.venue-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #1b1816;
+  animation: venue-in .18s ease-out both;
+  color: #f5eddb;
+  font: 600 14px system-ui, sans-serif;
+}
+.venue-stage[hidden],
+.venue-stage [hidden],
+.venue-labels[hidden],
+.venue-labels [hidden] { display: none; }
+.venue-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+  background: #e8e2d4;
+  color: #382f28;
+}
+.venue-back {
+  min-height: 40px;
+  padding-inline: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.venue-stage iframe { grid-area: 2 / 1; display: block; width: 100%; height: 100%; border: 0; }
+.venue-loading { grid-area: 2 / 1; z-index: 1; display: grid; place-items: center; background: #1b1816; }
+
+@keyframes venue-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .venue-stage { animation: none; }
+}

@@ -15,7 +15,7 @@ if (window.parent !== window) {
   const shadow = host.attachShadow({ mode: 'open' });
   const link = document.createElement('a');
   link.href = mapUrl.href;
-  link.textContent = '返回地图';
+  link.textContent = '返回荒野';
   link.style.cssText = 'display:block;padding:10px 9px;border-radius:8px 0 0 8px;background:#282834;color:white;font:600 13px system-ui;text-decoration:none';
   shadow.append(link);
   document.body.append(host);

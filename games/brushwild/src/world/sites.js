@@ -1,5 +1,6 @@
 import { WORLD } from '../config.js';
 import { hash01 } from '../core/rng.js';
+import { venueStructures } from './venues.js';
 
 const L = WORLD.ROAD_L;
 const kinds = new Map();
@@ -16,7 +17,7 @@ export function placeName(i, j, seed) {
   return ROOTS[Math.floor(hash01(i, j, seed + 601) * ROOTS.length)] + ENDS[Math.floor(hash01(i, j, seed + 602) * ENDS.length)];
 }
 
-export function createSites(seed, naturalHeight, biomeIdAt) {
+export function createSites(seed, naturalHeight, biomeIdAt, integrated = false) {
   const cache = new Map();
 
   const MARKET = 5;
@@ -45,6 +46,10 @@ export function createSites(seed, naturalHeight, biomeIdAt) {
     if (kind) {
       const rand = (k) => hash01(i * 7 + k, j * 13 - k, seed + 510 + k);
       site = kinds.get(kind).build({ x, z, i, j, natural, biome, name: placeName(i, j, seed), rand });
+      if (kind === 'town' && integrated && site) {
+        site.structures.push(...venueStructures());
+        Object.assign(site, { r: 37, clear: 38, safe: 39 });
+      }
       if (site) Object.assign(site, { kind, x, z, i, j, key, ground: site.ground || 'cobble' });
     }
     cache.set(key, site);

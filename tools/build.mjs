@@ -3,7 +3,7 @@ import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writ
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { games } from '../catalog.js';
-import { locations } from '../town-data.js';
+import { venues } from '../games/brushwild/src/world/venues.js';
 import { viteGames } from './game-builds.mjs';
 import { buildCompactGame } from './compact-games.mjs';
 
@@ -30,10 +30,10 @@ function buildViteGame(id, { licenses = [] }) {
   }
 }
 
-const ids = new Set(games.map(game => game.id));
-if (locations.length !== ids.size || new Set(locations.map(location => location.id)).size !== ids.size
-  || locations.some(location => !ids.has(location.id))) {
-  throw new Error('Every game must have exactly one map location.');
+const ids = new Set(games.filter(game => game.id !== 'brushwild').map(game => game.id));
+if (venues.length !== ids.size || new Set(venues.map(venue => venue.id)).size !== ids.size
+  || venues.some(venue => !ids.has(venue.id))) {
+  throw new Error('Every side scene must have exactly one location in Brushwild.');
 }
 
 rmSync(output, { recursive: true, force: true });
@@ -49,13 +49,21 @@ for (const { id } of games) {
   const entry = path.join(gameOutput, id, 'index.html');
   if (!existsSync(entry)) throw new Error('Missing game entry: ' + id);
   const html = readFileSync(entry, 'utf8');
+  if (id === 'brushwild') {
+    const homepage = html
+      .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-world="brushwild">')
+      .replaceAll(/(src|href)="\.\//g, '$1="./games/brushwild/')
+      .replace('<a href="../../">返回荒野</a>', '<a href="./">重新进入荒野</a>');
+    if (!homepage.includes('data-world="brushwild"')) throw new Error('Missing Brushwild world marker.');
+    writeFileSync(path.join(output, 'index.html'), homepage);
+    continue;
+  }
   const withExit = html.replace(/<\/head>/i, '<script type="module" src="../town-exit.js"></script>\n</head>');
   if (withExit === html) throw new Error('Could not add map exit: ' + id);
   writeFileSync(entry, withExit);
 }
 for (const file of [
-  'index.html', 'style.css', 'favicon.png', 'play.html', 'play.js', 'catalog.js',
-  'town.js', 'town-data.js', 'town-save.js', 'town-art.js', 'town-quest.js',
+  'style.css', 'favicon.png', 'play.html', 'play.js', 'catalog.js',
 ]) {
   copyFileSync(path.join(root, file), path.join(output, file));
 }

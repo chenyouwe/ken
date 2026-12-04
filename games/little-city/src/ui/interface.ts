@@ -1590,10 +1590,10 @@ export function createInterface(host: InterfaceHost): Interface {
   showStepper();
 
   // The very first visit, on an empty island: a town grows by itself (see welcome.ts). Not on a shared link,
-  // a scenario or ?mischief (which grows its own).
+  // a scenario, ?design (direct access from Brushwild) or ?mischief (which grows its own).
   const firstVisit = ((): boolean => {
     const q = new URLSearchParams(location.search);
-    return !q.has('scenario') && !q.has('mischief') && !q.has('post') && !location.hash.startsWith('#t=');
+    return !q.has('scenario') && !q.has('mischief') && !q.has('post') && !q.has('design') && !location.hash.startsWith('#t=');
   })();
   const welcome = firstVisit
     ? maybeWelcome(root, {

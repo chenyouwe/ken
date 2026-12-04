@@ -1,3 +1,4 @@
+import { venues } from '../world/venues.js';
 import { useState } from 'preact/hooks';
 import { ui, getGame, log, toast, closePanel, openPanel } from './store';
 import { Panel, ItemCell, Icon, rarityColor, confirmThen, useTip, ItemTooltip, Choice } from './components';
@@ -336,6 +337,14 @@ export function MapPanel() {
       <div class="label">漫长旅程： {lands} / {g.discover.totalCountries} 地区</div>
       <p class="dim">{g.discover.nextMark() ? `探访 ${g.discover.nextMark()} 个地区后可获得技能点。` : "已探访所有地区。"}</p>
       {j.boon && <p>{BOONS[j.boon.id]?.name}: {BOONS[j.boon.id]?.desc}</p>}
+      {g.enterVenue && <>
+        <div class="label">炉泽镇地点</div>
+        {venues.map(venue => {
+          const horizontal = Math.abs(venue.x) < 6 ? '' : venue.x < 0 ? '西' : '东';
+          const vertical = Math.abs(venue.z) < 6 ? '' : venue.z < 0 ? '北' : '南';
+          return <div class="way" key={venue.id}><strong>{venue.name}</strong><small>广场{vertical}{horizontal}侧</small></div>;
+        })}
+      </>}
       <div class="label">已激活的传送石</div>
       {ways.map(({ w, i, d }) => (
         <div class="way"><strong>{w.name === 'Hearthmere' ? '炉泽镇' : w.name}</strong><small>{d < 12 ? "你在这里" : `距离 ${Math.round(d)} 步`}</small>

@@ -6,9 +6,9 @@ const N = WORLD.CHUNK;
 const keyOf = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 
 export class World {
-  constructor(seed, gen) {
+  constructor(seed, gen, integrated = false) {
     this.seed = seed;
-    this.gen = gen || createWorldGen(seed);
+    this.gen = gen || createWorldGen(seed, integrated);
     this.sites = this.gen.sites;
     this.finds = this.gen.finds;
     this.chunks = new Map();

@@ -9,7 +9,7 @@ import { createFinds } from './finds.js';
 const N = WORLD.CHUNK, CELL = WORLD.CELL, CPC = N / CELL;
 const L = WORLD.ROAD_L;
 
-export function createWorldGen(seed) {
+export function createWorldGen(seed, integrated = false) {
   const S = seed | 0;
 
   function land(x, z) {
@@ -40,7 +40,7 @@ export function createWorldGen(seed) {
     return h;
   }
 
-  const sites = createSites(S, naturalHeight, (x, z, h) => BIOMES[biomeWeights(sampleClimate(x, z, h))].id);
+  const sites = createSites(S, naturalHeight, (x, z, h) => BIOMES[biomeWeights(sampleClimate(x, z, h))].id, integrated);
   const finds = createFinds(S, (x, z) => height(x, z), sites);
   const opened = new Set();
 

@@ -42,6 +42,7 @@ export interface System { update(dt: number): void; reset?(): void }
 export interface GameOptions {
   seed: number;
   touch: boolean;
+  integrated?: boolean;
   settings: Settings;
   char: Character;
   persist: (char: Character) => void;
@@ -76,6 +77,8 @@ export class Game {
   paused = true;
   started = false;
   menuPause = false;
+  venueActive = false;
+  enterVenue?: () => boolean;
   time = 0;
   private saveTimer = 8;
   private warmed = false;
@@ -114,7 +117,7 @@ export class Game {
     this.seed = o.seed;
     this.rng = new Rng(Date.now() ^ o.seed);
     this.input = new Input(canvas, o.settings.keys, o.settings.pad);
-    this.overworld = new World(o.seed);
+    this.overworld = new World(o.seed, undefined, o.integrated);
     this.world = this.overworld;
     this.renderer = new Renderer(canvas, this.world, { lite: o.touch || o.settings.quality === 'low' });
     if (o.settings.quality === 'high') this.renderer.quality = 'high';
@@ -204,7 +207,7 @@ export class Game {
       const ms = now - last;
       last = now;
       this.fps += (1000 / Math.max(1, ms) - this.fps) * 0.05;
-      this.frame(Math.min(ms / 1000, 0.05), ms);
+      if (!this.venueActive) this.frame(Math.min(ms / 1000, 0.05), ms);
     };
     requestAnimationFrame(tick);
   }
@@ -240,6 +243,10 @@ export class Game {
     }
     this.entities.sweep();
     this.bus.emit('frame', real);
+    if (this.venueActive) {
+      this.input.endFrame();
+      return;
+    }
 
     this.biome = w.biome(p.x, p.z);
     updateEnv(this.env, this.hour, this.biome.rock);
