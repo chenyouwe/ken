@@ -8,6 +8,7 @@ import { h, render } from 'preact';
 import { DEVICE } from './core/device.js';
 import { VIEWS } from './config.js';
 import { Game } from './game/game';
+import { PaperRenderer } from './gfx/paperRenderer.js';
 import { SaveStore } from './game/save/store';
 import { newCharacter, type Character } from './game/state/character';
 import { CLASSES } from './game/content/classes';
@@ -35,18 +36,39 @@ try {
   const store = new SaveStore();
   const account = store.loadAccount();
   const integrated = document.documentElement.dataset.world === 'brushwild';
-  const fresh = new URLSearchParams(location.search).has('new');
-  if (fresh) history.replaceState(null, '', location.pathname + location.hash);
+  const params = new URLSearchParams(location.search);
+  const requested = params.get('render');
+  const phone = DEVICE.touch || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const paper = requested === 'paper' || (integrated && requested !== '3d' && phone);
+  const Backend = paper ? PaperRenderer : (await import('./gfx/renderer.js')).Renderer;
+  const fresh = params.has('new');
+  if (fresh) {
+    const cleaned = new URL(location.href);
+    cleaned.searchParams.delete('new');
+    history.replaceState(null, '', cleaned);
+  }
   const lastId = account.heroes[0];
   const preview = (lastId && store.loadCharacter(lastId)) || newCharacter('warden', integrated ? '婷宝' : 'Wayfarer', account.seed);
 
   const game = new Game(canvas, {
     seed: account.seed, touch: DEVICE.touch, integrated, settings, char: preview,
+    createRenderer: (world) => paper
+      ? new PaperRenderer(canvas, world)
+      : new Backend(canvas, world, { lite: DEVICE.touch || settings.quality === 'low' || (integrated && settings.quality === 'auto') }),
     persist: (c) => store.saveCharacter(c, account),
     stash: account.stash,
     persistAccount: () => store.saveAccount(account),
   });
   (window as unknown as { __game: Game }).__game = game;
+  document.body.dataset.renderer = paper ? 'paper' : 'webgl';
+  if (!paper && integrated) canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    game.save();
+    const fallback = new URL(location.href);
+    fallback.searchParams.set('render', 'paper');
+    location.replace(fallback);
+  }, { once: true });
   initSettings(settings, game);
   bindGame(game);
 
@@ -67,6 +89,7 @@ try {
     ui.screen.value = 'game';
     game.begin();
     const [pitch, distance] = c.view ?? [VIEWS.behind[0], VIEWS.behind[1] * (game.touch ? 0.9 : 1)];
+    if (paper) game.camera.distance = distance;
     Object.assign(game.camera.goal, { pitch, distance });
     game.player.yaw = Math.PI - game.camera.goal.yaw;
     setTimeout(layout, 30);

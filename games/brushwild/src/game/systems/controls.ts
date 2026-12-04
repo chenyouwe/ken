@@ -77,7 +77,7 @@ export class Controls {
       if (hit && hit.kind === 'monster') this.engage(hit, leftSlot);
       else if (hit) this.setTarget(hit, true);
       else if (!g.zones.clickInteract(cray)) {
-        const gr = g.world.raycast(cam.pos, cray.dir);
+        const gr = g.world.raycast(cray.origin, cray.dir);
         if (!gr) continue;
         if (p.standStill) { g.skills.useSlot(leftSlot); continue; }
         p.moveTo = { x: gr.x, z: gr.z };

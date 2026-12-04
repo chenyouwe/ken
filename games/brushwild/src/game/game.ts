@@ -1,7 +1,9 @@
 import { GAME } from '../config.js';
 import { damp } from '../core/math.js';
 import { World } from '../world/world.js';
-import { Renderer } from '../gfx/renderer.js';
+import type { Renderer } from '../gfx/renderer.js';
+import { PaperRenderer } from '../gfx/paperRenderer.js';
+import { PaperCamera } from '../gfx/paperCamera.js';
 import { Camera } from '../gfx/camera.js';
 import { EventBus } from '../engine/events';
 import { Input } from '../engine/input';
@@ -43,6 +45,7 @@ export interface GameOptions {
   seed: number;
   touch: boolean;
   integrated?: boolean;
+  createRenderer: (world: World) => Renderer | PaperRenderer;
   settings: Settings;
   char: Character;
   persist: (char: Character) => void;
@@ -62,7 +65,7 @@ export class Game {
 
   world: World;
   readonly overworld: World;
-  readonly renderer: Renderer;
+  readonly renderer: Renderer | PaperRenderer;
   readonly camera: Camera;
   readonly env: Env;
   readonly entities = new Entities();
@@ -119,9 +122,8 @@ export class Game {
     this.input = new Input(canvas, o.settings.keys, o.settings.pad);
     this.overworld = new World(o.seed, undefined, o.integrated);
     this.world = this.overworld;
-    this.renderer = new Renderer(canvas, this.world, { lite: o.touch || o.settings.quality === 'low' });
-    if (o.settings.quality === 'high') this.renderer.quality = 'high';
-    this.camera = new Camera();
+    this.renderer = o.createRenderer(this.world);
+    this.camera = this.renderer instanceof PaperRenderer ? new PaperCamera() : new Camera();
     this.env = createEnv();
     this.biome = this.world.biome(0, 0);
 
@@ -177,8 +179,16 @@ export class Game {
   }
 
   fillWorld(): void {
+    if (this.renderer instanceof PaperRenderer) return;
     const p = this.player;
     while (this.renderer.worldTex.update(p.x, p.z, 16) > 0) {}
+  }
+
+  get paperMode(): boolean { return this.renderer instanceof PaperRenderer; }
+
+  refreshTerrain(cx: number, cz: number): void {
+    if (this.renderer instanceof PaperRenderer) this.renderer.refreshTerrain(cx, cz);
+    else this.renderer.worldTex.refresh(cx, cz);
   }
 
   applySettings(s: Settings): void {
@@ -186,8 +196,10 @@ export class Game {
     this.input.keyBindings = s.keys;
     this.input.padBindings = s.pad;
     this.reducedMotion = wantsLessMotion(s);
-    if (s.quality !== 'auto') this.renderer.quality = s.quality;
-    this.renderer.steady = s.steadyLines;
+    if (!(this.renderer instanceof PaperRenderer)) {
+      if (s.quality !== 'auto') this.renderer.quality = s.quality;
+      this.renderer.steady = s.steadyLines;
+    }
     this.view.smooth = s.smoothFigures;
   }
 
@@ -201,13 +213,13 @@ export class Game {
     let last = performance.now();
     const tick = (now: number) => {
       requestAnimationFrame(tick);
-      const cap = this.settings.fpsCap;
+      const cap = this.paperMode ? 30 : this.settings.fpsCap;
       if (cap && now - this.lastFrame < 1000 / cap - 1.5) return;
       this.lastFrame = now;
       const ms = now - last;
       last = now;
       this.fps += (1000 / Math.max(1, ms) - this.fps) * 0.05;
-      if (!this.venueActive) this.frame(Math.min(ms / 1000, 0.05), ms);
+      if (!this.venueActive && !document.hidden) this.frame(Math.min(ms / 1000, 0.05), ms);
     };
     requestAnimationFrame(tick);
   }
@@ -260,13 +272,17 @@ export class Game {
     this.look.hurt = Math.max(floor, this.look.hurt - real * 2.2);
     this.look.fade = damp(this.look.fade, this.look.fadeGoal, 3, real);
 
-    this.renderer.worldTex.update(p.x, p.z, 2);
     w.prune(p.x, p.z);
     this.camera.still = this.reducedMotion;
     this.camera.update(real, [p.x, p.y + 1.0, p.z], this.renderer.size.cssW / this.renderer.size.cssH, (x: number, z: number) => w.surface(x, z));
-    if (!this.warmed && (!this.touch || this.started)) this.warmed = this.renderer.warm();
-    if (this.settings.quality === 'auto') this.renderer.adapt(ms);
-    this.renderer.render(this.view.build(this.time));
+    if (this.renderer instanceof PaperRenderer) {
+      this.renderer.render(this.view.buildPaper(), this.entities.list);
+    } else {
+      this.renderer.worldTex.update(p.x, p.z, 2);
+      if (!this.warmed && !this.started && !this.touch) this.warmed = this.renderer.warm();
+      if (this.settings.quality === 'auto') this.renderer.adapt(ms);
+      this.renderer.render(this.view.build(this.time));
+    }
     this.input.endFrame();
 
     this.saveTimer -= real;

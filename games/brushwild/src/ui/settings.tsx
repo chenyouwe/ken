@@ -69,8 +69,8 @@ export function SettingsScreen(props: SettingsProps) {
           </>}
           {tab === 'controls' && <Controls />}
           {tab === 'graphics' && <>
-            <Choice label="画质" hint="根据设备性能自动调节画质。" value={s.quality} options={[['auto', "自动"], ['high', "高"], ['low', "轻量"]]} onChange={(v) => set({ quality: v })} />
-            <Choice label="帧率上限" value={s.fpsCap} options={[[0, "无限制"], [60, '60'], [30, '30']]} onChange={(v) => set({ fpsCap: v })} />
+            {!getGame().paperMode && <Choice label="画质" hint="根据设备性能自动调节画质。" value={s.quality} options={[['auto', "自动"], ['high', "高"], ['low', "轻量"]]} onChange={(v) => set({ quality: v })} />}
+            {getGame().paperMode ? <p>当前使用轻量画面，帧率上限为 30。</p> : <Choice label="帧率上限" value={s.fpsCap} options={[[0, "无限制"], [60, '60'], [30, '30']]} onChange={(v) => set({ fpsCap: v })} />}
             <Toggle label="显示帧率" value={s.showFps} onChange={(v) => set({ showFps: v })} />
           </>}
           {tab === 'data' && <SaveData store={props.store} account={props.account} />}

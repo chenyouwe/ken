@@ -52,8 +52,7 @@ for (const { id } of games) {
   if (id === 'brushwild') {
     const homepage = html
       .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-world="brushwild">')
-      .replaceAll(/(src|href)="\.\//g, '$1="./games/brushwild/')
-      .replace('<a href="../../">返回荒野</a>', '<a href="./">重新进入荒野</a>');
+      .replaceAll(/(src|href)="\.\//g, '$1="./games/brushwild/');
     if (!homepage.includes('data-world="brushwild"')) throw new Error('Missing Brushwild world marker.');
     writeFileSync(path.join(output, 'index.html'), homepage);
     continue;

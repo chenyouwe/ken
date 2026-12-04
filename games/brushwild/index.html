@@ -22,20 +22,20 @@
 <body class="titled">
 <canvas id="view" role="img" aria-label="用钢笔和彩铅描绘的笔绘荒野"></canvas>
 <div id="app"></div>
-<div id="arcade-boot"><span role="status">正在进入笔绘荒野…</span><a href="../../">返回荒野</a></div>
+<div id="arcade-boot"><span role="status">正在进入笔绘荒野…</span><a id="paper-entry" href="?render=paper">用轻量模式进入</a></div>
 <div id="fatal" hidden>
   <div class="plate"><h2>《笔绘荒野》启动失败</h2><p></p></div>
 </div>
-<noscript><p style="padding:2em;font:18px Georgia,serif">《笔绘荒野》需要 JavaScript 和 WebGL 2 才能绘制游戏世界。</p></noscript>
+<noscript><p style="padding:2em;font:18px Georgia,serif">《笔绘荒野》需要 JavaScript 才能绘制游戏世界。</p></noscript>
 <script type="module">
   const boot = document.getElementById('arcade-boot');
   requestAnimationFrame(() => requestAnimationFrame(() => {
     import('/src/main.ts').then(() => {
-      if (!document.getElementById('fatal').hidden) throw new Error('WebGL 初始化失败');
+      if (!document.getElementById('fatal').hidden) throw new Error('游戏初始化失败');
       boot.hidden = true;
     }).catch((error) => {
       console.error(error);
-      boot.querySelector('[role="status"]').textContent = '《笔绘荒野》启动失败，请重新进入后重试。';
+      boot.querySelector('[role="status"]').textContent = '《笔绘荒野》启动失败，可以用轻量模式重试。';
     });
   }));
 </script>

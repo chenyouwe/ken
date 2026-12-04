@@ -70,7 +70,7 @@ export class Renderer {
 
   adapt(dtMs) {
     const p = this.perf;
-    if (dtMs > 100) return;
+    dtMs = Math.min(dtMs, 100);
     p.ema += (dtMs - p.ema) * 0.08;
     p.timer += dtMs;
     if (p.timer < 700) return;

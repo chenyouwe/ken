@@ -134,7 +134,7 @@ export class Discover {
     g.loot.scatter(loot, f.x, f.z);
     this.note(f.key, f.x, f.z);
     const [cx, cz] = g.world.openFind(f);
-    g.renderer.worldTex.refresh(cx, cz);
+    g.refreshTerrain(cx, cz);
     g.bus.emit('found', { kind: 'cache', name: '藏匿物资', count: this.count(), x: f.x, y, z: f.z });
   }
 

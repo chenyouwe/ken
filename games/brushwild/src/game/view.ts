@@ -98,6 +98,13 @@ export class View {
     return f;
   }
 
+  buildPaper() {
+    this.markTarget();
+    this.game.fx.write();
+    this.minimap();
+    return this.frame;
+  }
+
   private minimap(): void {
     const g = this.game, p = g.player, mm = g.renderer.minimap, s = p.char.journey;
     mm.clear();

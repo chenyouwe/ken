@@ -237,7 +237,7 @@ export class Zones {
     if (!d || !d.gen.hoard || d.gen.opened.has(d.gen.hoardKey)) return;
     d.gen.opened.add(d.gen.hoardKey);
     const [cx, cz] = d.world.refreshAt(d.gen.hoard.x, d.gen.hoard.z);
-    g.renderer.worldTex.refresh(cx, cz);
+    g.refreshTerrain(cx, cz);
     g.loot.chest(d.gen.hoard.x, d.gen.hoard.z + 1.2, d.ref.level, 'chest');
     g.bus.emit('found', { kind: 'cache', name: '宝库', count: g.discover.count(), x: d.gen.hoard.x, y: d.world.surface(d.gen.hoard.x, d.gen.hoard.z), z: d.gen.hoard.z });
   }
