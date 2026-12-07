@@ -49,6 +49,8 @@ async function test() {
     const result={url,chrome:browser.version(),headersMs,shownMs,movedMs,...timings,errors};
     fs.writeFileSync(dir+'/metrics.json',JSON.stringify(result,null,2));
     const summary='HTTP 200 in '+headersMs+'ms | screenshot '+shownMs+'ms | joystick '+movedMs+'ms | frames p50 '+timings.p50+'ms p95 '+timings.p95+'ms';
+    const main = timings.resources.find(entry => /\/assets\/main-[^/]+\.js$/.test(entry.name));
+    console.log('::notice title=Loaded game bundle::' + main?.name);
     console.log(summary);
     fs.appendFileSync(process.env.GITHUB_OUTPUT,'result='+summary+'\n');
     if(errors.length) throw Error(errors.join('\n'));
