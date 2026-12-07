@@ -1,0 +1,29 @@
+name: Test deployed game in Chrome
+on:
+  push:
+    branches: [pages-boot-check]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      result: ${{ steps.test.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.57.0
+      - id: test
+        run: NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tools/test-pages.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: browser-evidence/
+  result:
+    needs: browser
+    runs-on: ubuntu-latest
+    name: ${{ needs.browser.outputs.result }}
+    steps:
+      - run: echo "Public browser test completed"
