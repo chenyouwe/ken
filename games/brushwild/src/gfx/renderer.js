@@ -42,7 +42,7 @@ export class Renderer {
     this.pencil = new Float32Array(4);
     this.paperAnchor = new Float32Array(3);
     this.paper = { a: null, b: null, mix: 0, fade: 0, still: 0, last: null };
-    this.scale = opts.lite ? RENDER.SCALE_LITE : RENDER.SCALE_START;
+    this.scale = this.bounded ? .42 : opts.lite ? RENDER.SCALE_LITE : RENDER.SCALE_START;
     this.perf = { ema: 16.7, gpu: 0, timer: 0, calm: 0, futile: 0, lastDown: 0, hold: 0 };
     this.gpuTimer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     this.query = null;
@@ -69,7 +69,8 @@ export class Renderer {
 
   resize(cssW, cssH, dpr) {
     const s = this.size;
-    if (this.bounded) dpr = Math.min(dpr, 1.15, Math.sqrt(460000 / (cssW * cssH)));
+    this.requestedDpr = dpr;
+    if (this.bounded) dpr = Math.min(dpr, this.scale * 1.85, Math.sqrt(240000 / (cssW * cssH)));
     s.cssW = cssW; s.cssH = cssH; s.dpr = dpr;
     s.width = Math.round(cssW * dpr); s.height = Math.round(cssH * dpr);
     if (this.canvas.width !== s.width || this.canvas.height !== s.height) {
@@ -90,7 +91,14 @@ export class Renderer {
     if (p.timer < 700) return;
     p.timer = 0;
     let next = this.scale;
-    if (this.gpuTimer) {
+    if (this.bounded) {
+      // Compare against the mobile 30 Hz frame budget, including time waiting for the GPU.
+      if (p.ema > 43) next -= .06;
+      else if (p.ema < 36 && p.gpu > 0 && p.gpu < 16 && ++p.calm >= 4) {
+        next += .03;
+        p.calm = 0;
+      }
+    } else if (this.gpuTimer) {
       if (p.gpu > 19 && this.scale <= RENDER.SCALE_MIN + 0.001) this.quality = 'low';
       if (p.gpu > 13) next -= p.gpu > 20 ? 0.12 : 0.05;
       else if (p.gpu > 0 && p.gpu < 8.5) next += 0.05;
@@ -101,10 +109,10 @@ export class Renderer {
       p.lastDown = p.ema;
     } else if (p.ema < 17.6 && ++p.calm >= 5) { next += 0.05; p.calm = 0; p.lastDown = 0; }
     if (p.hold > 0) { p.hold--; next = this.scale; }
-    next = clamp(next, RENDER.SCALE_MIN, this.bounded ? .72 : RENDER.SCALE_MAX);
+    next = clamp(next, this.bounded ? .32 : RENDER.SCALE_MIN, this.bounded ? .72 : RENDER.SCALE_MAX);
     if (Math.abs(next - this.scale) > 0.001) {
       this.scale = next;
-      this.resize(this.size.cssW, this.size.cssH, this.size.dpr);
+      this.resize(this.size.cssW, this.size.cssH, this.requestedDpr);
     }
   }
 

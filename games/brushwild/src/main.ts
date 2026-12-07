@@ -8,6 +8,7 @@ import { h, render } from 'preact';
 import { DEVICE } from './core/device.js';
 import { VIEWS } from './config.js';
 import { Game } from './game/game';
+import { Renderer } from './gfx/renderer.js';
 import { MobileRenderer } from './gfx/mobileRenderer.js';
 import { SaveStore } from './game/save/store';
 import { newCharacter, type Character } from './game/state/character';
@@ -39,7 +40,6 @@ try {
   const params = new URLSearchParams(location.search);
   const requested = params.get('render');
   const mobileGraphics = requested === 'mobile';
-  const Backend = mobileGraphics ? MobileRenderer : (await import('./gfx/renderer.js')).Renderer;
   const fresh = params.has('new');
   if (fresh) {
     const cleaned = new URL(location.href);
@@ -53,7 +53,7 @@ try {
     seed: account.seed, touch: DEVICE.touch, integrated, settings, char: preview,
     createRenderer: (world) => mobileGraphics
       ? new MobileRenderer(canvas, world)
-      : new Backend(canvas, world, {
+      : new Renderer(canvas, world, {
         lite: DEVICE.touch || settings.quality === 'low',
         bounded: integrated && DEVICE.touch,
       }),

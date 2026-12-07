@@ -187,7 +187,7 @@ export class Game {
     if (this.renderer instanceof MobileRenderer) return;
     const p = this.player;
     if (!all && this.renderer.bounded) {
-      this.renderer.worldTex.update(p.x, p.z, 14);
+      this.renderer.worldTex.update(p.x, p.z, 4);
       return;
     }
     while (this.renderer.worldTex.update(p.x, p.z, 16) > 0) {}
