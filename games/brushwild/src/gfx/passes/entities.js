@@ -44,6 +44,7 @@ layout(location = 1) out vec4 oAux;
 #endif
 uniform vec2 uBound;
 uniform float uFar, uPixel;
+uniform int uNormalSamples;
 
 #include <common>
 #include <frame>
@@ -56,10 +57,14 @@ float eMove, eExtra, eSpare;
 ${def.glsl}
 
 vec3 entNormal(vec3 p) {
-  const vec2 e = vec2(1.0, -1.0) * 0.006;
-  float m;
-  return normalize(e.xyy * entMap(p + e.xyy, m) + e.yyx * entMap(p + e.yyx, m) +
-                   e.yxy * entMap(p + e.yxy, m) + e.xxx * entMap(p + e.xxx, m));
+  const vec3 offsets[4] = vec3[4](vec3(1,-1,-1), vec3(-1,-1,1), vec3(-1,1,-1), vec3(1,1,1));
+  vec3 n = vec3(0.0);
+  for (int i = 0; i < uNormalSamples; i++) {
+    float m;
+    vec3 delta = offsets[i] * 0.006;
+    n += delta * entMap(p + delta, m);
+  }
+  return normalize(n);
 }
 
 void main() {
@@ -202,6 +207,7 @@ export class EntityPass {
       if (!batch.count) continue;
       const p = this.program(id).use();
       applyFrame(p);
+      p.set('uNormalSamples', 4);
       p.set('uTime', frame.timeTwos);
       p.set('uViewProj', frame.camera.viewProj).set('uBound', [p.def.boundY, p.def.boundR]);
       p.set('uFar', frame.far).set('uPixel', 2 * frame.camera.tan[1] / height);

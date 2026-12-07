@@ -7,6 +7,7 @@ export function createContext(canvas) {
   });
   if (!gl) throw new Error('当前浏览器不支持游戏所需的 WebGL 2，请换一个浏览器试试。');
   const caps = {
+    parallel: gl.getExtension('KHR_parallel_shader_compile'),
     floatTargets: !!gl.getExtension('EXT_color_buffer_float'),
     halfFloatTargets: !!gl.getExtension('EXT_color_buffer_half_float'),
     floatLinear: !!gl.getExtension('OES_texture_float_linear'),

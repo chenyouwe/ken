@@ -18,6 +18,7 @@ uniform vec4 uCasters[MAX_CASTERS];
 uniform int uCasterCount;
 uniform vec4 uReveal;
 uniform float uPen;
+uniform int uNormalSamples;
 float gSnow = 0.0;
 
 #include <common>
@@ -49,10 +50,15 @@ float casterContact(vec3 p) {
 }
 
 vec3 propNormal(vec3 q, Prop pr) {
-  const vec2 e = vec2(1.0, -1.0) * 0.012;
-  float m;
-  return normalize(e.xyy * propSdf(q + e.xyy, pr, m) + e.yyx * propSdf(q + e.yyx, pr, m) +
-                   e.yxy * propSdf(q + e.yxy, pr, m) + e.xxx * propSdf(q + e.xxx, pr, m));
+  // A uniform loop keeps drivers from inlining the complete prop library four times.
+  const vec3 offsets[4] = vec3[4](vec3(1,-1,-1), vec3(-1,-1,1), vec3(-1,1,-1), vec3(1,1,1));
+  vec3 n = vec3(0.0);
+  for (int i = 0; i < uNormalSamples; i++) {
+    float m;
+    vec3 delta = offsets[i] * 0.012;
+    n += delta * propSdf(q + delta, pr, m);
+  }
+  return normalize(n);
 }
 
 void lightSurf(inout Surf s, vec3 p, vec3 N, float shadow, float ao, out float shade) {
@@ -103,16 +109,17 @@ void main() {
   } else {
     vec3 p = ro + rd * hit.t;
     gPen = max(hit.t * uPen, 0.004);
+    vec3 shadowOrigin = p;
+    vec3 lightNormal = N;
+    float ambient = 1.0;
     if (hit.kind == 1) {
       N = terrainNormal(p.xz);
       vec3 Nd = N;
       float canopy;
       groundSurf(p, hit.t, Nd, s, canopy);
-      float sh = wet ? 1.0 : shadowMarch(p + N * 0.05, uSunDir);
-      gSun = cloudShadow(p.xz);
-      sh = min(sh, casterShadow(p + N * 0.03));
-      float ao = (1.0 - 0.3 * canopy) * (1.0 - 0.55 * casterContact(p));
-      lightSurf(s, p, Nd, sh, ao, shade);
+      shadowOrigin = p + N * 0.05;
+      lightNormal = Nd;
+      ambient = (1.0 - 0.3 * canopy) * (1.0 - 0.55 * casterContact(p));
       grass = gGrass;
       kind = s.soft;
       id = 0.02;
@@ -137,17 +144,22 @@ void main() {
       mat2 back = transpose(pm);
       N = vec3(back * n.xz, n.y).xzy;
       vec3 Ng = vec3(back * ng.xz, ng.y).xzy;
-      gSun = cloudShadow(p.xz);
-      float sh = shadowMarch(p + Ng * 0.08, uSunDir);
+      shadowOrigin = p + Ng * 0.08;
+      lightNormal = N;
       float open = saturate(propSdf(q + ng * 0.4, hit.pr, hit.mat) / 0.4);
-      float ao = (0.6 + 0.4 * saturate(q.y * 0.5)) * mix(0.5, 1.0, open);
-      lightSurf(s, p, N, sh, ao, shade);
+      ambient = (0.6 + 0.4 * saturate(q.y * 0.5)) * mix(0.5, 1.0, open);
       kind = s.soft;
       id = 0.1 + 0.9 * hash12(floor(hit.pr.base.xz * 2.0 + 0.5));
       vec3 stand = hit.pr.base + vec3(0.0, 1.5 * hit.pr.scale, 0.0) - ro;
       sheet = max(vec2(dot(stand, uPaperFwd), dot(stand, uPaperFwdB)), 1.0);
     } else {
       s.albedo = P_SLATE; s.cover = 0.7;
+    }
+    if (hit.kind != 0) {
+      gSun = cloudShadow(p.xz);
+      float sh = wet && hit.kind == 1 ? 1.0 : shadowMarch(shadowOrigin, uSunDir);
+      if (hit.kind == 1) sh = min(sh, casterShadow(p + N * 0.03));
+      lightSurf(s, p, lightNormal, sh, ambient, shade);
     }
     if (wet) {
       vec3 wp = ro + rd * tw;
@@ -203,6 +215,7 @@ export class WorldPass {
     applyFrame(p);
     worldTex.bind(p);
     p.set('uCasters', frame.casters).set('uCasterCount', frame.casterCount);
+    p.set('uNormalSamples', 4);
     p.set('uPen', 2 * frame.camera.tan[1] / target.height * 1.3);
     drawFullscreen(gl);
   }

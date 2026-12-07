@@ -19,11 +19,13 @@ export class WorldTextures {
     this.slots = new Array(S * S).fill(null);
     this.maxY = 40;
     this.pending = [];
+    this.revision = 0;
   }
 
   setWorld(world) {
     this.world = world;
     this.slots.fill(null);
+    this.revision++;
   }
 
   update(x, z, budget = 2) {
@@ -67,6 +69,7 @@ export class WorldTextures {
     put(this.mat, N, gl.UNSIGNED_BYTE, chunk.mat);
     put(this.propsA, CN, gl.FLOAT, chunk.propsA);
     put(this.propsB, CN, gl.UNSIGNED_BYTE, chunk.propsB);
+    this.revision++;
     this.slots[si] = { cx: chunk.cx, cz: chunk.cz, maxH: chunk.maxH };
   }
 

@@ -27,6 +27,8 @@ export function createWorldGen(seed, integrated = false) {
     const onLand = smoothstep(0, 0.12, e);
     const hillAmp = 1 + 2.6 * smoothstep(-0.2, 0.5, noise2(x * 0.0031 + 5.1, z * 0.0031 + 9.2, S + 4));
     h += fbm2(x * 0.011, z * 0.011, 4, S + 5) * hillAmp * onLand;
+    // All distant terrain masks are zero inside the home region.
+    if (r0 <= 70) return h;
     let mm = smoothstep(0.08, 0.5, fbm2(x * 0.0016 + 90.1, z * 0.0016 - 40.7, 3, S + 6) + 0.12);
     mm *= smoothstep(0.1, 0.4, e) * smoothstep(150, 330, r0);
     if (mm > 0) h += mm * mm * (ridged2(x * 0.0058, z * 0.0058, 4, S + 7) * 38 + 4);
@@ -45,18 +47,18 @@ export function createWorldGen(seed, integrated = false) {
   const opened = new Set();
 
   function height(x, z) {
-    let h = naturalHeight(x, z);
     const s = sites.near(x, z);
-    if (s) {
-      const k = 1 - smoothstep(s.r, s.r + s.fade, Math.hypot(x - s.x, z - s.z));
-      if (k > 0) h = lerp(h, s.h, k);
-    }
-    return h;
+    if (!s) return naturalHeight(x, z);
+    const d = Math.hypot(x - s.x, z - s.z);
+    if (d <= s.r) return s.h;
+    const h = naturalHeight(x, z);
+    return d >= s.r + s.fade ? h : lerp(h, s.h, 1 - smoothstep(s.r, s.r + s.fade, d));
   }
 
   function roadDist(x, z) {
     const dx0 = x - Math.round(x / L) * L, dz0 = z - Math.round(z / L) * L;
     const f = smoothstep(24, 96, Math.hypot(dx0, dz0));
+    if (f === 0) return Math.min(Math.abs(dx0), Math.abs(dz0));
     const ax = x + 26 * f * noise2(x * 0.007, z * 0.007, S + 9);
     const az = z + 26 * f * noise2(x * 0.007 + 50, z * 0.007 + 50, S + 10);
     return Math.min(Math.abs(ax - Math.round(ax / L) * L), Math.abs(az - Math.round(az / L) * L));
@@ -67,6 +69,12 @@ export function createWorldGen(seed, integrated = false) {
     const r0 = Math.hypot(x, z);
     const home = 1 - smoothstep(110, 250, r0);
     climate.elev = elev;
+    if (home === 1) {
+      climate.temp = climate.moist = 0.5;
+      climate.magic = climate.wild = 0.45;
+      climate.far = 0;
+      return climate;
+    }
     climate.temp = lerp(clamp(0.5 + 1.05 * fbm2(x * 0.0013 + 300, z * 0.0013 + 300, 2, S + 11), 0, 1), 0.5, home);
     climate.moist = lerp(moisture(x, z), 0.5, home);
     climate.magic = lerp(clamp(0.5 + 1.0 * fbm2(x * 0.0024 + 900, z * 0.0024 - 900, 2, S + 13), 0, 1), 0.45, home);

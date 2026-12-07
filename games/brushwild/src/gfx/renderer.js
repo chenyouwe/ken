@@ -49,17 +49,23 @@ export class Renderer {
     this.timing = false;
     this.size = { cssW: 1, cssH: 1, dpr: 1, width: 1, height: 1 };
     this.frameFn = (p) => this.applyFrame(p);
+    this.lastTerrain = { projection: new Float32Array(16), reveal: new Float32Array(4), reused: 0 };
     this.steady = false;
   }
 
   async prepareStart() {
     const programs = [this.worldPass.program(this.quality), this.post.ink, this.post.final, this.entityPass.program('humanoid')];
     const gl = this.gl;
-    const parallel = gl.getExtension('KHR_parallel_shader_compile');
-    if (!parallel) return;
-    while (programs.some(p => !gl.getProgramParameter(p.handle, parallel.COMPLETION_STATUS_KHR))) {
+    const parallel = gl.caps.parallel;
+    gl.flush();
+    for (const program of programs) {
+      while (parallel && !gl.getProgramParameter(program.handle, parallel.COMPLETION_STATUS_KHR)) {
+        if (gl.isContextLost()) throw new Error('启动时图形连接中断，请刷新重试。');
+        await new Promise(resolve => setTimeout(resolve, 16));
+      }
       if (gl.isContextLost()) throw new Error('启动时图形连接中断，请刷新重试。');
-      await new Promise(resolve => setTimeout(resolve, 16));
+      // Resolve uniforms before the first expensive draw is queued on the GPU.
+      program.finish();
     }
   }
 
@@ -197,6 +203,20 @@ export class Renderer {
     }
   }
 
+  needsTerrain(frame) {
+    const last = this.lastTerrain;
+    // Keep an identical projection and depth buffer when reusing the terrain.
+    // Moving actors are rendered every frame. Their shadows, wind, and sky
+    // are refreshed after at most two reused frames or 0.1 simulation seconds.
+    if (this.perf.ema < 40 && this.perf.gpu < 25) return true;
+    if (last.reused >= 2 || frame.time - last.time >= 0.1 || frame.time < last.time) return true;
+    if (last.target !== this.targets.scene.fbo || last.dpr !== this.size.dpr || last.revision !== this.worldTex.revision ||
+        last.quality !== this.quality || last.lightCount !== frame.lightCount ||
+        last.casterCount !== frame.casterCount || last.paperA !== this.paper.a || last.paperB !== this.paper.b) return true;
+    if (frame.reveal.some((v, i) => Math.abs(v - last.reveal[i]) > 0.00001)) return true;
+    return frame.camera.viewProj.some((v, i) => Math.abs(v - last.projection[i]) > 0.000001);
+  }
+
   render(frame) {
     const gl = this.gl, t = this.targets, s = this.size;
     this.holdPaper(frame.camera, Math.max(0, frame.time - (this.lastTime ?? frame.time)));
@@ -211,8 +231,25 @@ export class Renderer {
     this.paperAnchor[2] = Math.floor(frame.focus[2] / 64) * 64;
     this.beginTiming();
     gl.bindVertexArray(this.vao);
-    this.worldPass.render(t.scene, frame, this.worldTex, this.frameFn, this.quality);
-    this.post.runInk(t, this.frameFn);
+    const last = this.lastTerrain;
+    if (this.needsTerrain(frame)) {
+      this.worldPass.render(t.scene, frame, this.worldTex, this.frameFn, this.quality);
+      this.post.runInk(t, this.frameFn);
+      last.projection.set(frame.camera.viewProj);
+      last.reveal.set(frame.reveal);
+      last.target = t.scene.fbo;
+      last.dpr = s.dpr;
+      last.revision = this.worldTex.revision;
+      last.quality = this.quality;
+      last.lightCount = frame.lightCount;
+      last.casterCount = frame.casterCount;
+      last.paperA = this.paper.a;
+      last.paperB = this.paper.b;
+      last.time = frame.time;
+      last.reused = 0;
+    } else {
+      last.reused++;
+    }
     this.entityPass.render(t.ent, frame, frame.batches, this.frameFn);
     this.fxPass.render(t.ent, frame, frame.fx.data, frame.fx.count, t.scene.textures[1]);
     gl.bindVertexArray(this.vao);
