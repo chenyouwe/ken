@@ -1,0 +1,46 @@
+#launch{position:fixed;inset:0;--left:max(5vw,env(safe-area-inset-left));background:linear-gradient(#010a1e55,transparent 33%,transparent 65%,#010714ef);color:#edfaff}
+.launchTop,.launchFoot{display:flex;position:absolute;align-items:center;left:var(--left);right:max(5vw,env(safe-area-inset-right))}
+.launchTop{top:calc(2vh + env(safe-area-inset-top));gap:10px;letter-spacing:2px;font-style:italic;font-size:16px}
+.launchTop svg:not(button svg){width:55px;height:52px;filter:drop-shadow(0 0 10px #108fff88)}
+#preferences{margin-left:auto}
+.wordmark,.launchActions{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+.wordmark{top:calc(13% + env(safe-area-inset-top));filter:drop-shadow(0 4px 0 #17426e) drop-shadow(0 0 18px #2586ee99)}
+.wordmark h1{font:italic 1000 min(16vw,8.4vh)/1.25 'Noto Sans CJK SC','PingFang SC',sans-serif;margin:0;letter-spacing:.098em;transform:skewX(-4deg) scaleX(1.08);background:linear-gradient(#fff 30%,#c9eeff 55%,#78b4e9 56%,#eefeff 82%);background-clip:text;color:transparent}
+.wordmark div{display:flex;align-items:center;justify-content:center;color:var(--accent);font:600 min(2.65vw,1.36vh) monospace;letter-spacing:.34em;margin-top:8px;gap:9px}
+.wordmark div:before,.wordmark div:after{content:'';width:12%;height:1px;background:currentColor}
+.launchActions{bottom:calc(8.6% + env(safe-area-inset-bottom));width:min(75vw,352px)}
+.destination{font-size:12px;letter-spacing:2px;color:#a5cceb;margin-bottom:14px;text-shadow:0 2px 5px #000}
+.destination b{font-size:15px;color:white;margin-left:8px}
+.destination i{display:inline-block;width:7px;height:7px;background:var(--accent);box-shadow:0 0 12px 2px #00d9ff;transform:rotate(45deg);margin-right:10px}
+#enter{width:100%;height:clamp(46px,7vh,66px);font-size:20px;font-weight:900;letter-spacing:6px;color:#032142;clip-path:polygon(15px 0,100% 0,100% calc(100% - 15px),calc(100% - 15px) 100%,0 100%,0 15px);background:linear-gradient(105deg,#309fec,var(--accent) 20%,#e7ffff 50%,var(--accent) 80%,#309fec);box-shadow:inset 0 0 0 2px #fff9;overflow:hidden}
+#enter:before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fffa,transparent 55%);transform:translateX(-100%);animation:sheen 4s infinite;z-index:0}
+#enter svg{position:absolute;right:8%}
+#enter:hover{filter:brightness(1.15)}
+.launchFoot{justify-content:space-between;bottom:calc(2.5% + env(safe-area-inset-bottom));font:11px monospace;letter-spacing:2px;color:#88a7c9}
+#returnTitle{width:100%;padding:12px;margin-top:10px;border:1px solid #477eaa;color:var(--glow)}
+@media(orientation:landscape){
+ #launch{background:linear-gradient(90deg,#010917d9,transparent 60%)}
+ .wordmark,.launchActions{left:26%}
+ .wordmark{top:30%}.wordmark h1{font-size:min(8vw,12vh)}
+ .wordmark div{font-size:min(1.34vw,1.9vh)}
+ .launchActions{bottom:20%;width:min(30vw,350px)}
+ .destination{margin-bottom:10px}
+}
+@media(max-height:500px){.launchTop{top:2%}.launchTop svg:not(button svg){width:40px;height:40px}.wordmark{top:24%}.launchActions{bottom:14%}#enter{font-size:16px;letter-spacing:3px;height:40px}}
+
+#enter span{position:relative}
+.campaign #relay{width:auto;height:auto}
+.campaign #land{inset:auto;position:relative;width:118px;height:39px;white-space:nowrap;background:#042749e8;border:1px solid #72faff;box-shadow:0 0 15px #00ceff69;clip-path:var(--cut)}
+.campaign .hint{font-size:12px;color:#bae0ff;margin:8px 0}
+.campaign #details button{display:block;width:100%;padding:12px;text-align:left;background:#0e3051;margin-bottom:6px;border-left:3px solid #69eeff}
+.campaign #dispatch{color:#89f4ff;background:#031326a8;padding:0 8px}
+.campaign button:disabled{opacity:.72;cursor:default}
+.campaign #sheet{max-height:85dvh;overflow:auto}
+.campaign .info small{font-size:11px;letter-spacing:0}
+.campaign .info h2{font-size:19px}
+.campaign .info .primary{padding-inline:12px}
+.campaign #ticks{display:none}
+@media(max-height:690px){.campaign #dispatch{display:flex;height:23px;font-size:11px}}
+.campaign .meter:before{width:var(--completed)}
+#completion{position:absolute;bottom:34%;left:50%;transform:translateX(-50%);background:#041e36eb;border:1px solid #4df2d4;color:#afffe3;box-shadow:0 0 20px #16c7d44d;padding:10px 18px;font-size:13px;white-space:nowrap}
+@media(orientation:landscape){#completion{left:28%;bottom:22%}}
