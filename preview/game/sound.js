@@ -41,6 +41,10 @@ export function createSound({on=true,Context=globalThis.AudioContext??globalThis
     f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+time);play(hiss(false),level,time,f)
   }
   const sounds={
+    lance(){tone('sawtooth',900,90,.2,.34,filter('lowpass',1800));tone('sine',240,60,.2,.3)},
+    scatter(){for(let i=0;i<3;i++)tone('square',900+i*170,300,.045,.09,filter('lowpass',2200));rush(2600,500,.07,.09)},
+    launch(){rush(500,2600,.2,.5);tone('triangle',160,420,.12,.4)},
+    skill(){tone('sine',320,980,.16,.28);tone('triangle',160,490,.1,.34)},
     shot(){const k=.94+Math.random()*.12;tone('sawtooth',1500*k,240*k,.13,.13,filter('lowpass',2600));tone('sine',420*k,120,.16,.09)},
     burst(big){rush(big?2200:1700,90,big?.55:.32,big?1.1:.42);tone('sine',big?130:190,38,big?.5:.28,big?.8:.3)},
     hurt(hard){tone('triangle',210,55,.3+.25*hard,.26);rush(900,140,.25+.25*hard,.2);tone('square',94,70,.07,.16,filter('bandpass',900,2))}
@@ -58,6 +62,8 @@ export function createSound({on=true,Context=globalThis.AudioContext??globalThis
     // The flight is over. The last sounds ring out, then the device can rest.
     stop(){flying=false;idle();setTimeout(()=>{if(ctx&&!flying)ctx.suspend().catch(()=>{})},1500)},
     set(value){on=value;if(on){if(flying)start()}else if(ctx){idle();ctx.suspend().catch(()=>{})}},
+    // An assault: only the loud moments, seen from high above.
+    field(news){if(on&&ctx?.state==='running')for(const n of news)if(n.type==='fall')sounds.burst(n.heart);else if(n.type==='strike')sounds.burst(true);else if(n.type==='jam')sounds.skill();else if(n.type==='lost')sounds.shot()},
     // Called every frame of a flight with whatever just happened.
     fly(v,news){
       if(!on||ctx?.state!=='running')return
@@ -67,7 +73,7 @@ export function createSound({on=true,Context=globalThis.AudioContext??globalThis
       const e=engine(v.over?0:Math.hypot(s.vx,s.vy,s.vz),inside),set=(p,x)=>p.setTargetAtTime(x,t,.12)
       set(motor.hum.gain,v.over?0:e.hum);set(motor.wind.gain,v.over?0:e.wind);set(motor.low.frequency,e.bright);set(motor.band.frequency,500+e.bright*.6)
       for(const [o,k] of motor.pair)set(o.frequency,e.pitch*k)
-      for(const n of news)if(n.type==='shot')sounds.shot();else if(n.type==='burst')sounds.burst(n.big)
+      for(const n of news)if(n.type==='shot')(sounds[n.gun]??sounds.shot)();else if(n.type==='burst')sounds.burst(n.big);else if(n.type==='launch')sounds.launch();else if(n.type==='skill')sounds.skill()
       // Steady damage, such as a black hole, knocks a few times a second.
       const lost=hull===null?0:hull-s.hull
       if(lost>.05&&t-lastHurt>.22){sounds.hurt(Math.min(1,lost/15));lastHurt=t;hull=s.hull}

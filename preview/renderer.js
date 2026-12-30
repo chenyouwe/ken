@@ -1,8 +1,9 @@
 import {createBase,district,craft} from './game/city.js'
 import {createSpace} from './game/space.js'
 import {createRaiders} from './game/raiders.js'
+import {createBattleground} from './game/battleground.js'
 import {createRail,route} from './game/rails.js'
-import {freighter,cruiser} from './game/vessels.js'
+import {freighter,cruiser,carrier as mothership} from './game/vessels.js'
 import {createPlanet,angle,TOWN} from './game/terrain.js'
 import {createGround,orient} from './game/ground.js'
 import {hour} from './game/calendar.js'
@@ -32,12 +33,12 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(38,1,.008,85)
  const controls=new OrbitControls(camera,canvas)
  const {globe,starfield,time,growth,spin,surface:soil,uniforms,streaks,corona}=cosmos(scene)
- const {system,traffic}=elevator()
+ const {system,traffic,close:closeRing}=elevator()
  const model=createShip()
  const hero=createBackdrop(model)
  scene.add(hero)
- let title=false, savedPage=0,space,raiders,attack=null,mode=null,planet=null,spot=null,lit=null
- const fleetModels=[model,freighter(),cruiser()],bases=new Map(),rails=new Map()
+ let title=false, savedPage=0,space,field,raiders,attack=null,mode=null,planet=null,spot=null,lit=null
+ const fleetModels=[model,freighter(),cruiser(),mothership()],bases=new Map(),rails=new Map()
  let tap,world,ground,rig
  const exploring=()=>!!rig&&!title&&!mode&&page===0&&!inspection?.active
  const span=(a,b)=>angle(a,b)/TOWN
@@ -160,7 +161,8 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  function surface(data){
    mode=data;finishFlight()
    controls.enabled=!title&&!mode&&!rig
-   if(!data){setView(0);return}
+   if(!data){lit=null;setView(0);return}
+   if(data.siege){field??=createBattleground(fleetModels);field.resize(viewWidth,viewHeight);field.reset(data);dirty=true;return}
    space??=createSpace(model,renderer)
    space.reset(data);space.resize(viewWidth,viewHeight);dirty=true
  }
@@ -198,7 +200,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    const was=half
    wide=w>h
    viewWidth=w;viewHeight=h
-   space?.resize(w,h)
+   space?.resize(w,h);field?.resize(w,h)
    const side=title?(wide?-w*.41:0):wide?Math.min(391,w*.45):0
    const vh=title?(wide?Math.min(h*.98,w*.64):Math.min(w*1.09,h*.53)):wide?h*.84:Math.min(w,h*.516)
    half= Math.min(vh,wide?w-side:w)*.5
@@ -284,6 +286,10 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  }
  const moving=()=>!motion.matches&&!low
  function paint(t){
+   if(mode?.siege&&!title){
+     field.update(mode,t);renderer.render(field.scene,field.camera);lamp.value=0;dirty=false
+     return
+   }
    if(mode&&!title){
      space.update(mode,t)
      renderer.render(space.scene,space.camera)
@@ -297,6 +303,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    // The painted sunrise only fits the fixed title and dock views.
    corona.visible=!exploring()
    growth.value=!planet?1:Math.min(1,planet.levels.reduce((a,b)=>a+b,0)/9)
+   closeRing(!planet||!!planet.front?.ring)
    system.visible=!planet||!!planet.levels[6]||page===1
    const free=exploring()
    if(ground)ground.root.visible=!title&&page===0
@@ -369,6 +376,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    // Where the ship is on screen, so steering can start from it.
    helm:()=>space.where(),
    sight:()=>space.sight,
+   ground:(x,y)=>field.ground(x,y),
    // The planet, camera rig and city exist only for the campaign.
    connect(state,fn){
      planet=state;tap=fn

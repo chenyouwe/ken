@@ -34,10 +34,12 @@ const radar=document.querySelector('#radar'),show=()=>{box.hidden=radar.hidden;i
 // The flight waits while the sliders are open.
 new MutationObserver(()=>document.body.classList.toggle('hold',!sheet.hidden)).observe(sheet,{attributes:true,attributeFilter:['hidden']})
 new MutationObserver(show).observe(radar,{attributes:true,attributeFilter:['hidden']});show()
-const seen=[],fingers=new Map(),canvas=document.querySelector('canvas')
+const seen=[{end:'open',side:/MicroMessenger/i.test(navigator.userAgent)?'wechat':'browser',w:innerWidth,h:innerHeight}],fingers=new Map(),canvas=document.querySelector('canvas')
 const note=(e,end)=>{const f=fingers.get(e.pointerId);if(!f)return;fingers.delete(e.pointerId)
   seen.push({end,side:f.x>innerWidth/2?'R':'L',x:f.x|0,y:f.y|0,dx:f.dx|0,dy:f.dy|0,ms:performance.now()-f.t|0,moves:f.n,w:innerWidth,h:innerHeight,inside:document.body.classList.contains('inside')})}
 canvas.addEventListener('pointerdown',e=>fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0,n:0,t:performance.now()}))
 canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(f){f.n++;const dx=e.clientX-f.x,dy=e.clientY-f.y;if(Math.abs(dx)>Math.abs(f.dx))f.dx=dx;if(Math.abs(dy)>Math.abs(f.dy))f.dy=dy}})
 for(const n of ['pointerup','pointercancel'])canvas.addEventListener(n,e=>note(e,n.slice(7)))
+// Raw touches next to pointers: a cancel in one but not the other tells who took the swipe.
+for(const n of ['touchend','touchcancel'])canvas.addEventListener(n,e=>{for(const t of e.changedTouches)seen.push({end:n,side:t.clientX>innerWidth/2?'R':'L',x:t.clientX|0,y:t.clientY|0,stick:document.querySelector('#stick').className})})
 setInterval(()=>{if(seen.length)fetch('/touches',{method:'POST',body:JSON.stringify(seen.splice(0,12))}).catch(()=>{})},2000)

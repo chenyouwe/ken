@@ -207,3 +207,45 @@ body.campaign{position:fixed;inset:0;width:100%;overscroll-behavior:none}
 @media(orientation:landscape){.campaign #toast{top:calc(62px + var(--top))}}
 @media(prefers-reduced-motion:reduce){.campaign #toast{animation:none}}
 .eco #toast{animation:none!important}
+
+/* Command centre */
+.campaign #details .page button{display:block;width:100%;text-align:left;margin:0 0 7px}
+.campaign #details .page .main{background:var(--signal);border:0;color:#1b1307;font-weight:600;text-align:center;justify-content:center;display:flex;margin-top:12px}
+.campaign #details .page .main:hover{background:#ffc979}.campaign #details .page .main:disabled{background:#ffffff1f;color:#c5ccd2;opacity:1}
+.campaign #details .page .link{display:inline;width:auto;margin:0;padding:6px 2px;background:none;border:0;color:var(--data);font-size:13px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.campaign #details .page .tile{margin:0;padding:12px 13px;min-height:62px}.campaign #details .page .tile.wide{margin:0 0 7px;min-height:0}
+.tile b{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;color:#fff}.tile small{display:block;margin-top:4px;font:400 12.5px/1.45 inherit;font-family:inherit;letter-spacing:0;color:var(--dim)}
+.tile em{min-width:18px;height:18px;border-radius:9px;background:#e2503f;color:#fff;font:600 12px/18px "Bahnschrift",sans-serif;text-align:center}
+.campaign #details .page .tile.on{border-color:var(--signal);background:#f0b35a1c}
+.campaign #details .page .take{width:auto;margin:0}.campaign #details .page .take:disabled{background:#ffffff14;color:#aeb7be;opacity:1;font-weight:500;font-size:12.5px;padding:0 10px}
+.page .feats small{line-height:1.6}.page .feats li:has(.take) small{grid-column:1}.page h3{margin:20px 0 6px;font-size:14px;font-weight:600}
+.feats.goals .met b{color:#9fd8a4}.feats.goals .met i{background:#9fd8a4}
+.talk p{margin:0 0 13px!important;line-height:1.75;color:#e4e8eb!important;font-size:15px}.talk b{color:#fff;font-weight:600}.talk small{margin-left:7px;color:var(--dim);font:400 12px inherit;font-family:inherit;letter-spacing:0}.talk span{display:block}
+.page hr{border:0;border-top:1px solid #ffffff1f;margin:4px 0 14px}.page .act{color:var(--signal)!important;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.campaign #details .page .chip{width:auto;margin:0;padding:7px 10px;font-size:12.5px;color:var(--dim)}
+.page .stars,.page .rank{color:var(--signal)!important}.page .rank b{font-size:20px;color:#fff}
+.plan{display:block;width:min(100%,300px);margin:6px auto 4px}.plan .edge{fill:#ffffff08;stroke:#7fd6ff66;stroke-width:.12;stroke-dasharray:.6 .4}
+.plan rect{fill:#5c6a75}.plan .heart{fill:#f0b35a}.plan .gun{fill:#d9553f}.plan .tower{fill:#7c6bb8}.plan .reach{fill:none;stroke:#d9553f55;stroke-width:.1}.plan text{font:600 1.7px sans-serif;fill:#fff;text-anchor:middle}
+.legend2{text-align:center;font-size:12.5px}.legend2 i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}.legend2 .heart{background:#f0b35a}.legend2 .gun{background:#d9553f}.legend2 .tower{background:#7c6bb8}
+.step{display:flex;align-items:center;gap:10px;grid-row:1/3;grid-column:2}.campaign #details .page .step button{width:40px;height:40px;margin:0;padding:0;text-align:center;justify-content:center;display:flex;font-size:18px}.step output{min-width:22px;text-align:center;font-weight:600}
+.feats.squad small{grid-column:1}
+/* Assault bar */
+.storm #hud:before{opacity:.35}.campaign.storm #resources{display:none}
+.campaign article .fight{display:flex;align-items:center;gap:14px;font-size:13.5px;color:#dde3e8;font-variant-numeric:tabular-nums}.fight .stars{color:var(--signal);font-size:17px;letter-spacing:2px}.fight .quit{margin-left:auto;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:3px;font-size:13px}
+.orders{display:flex;gap:7px;overflow-x:auto;margin:11px 0 8px}.campaign .orders button{flex:1 0 62px;min-height:52px;flex-direction:column;gap:2px;padding:6px 4px;border:1px solid var(--line);border-radius:3px;background:#ffffff0d;font-size:13px;color:#fff}
+.orders b{font-weight:600;white-space:nowrap}.orders i{font-style:normal;color:var(--dim);font-size:12.5px}.orders .help{border-color:#7fd6ff66}.orders [aria-pressed=true]{background:#f0b35a2b!important;border-color:var(--signal)!important}.orders :disabled{opacity:.38}
+article .tip{margin:0;font-size:12.5px;color:#c3cad0;line-height:1.5}
+/* Ship skills */
+#skills{position:absolute;right:var(--x);bottom:calc(292px + var(--bottom));display:flex;gap:8px}
+.campaign #skills button{position:relative;width:54px;height:54px;border-radius:50%;overflow:hidden;background:var(--glass);border:1.5px solid #8fe9ff88;color:#fff;font-size:13px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#skills b{position:relative;z-index:1;font-weight:600}#skills i{position:absolute;inset:0;background:#05080cc4;transform-origin:bottom;transform:scaleY(0)}#skills .cool{border-color:#ffffff33;color:#ffffff99}
+@media(orientation:landscape){
+ #skills{bottom:calc(20px + var(--bottom));right:calc(var(--x) + min(391px,45vw) + 14px)}
+ .touch #skills{bottom:auto;top:calc(114px + var(--top));right:calc(var(--x) + 116px)}.touch #skills button{width:50px;height:50px}
+ .campaign.storm footer{left:auto;right:var(--x);width:min(330px,42vw)}.campaign.storm .orders{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0 6px}.campaign.storm .fight{gap:9px}
+ .campaign.storm #topbar .actions,.campaign.storm #topbar .profile+*{visibility:visible}
+}
+.campaign article.build .orders{padding:0 12px}.campaign article.build .tip{padding:0 14px}
+.campaign .plan{height:auto;aspect-ratio:1;width:min(100%,280px)}
+@media(orientation:portrait){.touch.inside #skills{bottom:calc(316px + var(--bottom))}}

@@ -59,17 +59,18 @@ export function createVisor(){
           }
           continue
         }
-        const hot=f.awake||f.kind==='gun'||f.kind==='jelly'&&d<7
+        const ace=f.kind==='ace',hot=f.awake||f.kind==='gun'||f.kind==='jelly'&&d<7
         if(seen){
-          if(d>30&&!b?.boss)continue
-          const r=Math.max(9,Math.min(110,p.unit*(b?.size??1.3)*.8)),color=locked?tone.lock:b?.boss?tone.boss:tone.danger
+          if(d>30&&!b?.boss&&!ace)continue
+          const r=Math.max(9,Math.min(110,p.unit*(b?.size??(ace?1.9:1.3))*.8)),color=locked?tone.lock:b?.boss?tone.boss:tone.danger
           pen.globalAlpha=locked||hot?1:.55;corners(p.x,p.y,r,color)
-          if(f.hp<f.max||locked){pen.fillStyle='#0b0f14b0';pen.fillRect(p.x-r,p.y+r+5,r*2,3);pen.fillStyle=color;pen.fillRect(p.x-r,p.y+r+5,r*2*Math.max(0,f.hp/f.max),3)}
-          if(locked||b?.boss||f.kind==='gun')name((b?.name??(f.main?'主炮':'副炮'))+' '+Math.round(d),p.x,p.y-r-7,color)
+          if(f.hp<f.max||locked){pen.fillStyle='#0b0f14b0';pen.fillRect(p.x-r,p.y+r+5,r*2,3);pen.fillStyle=color;pen.fillRect(p.x-r,p.y+r+5,r*2*Math.max(0,f.hp/f.max),3);if(ace&&f.guard>0){pen.fillStyle='#8fe9ff';pen.fillRect(p.x-r,p.y+r+10,r*2*f.guard/f.full,2)}}
+          if(locked||b?.boss||f.kind==='gun'||ace)name((b?.name??f.title??(f.main?'主炮':'副炮'))+' '+Math.round(d),p.x,p.y-r-7,color)
           pen.globalAlpha=1
-        }else if(hot&&d<24)near.push([p,b?.boss?tone.boss:tone.danger,d<9])
+        }else if(ace||hot&&d<24)near.push([p,b?.boss?tone.boss:tone.danger,d<9])
       }
       for(const s of v.bolts){const p=sight.at(s);if(!inView(p)&&away(s)<9)near.push([p,tone.lock,false])}
+      for(const m of v.missiles)if(m.foe){const p=sight.at(m),d=away(m);if(inView(p)){const s=Math.max(6,60/Math.max(3,d));pen.strokeStyle=tone.boss;pen.lineWidth=2;pen.beginPath();pen.moveTo(p.x-s,p.y-s);pen.lineTo(p.x+s,p.y+s);pen.moveTo(p.x+s,p.y-s);pen.lineTo(p.x-s,p.y+s);pen.stroke()}else near.push([p,tone.boss,d<10])}
       if(v.station&&!v.cleared&&!v.foes.some(f=>f.kind==='gun'&&inView(sight.at(f))))near.push([sight.at(v.station),tone.danger,true])
       if(ore&&!inView(ore.p))arrow(ore.p,tone.ore,false);else if(!ore&&cash&&!inView(cash.p))arrow(cash.p,tone.gold,false)
       if(calm&&!inView(calm.p))arrow(calm.p,tone.calm,false)
@@ -89,6 +90,7 @@ export function createVisor(){
       pen.fillStyle=tone.power;pen.beginPath();pen.moveTo(hx+4,y);pen.lineTo(hx+12,y-5);pen.lineTo(hx+12,y+5);pen.fill();text('高度',hx-6,hy-hs-8,'#aeb8c0','left',11)
       const out=Math.hypot(ship.x,ship.y)>FIELD-2.5||Math.abs(ship.lift)>CEILING-.6
       const vent=v.vents.some(e=>heat(e,v.time)>VENT.warn&&Math.hypot(e.x-ship.x,e.y-ship.y)<VENT.radius+1)
-      if(vent)text('热柱即将喷发',mid.x,mid.y-62,tone.boss,'center',15);else if(out)text('星区边界，请转向',mid.x,mid.y-62,tone.lock,'center',14)
+      const homing=v.missiles.some(m=>m.foe&&m.ship&&away(m)<16)
+      if(homing)text('导弹锁定',mid.x,mid.y-62,tone.boss,'center',15);else if(vent)text('热柱即将喷发',mid.x,mid.y-62,tone.boss,'center',15);else if(out)text('星区边界，请转向',mid.x,mid.y-62,tone.lock,'center',14)
     }}
 }

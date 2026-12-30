@@ -1,0 +1,146 @@
+// Pages of the command centre: story, research, refit, rivals and duels.
+// Each page draws itself into the shared sheet and redraws after an order.
+import {amount} from './format.js'
+import {chapters,cast,acts,RING} from './story.js'
+import {techs,routes,routeLevels,LAB} from './research.js'
+import {systems,guns,skills,REFIT} from './refit.js'
+import {units,supports,heartOf} from './siege.js'
+import {ranks,SIEGE,DUEL,SPITE,FULLSIEGES,FULLDUELS,storyDuels} from './rivals.js'
+import {sectors} from './sectors.js'
+import {TURRET} from './invasion.js'
+export function createCommand({colony,dialog,changed,announce,travel}){
+  const s=colony.state,F=colony.front,f=F.state,box=()=>document.querySelector('#details')
+  let page=null
+  const row=(a,b)=>'<span>'+a+'</span><b>'+b+'</b>',ledger=l=>'<div class="ledger">'+l.join('')+'</div>'
+  const btn=(act,text,{off,cls='',label}={})=>'<button class="'+cls+'" data-do="'+act+'"'+(off?' disabled':'')+(label?' aria-label="'+label+'"':'')+'>'+text+'</button>'
+  const clock=ms=>{const m=Math.ceil(ms/1000);return m>=3600?Math.floor(m/3600)+' 小时 '+Math.floor(m%3600/60)+' 分':m>=60?Math.floor(m/60)+' 分 '+m%60+' 秒':m+' 秒'}
+  const stars=n=>'<span class="stars" aria-label="'+n+' 星">'+[0,1,2].map(i=>i<n?'★':'☆').join('')+'</span>'
+  const talk=lines=>'<div class="talk">'+lines.map(([who,text])=>'<p><b>'+who+'</b><small>'+cast[who]+'</small><span>'+text+'</span></p>').join('')+'</div>'
+  // title and html may be functions, so a page can be redrawn in place.
+  function show(id,title,html,acts={},keep=false){
+    const top=keep?document.querySelector('#sheet').scrollTop:0
+    if(!keep||page?.id!==id)dialog(title,[])
+    page={id,title,html,acts};box().innerHTML='<div class="copy page">'+html()+'</div>'
+    box().firstChild.onclick=e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const [act,...arg]=b.dataset.do.split(':');page.acts[act]?.(...arg)}
+    document.querySelector('#sheet').scrollTop=top
+  }
+  const again=()=>page&&show(page.id,page.title,page.html,page.acts,true)
+  const open=()=>!document.querySelector('#drawer').hidden&&!!box().querySelector('.page')&&page
+  const order=(no,good)=>{changed();if(no)announce(no);else if(good)announce(good);again()}
+
+  // ---- Hub.
+  function hub(){
+    const lv=colony.level(),c=F.chapter(),busy=f.lab.length,tile=(id,name,note,need=0,dot='')=>btn('go:'+id,'<b>'+name+(dot?'<em>'+dot+'</em>':'')+'</b><small>'+(lv<need?'文明 Lv.'+need+' 开放':note)+'</small>',{off:lv<need,cls:'tile'})
+    const up=colony.climb(),back=f.log.filter(l=>l.fresh).length
+    show('hub','指挥中心',()=>'<p>文明 Lv.'+up.now+'　'+(up.kinds?'再建成一种新设施就能升级（'+up.have+' / 7）':'发展点 '+up.have+' / '+up.need)+'　'+btn('go:climb','怎么升级',{cls:'link'})+'</p><div class="tiles">'+
+      tile('story','主线剧情',c?'第 '+(c.index+1)+' 章　'+c.title:'全部完成',0,c?.open&&c.done?'!':'')+
+      tile('sail','出航探索',colony.fleet(0)?'星区、据点和首领':'需要逐光号')+
+      tile('rivals','进攻对手','今天满额 '+Math.max(0,FULLSIEGES-F.today().sieges)+' 次',SIEGE,back||'')+
+      tile('duels','星舰对战',ranks[f.rank]+'　'+'★'.repeat(f.mark),DUEL)+
+      tile('refit','飞船改装','累计 '+Object.values(f.modules).reduce((a,b)=>a+b,0)+' 级',REFIT)+
+      tile('lab','研究所',busy?'研究中 '+busy+' 项':'空闲',LAB,F.routeOpen()?'!':'')+
+      tile('bases','基地与舰队',s.bases.length+' 处基地　'+s.ships.length+' 艘船')+
+      tile('alerts','来袭与远征',travel.alerts()?travel.alerts()+' 场可处理':'暂无')+'</div>',{go:id=>id==='alerts'?travel.openAlerts():({story,rivals,duels,refit,lab,climb}[id]??travel[id])()})
+  }
+  function climb(){
+    const m=F.merit(),up=colony.climb()
+    show('climb','怎么升级',()=>'<p>Lv.8 以前，每建成一种新设施升一级。之后按发展点升级，下面每一样都算。</p>'+ledger([
+      row('建筑','七种主要设施，每级 1 点'),row('主线剧情','每章 3 点'),row('研究、改装','每级 1 点'),row('进攻对手','每颗星 1 点，最多 30 点'),row('对战段位','每段 2 点'),row('图鉴、航线','每种生物 1 点，每条航线 3 点')])+
+      '<p>现在　建筑 '+(colony.points()-m)+' 点，其余 '+m+' 点'+(up.kinds?'。':'，离 Lv.'+(up.now+1)+' 还差 '+Math.max(0,up.need-up.have)+' 点。')+'</p>'+btn('back','‹　指挥中心'),{back:hub})
+  }
+
+  // ---- Story.
+  function story(){
+    const c=F.chapter()
+    if(!c)return show('story','主线剧情',()=>'<p>六幕三十章，全部完成。夜空里的环一直亮着。</p>'+past()+btn('back','‹　指挥中心'),{back:hub,read})
+    show('story','第 '+(c.index+1)+' 章　'+c.title,()=>'<p class="act">第'+'一二三四五六'[Math.floor(c.index/5)]+'幕　'+acts[Math.floor(c.index/5)]+'</p>'+
+      (c.open?talk(c.lines)+'<ul class="feats goals">'+c.goals.map(g=>'<li class="'+(g.have>=g.goal?'met':'')+'"><b>'+g.name+'</b><span>'+(g.have>=g.goal?'已完成':g.goal>1?amount(g.have)+' / '+amount(g.goal):'未完成')+'</span><i style="width:'+100*g.have/g.goal+'%"></i></li>').join('')+'</ul>'+
+        '<p>奖励　'+amount(c.gold)+' 金币 · 发展点 3</p>'+(c.done?btn('done','完成这一章',{cls:'main'}):btn('go','前往',{cls:'main'})):'<p>文明 Lv.'+c.level+' 后继续。</p>'+btn('climb','怎么升级',{cls:'main'}))+past()+btn('back','‹　指挥中心'),
+      {done:finish,go(){travel.goal(c.goals.find(g=>g.have<g.goal),c)},climb,back:hub,read})
+  }
+  const past=()=>f.chapter?'<h3>已完成 '+f.chapter+' / '+chapters.length+'</h3><div class="chips">'+chapters.slice(0,f.chapter).map((c,i)=>btn('read:'+i,(i+1)+' '+c.title,{cls:'chip'})).join('')+'</div>':''
+  function read(i){const c=chapters[i],pick=c.choice?.[f.choice[c.id]??0];show('read','第 '+(Number(i)+1)+' 章　'+c.title,()=>talk(c.open)+'<hr>'+talk(c.close)+(pick?'<p>你的选择　'+pick[0]+'</p>':'')+btn('back','‹　主线剧情'),{back:story})}
+  // The closing words come first, then the choice, then the next opening.
+  function finish(){
+    const c=F.chapter();if(!c?.open||!c.done)return story()
+    const settle=pick=>{const r=F.advance(pick);if(!r)return story();changed();announce('第 '+(r.index+1)+' 章完成　+'+amount(r.gold)+' 金币');const n=F.chapter();if(n?.open)story();else if(!n)story();else travel.close()}
+    show('finish','第 '+(c.index+1)+' 章　'+c.title,()=>talk(c.close)+(c.choice?c.choice.map((o,i)=>btn('pick:'+i,'<b>'+o[0]+'</b><small>'+o[1]+'　'+gift(o[2])+'</small>',{cls:'tile wide'})).join(''):btn('pick:0','领取 '+amount(c.gold)+' 金币',{cls:'main'})),{pick:i=>settle(Number(i))})
+  }
+  const gift=g=>[g.gold&&'+'+amount(g.gold)+' 金币',g.power&&'+'+amount(g.power)+' 能源',g.people&&'+'+g.people+' 居民',g.ore&&'+'+g.ore[1]+' '+sectors.find(x=>x.id===g.ore[0]).ore.name].filter(Boolean).join('　')
+  function ring(){
+    show('ring','合环工程',()=>{const n=F.ringNeeds();return '<p>把断开六十年的轨道环重新接上。完成后，它会横在母星的夜空里。</p>'+ledger([row('金币',amount(s.gold)+' / '+amount(n.gold)),row('能源',amount(s.power)+' / '+amount(n.power)),row(n.oreName,n.have+' / '+n.ore)])+btn('close','合环',{cls:'main',off:!n.ready})},
+      {close(){if(F.closeRing()){changed();travel.ring()}}})
+  }
+
+  // ---- Research and routes.
+  function lab(){
+    show('lab','研究所',()=>{
+      const next=routeLevels.find(l=>l>colony.level()),jobs=f.lab
+      return (F.routeOpen()?'<h3>选择进化路线</h3><p>立刻生效，永久保留。没选的以后还能拿到。</p>'+routes.filter(r=>!F.has(r.id)).map(r=>btn('route:'+r.id,'<b>'+r.name+'</b><small>'+r.text+'</small>',{cls:'tile wide'})).join(''):'')+
+        '<h3>研究　'+jobs.length+' / '+F.lines()+' 条线占用</h3><ul class="feats lab">'+techs.map(t=>{const p=F.project(t.id);return '<li class="'+(p.busy?'busy':'')+'"><b>'+t.name+'　Lv.'+p.level+'</b>'+(p.top?'<span>已完成</span>':p.busy?'<span>还需 '+clock(p.busy.end-s.last)+'</span>':btn('study:'+t.id,p.reason==='研究线占用中'?'排队中':p.reason&&p.reason.includes('不足')?p.reason:'研究',{off:!!p.reason,cls:'take',label:'研究'+t.name}))+
+          '<small>每级 '+t.text+(p.top?'':'<br>'+amount(p.gold)+' 金币 · '+amount(p.power)+' 能源 · '+clock(p.time))+'</small><i style="width:'+(p.busy?100*(s.last-p.busy.start)/(p.busy.end-p.busy.start):p.level*20)+'%"></i></li>'}).join('')+'</ul>'+
+        (f.routes.length?'<h3>进化路线</h3>'+ledger(f.routes.map(id=>{const r=routes.find(r=>r.id===id);return row(r.name,r.text)})):'')+(next&&f.routes.length<2?'<p>下一条路线在文明 Lv.'+next+' 开放。</p>':'')+btn('back','‹　指挥中心')},
+      {study:id=>order(F.study(id)),route:id=>{if(F.pickRoute(id))order('','进化路线　'+routes.find(r=>r.id===id).name)},back:hub})
+  }
+
+  // ---- The flagship.
+  function refit(){
+    show('refit','飞船改装',()=>{
+      const k=F.kit(),fire=Math.round(colony.firepower()*k.power)
+      return ledger([row('火力',fire),row('护盾',Math.round(k.guard)),row('航速','+'+Math.round((k.speed-1)*100)+'%'),row('减伤',Math.round((1-1/k.tough)*100)+'%')])+'<ul class="feats">'+systems.map(x=>{const r=F.refit(x.id);return '<li><b>'+x.name+'　Lv.'+r.level+'</b>'+(r.top?'<span>已满级</span>':btn('fit:'+x.id,r.reason||'改装',{off:!!r.reason,cls:'take',label:'改装'+x.name}))+
+        '<small>每级 '+x.bonus+(r.top?'':'<br>'+amount(r.gold)+' 金币 · '+r.oreName+' '+r.have+' / '+r.count)+'</small><i style="width:'+r.level*10+'%"></i></li>'}).join('')+'</ul>'+
+        '<h3>主炮类型</h3>'+guns.map(g=>{const ok=F.gunOpen(g);return btn('arm:'+g.id,'<b>'+g.name+(f.gun===g.id?'　使用中':'')+'</b><small>'+(ok?g.text:'主炮 Lv.'+g.level+' 开放。'+g.text)+'</small>',{cls:'tile wide'+(f.gun===g.id?' on':''),off:!ok})}).join('')+
+        '<h3>飞船技能</h3>'+ledger(skills.map(x=>row(x.name,x.level<=colony.level()?x.text+' 冷却 '+x.wait+' 秒':'文明 Lv.'+x.level+' 开放')))+'<p>升级星港船台和建造磐石级也会提高火力。</p>'+btn('back','‹　指挥中心')},
+      {fit:id=>order(F.fit(id)),arm:id=>{F.arm(id);order('')},back:hub})
+  }
+
+  // ---- Rivals.
+  const summary=b=>b.filter(x=>x.kind===TURRET).length+' 座炮塔　'+b.length+' 座建筑'
+  function rivals(){
+    f.log.forEach(l=>l.fresh=false);changed()
+    show('rivals','进攻对手',()=>'<p>攻破对手的基地，瘫痪指挥塔拿第一颗星，毁掉一半拿第二颗，全部拿第三颗。对方的建筑会自行修复。</p><ul class="feats">'+
+      F.rivals().map(r=>'<li><b>'+r.name+'　Lv.'+r.level+'</b>'+btn('view:'+r.id,'查看',{cls:'take',label:'查看'+r.name+'的基地'})+'<small>'+r.town+'　'+summary(r.buildings)+'<br>最多 '+amount(r.loot*F.siegeShare())+' 金币</small></li>').join('')+'</ul>'+
+      '<p>'+(F.siegeShare()===1?'今天还有 '+(FULLSIEGES-F.today().sieges)+' 次满额收获。':'今天的满额收获已用完，之后按四分之一计算。')+'累计 '+f.stars+' 颗星。</p>'+btn('squad','编队　'+F.load(F.squadron())+' / '+F.capacity())+btn('reroll','换一批对手')+(F.home().length>2?btn('drill','防守演习　用自己的基地'):'')+
+      (f.log.length?'<h3>防守记录</h3><ul class="feats">'+f.log.map(l=>'<li><b>'+l.from.name+(l.held?'　被击退':'　攻破防线')+'</b>'+(l.back?btn('view:'+l.from.id,'反击',{cls:'take',label:'反击'+l.from.name}):'<span>'+(l.settled?'已反击':l.held?'+'+amount(l.gold)+' 金币':'')+'</span>')+'<small>摧毁 '+Math.round(l.share*100)+'%'+(l.toll?'　损失 '+amount(l.toll)+' 能源':'　没有损失')+'</small></li>').join('')+'</ul>':'')+
+      '<p>对手由电脑生成。'+(colony.level()>=SPITE?'进攻过别人，才会有人还手，二十小时最多一次，只损失少量能源。升级炮塔可以守住。':'')+'</p>'+btn('back','‹　指挥中心'),
+      {view:briefing,squad,reroll(){F.reroll();changed();again()},drill:()=>travel.drill(),back:hub})
+  }
+  function plan(b){
+    const heart=heartOf(b)?.id
+    return '<svg class="plan" viewBox="-13 -13 26 26" role="img" aria-label="基地布局"><circle r="12.1" class="edge"/>'+b.map(x=>'<rect x="'+(x.x-1.5)+'" y="'+(-x.y-1.5)+'" width="3" height="3" rx=".4" class="'+(x.id===heart?'heart':x.kind===TURRET?'gun':x.kind===5?'tower':'')+'"/>'+(x.kind===TURRET?'<circle cx="'+x.x+'" cy="'+-x.y+'" r="'+[6.4,7.2,8][x.level-1]+'" class="reach"/>':'')+'<text x="'+x.x+'" y="'+(-x.y+.6)+'">'+x.level+'</text>').join('')+'</svg>'
+  }
+  function briefing(id){
+    const r=F.target(id);if(!r)return rivals()
+    show('brief',r.name,()=>{const no=F.siegeBar(id),q=F.squadron(),sup=F.support();return '<p>'+(r.text??r.town+'　Lv.'+r.level)+'</p>'+plan(r.buildings)+'<p class="legend2"><i class="heart"></i>指挥塔　<i class="gun"></i>炮塔与射程　<i class="tower"></i>高塔</p>'+
+      ledger([row('编队',Object.entries(q).map(([k,n])=>units[k].name+' '+n).join('、')),row('支援',Object.entries(sup).filter(e=>e[1]).map(([k,n])=>supports[k].name+' '+n).join('、')),row('出击费用',amount(F.siegeCost())+' 能源'),row('收获',r.story?(f.done[id]?'已攻破':'推进主线'):'最多 '+amount(r.loot*F.siegeShare())+' 金币')])+
+      btn('start',no||'出击',{cls:'main',off:!!no})+btn('squad','调整编队')+btn('back','‹　返回')},{start:()=>travel.siege(id),squad:()=>squad(()=>briefing(id)),back:r.story?story:rivals})
+  }
+  function squad(then=rivals){
+    const q={...F.squadron()},cap=F.capacity()
+    show('squad','编队',()=>'<p>容量 '+F.load(q)+' / '+cap+'。磐石级、天穹级和「突击编组」研究可以扩大容量。</p><ul class="feats squad">'+Object.entries(units).map(([k,u])=>'<li><b>'+u.name+'</b>'+(F.known(k)?'<div class="step">'+btn('less:'+k,'−',{off:!q[k],label:'减少'+u.name})+'<output>'+(q[k]??0)+'</output>'+btn('more:'+k,'+',{off:F.load(q)+u.cost>cap,label:'增加'+u.name})+'</div>':'<span>文明 Lv.'+u.level+' 开放</span>')+'<small>'+u.text+'　占 '+u.cost+'</small></li>').join('')+'</ul>'+btn('save','保存编队',{cls:'main',off:!F.load(q)}),
+      {less:k=>{q[k]--;again()},more:k=>{q[k]=(q[k]??0)+1;again()},save(){F.muster(Object.fromEntries(Object.entries(q).filter(e=>e[1])));changed();then()}})
+  }
+  function siegeResult(r,drill){
+    if(drill)return show('after',drill.stars<2?'防线守住了':'防线被攻破',()=>'<p>'+(drill.stars?stars(drill.stars)+'　':'')+'进攻方摧毁了 '+Math.round(drill.share*100)+'%。这是演习，没有损失。</p><p>炮塔放在指挥塔四周、互相能照应的位置，更难被逐个击破。升级炮塔提高射程和火力。</p>'+btn('back','返回母星',{cls:'main'}),{back:()=>travel.close()})
+    show('after',r.win?'进攻成功':'进攻失败',()=>'<p>'+stars(r.stars)+'　摧毁 '+Math.round(r.share*100)+'%</p>'+(r.gold?ledger([row('金币','+'+amount(r.gold))]):'')+(r.win?'':'<p>没有额外损失。先看布局，从炮塔最少的一侧投放，盾卫艇走在前面。</p>')+
+      (r.rival.story&&r.win?btn('story','继续剧情',{cls:'main'}):btn(r.rival.story||!r.win?'retry':'more',r.win?'下一个对手':'再试一次',{cls:'main'}))+btn('back','返回母星'),{story,more:rivals,retry:()=>briefing(r.rival.id),back:()=>travel.close()})
+  }
+
+  // ---- Duels.
+  function duels(){
+    show('duels','星舰对战',()=>{const no=F.duelBar();return '<p class="rank"><b>'+ranks[f.rank]+'</b>　'+'★'.repeat(f.mark)+'☆'.repeat(3-f.mark)+'</p><p>赢得三颗星升一段，输了不掉段。技能和主炮类型在改装页调整。</p><ul class="feats">'+F.duelists().map(d=>'<li><b>'+d.name+'　'+d.tag+'</b>'+btn('fight:'+d.id,no?'—':'迎战',{cls:'take',off:!!no,label:'迎战'+d.name})+
+      '<small>'+d.ships.map(x=>x.hull==='cruiser'?'重巡':'侦察舰').join(' + ')+'　'+sectors.find(x=>x.id===d.arena).name+'<br>'+amount(d.loot*(F.today().duels<FULLDUELS?1:.25))+' 金币 · '+'★'.repeat(d.stars)+'</small></li>').join('')+'</ul><p>'+(no||'每场 '+amount(F.duelCost())+' 能源。')+(F.today().duels<FULLDUELS?'今天还有 '+(FULLDUELS-F.today().duels)+' 场满额收获。':'今天的满额收获已用完，之后按四分之一计算。')+'对手由电脑驾驶。</p>'+btn('refit','飞船改装')+btn('back','‹　指挥中心')},
+      {fight:id=>travel.duel(id),refit,back:hub})
+  }
+  function duelBrief(id){
+    const d=storyDuels[id]
+    show('duelbrief',d.name,()=>{const no=F.duelBar(),mates=F.mates(1);return '<p>'+d.text+'</p>'+ledger([row('敌舰',d.ships.map(x=>x.name).join('、')),row('战场',sectors.find(x=>x.id===d.arena).name),row('僚舰',mates.length?mates.map(m=>m.name).join('、'):'无'),row('出击费用',amount(F.duelCost())+' 能源')])+btn('fight',no||'迎战',{cls:'main',off:!!no})+btn('refit','飞船改装')+btn('back','‹　主线剧情')},{fight:()=>travel.duel(id),refit,back:story})
+  }
+  function duelResult(d,r){
+    show('after',r.win?'胜利':'落败',()=>'<p>'+(r.up?'升段　'+ranks[f.rank]:r.win?(d.story?d.name+'　已击败':'★'.repeat(d.stars)+'　'+ranks[f.rank]):'船被拖了回来，没有其他损失。')+'</p>'+(r.gold?ledger([row('金币','+'+amount(r.gold))]):'')+(r.win?'':'<p>被导弹锁定时用冲刺躲开。打不动就先改装主炮和护盾。</p>')+
+      (d.story?r.win?btn('story','继续剧情',{cls:'main'}):btn('retry','再来一次',{cls:'main'})+btn('refit','飞船改装'):btn('more',r.win?'下一场':'换个对手',{cls:'main'})+btn('refit','飞船改装'))+btn('back','返回母星'),{story,retry:()=>duelBrief(d.id),more:duels,refit,back:()=>travel.close()})
+  }
+  return {hub,story,finish,lab,refit,rivals,briefing,squad,siegeResult,duels,duelBrief,duelResult,ring,climb,clear(){page=null},
+    // Timers on the research page keep running while it is open.
+    tick(){if(open()&&page.id==='lab')again()}}
+}

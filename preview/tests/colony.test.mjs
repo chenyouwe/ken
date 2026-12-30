@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createColony,levelFor,cityLevels} from '../game/colony.js'
+import {createColony,levelFor,pointsFor,cityLevels} from '../game/colony.js'
 import {fits,snap,streets,houses} from '../game/layout.js'
 import {feats,upcoming} from '../game/feats.js'
 import {posts} from '../game/campaigns.js'
@@ -190,9 +190,10 @@ test('only the next goal of each kind is shown',()=>{
   assert.equal(upcoming({}).length,new Set(feats.map(f=>f.stat)).size)
   assert.deepEqual(upcoming(Object.fromEntries(feats.map(f=>[f.id,1]))),[])
 })
-test('levels go on past eight with every ten building levels',()=>{
+test('levels go on past eight with points, each step a little longer',()=>{
   assert.deepEqual([0,3,6].map(k=>levelFor(k,50)),[1,4,7])
-  assert.deepEqual([7,19,20,29,30,80,180].map(w=>levelFor(7,w)),[8,8,9,9,10,15,25])
+  assert.deepEqual([7,23,24,32,33,300,301].map(w=>levelFor(7,w)),[8,8,9,9,10,29,30])
+  for(let l=8;l<60;l++)assert.ok(pointsFor(l+1)>pointsFor(l))
 })
 test('cities open with the civilization level, and there is one spaceport',()=>{
   const {c}=start(1e12),city=()=>c.foundOffers().find(o=>o.type==='city'),spot=i=>[Math.cos(i),Math.sin(i),0]

@@ -32,6 +32,10 @@
 
 游戏里 1 天等于现实 10 分钟，有昼夜变化，离线时照常走。居民每天吃饭，立体农场和粮仓负责供应。粮仓用完后居民会自己种菜，人口照样增长，只是慢一些。居民遇到问题会写信，右上角信箱用数字红点提示待回复的信，不处理也没有额外惩罚。设置里可以始终保持白天。规则见[日历、食物与信件](../docs/Food-and-Letters.md)。
 
+## 主线、研究与对战
+
+底部卡片带着玩家走完六幕三十章主线，直到 Lv.30。点「指挥中心」可以进入研究所、飞船改装、进攻对手和星舰对战。进攻对手时选编队、选方向投放，再用轨道打击支援。星舰对战驾驶自己的船，用冲刺、导弹和过载取胜。对手由电脑生成。规则见[主线、研究、改装与对战](../docs/Frontier.md)。
+
 ## 金币、任务与成就
 
 建造和升级几秒完成，不获得金币，会带来居民。金币主要来自每日任务和成就。右上角奖杯页分「任务」和「成就」两个页签：任务完成后手动领取，成就自动到账，完成时顶部会弹出小提示。造出逐光号后，每 4 小时发现一处敌方据点，可以反复掠夺。挂机主要增长人口，金币很少。人口越多，能源产得越快。规则见[金币、任务与成就](../docs/Economy.md)。
@@ -55,6 +59,7 @@
 | 建设与存档 | `game/colony.js` 管理建筑、飞船、基地和铁路的条件、费用、产出和工期，`game/layout.js` 判断占地并生成道路，`game/builder.js` 是建造栏。`game/campaign.js` 连接存储、界面和操作 |
 | 社会治理 | `game/governance.js` 是稳定性、税收与战争压力公式，`game/society.js` 是面板 |
 | 日历与信件 | `game/calendar.js` 计算日期和昼夜，`game/letters.js` 是信件内容、触发条件和选项，`game/mailbox.js` 是信箱界面 |
+| 主线与对战 | `game/story.js` 是剧情，`game/frontier.js` 汇总进度与结算，`game/research.js`、`game/refit.js` 是研究和改装，`game/siege.js` 是进攻规则，`game/rivals.js` 生成对手，`game/aces.js` 是敌舰、僚舰和技能，`game/battleground.js` 绘制进攻战场，`game/command.js` 是各页面 |
 | 金币与成就 | 价格、完工人口和挂机收入在 `game/colony.js` 的 `pay` 与 `idle`，每日任务在 `game/tasks.js`，成就在 `game/feats.js`，页签在 `game/awards.js`，完成提醒在 `game/toast.js`，据点在 `game/campaigns.js` 的 `posts` |
 | 后续战役 | `game/campaigns.js` 配置战役的条件、敌方数值、费用和奖励，结算在 `colony.js` |
 | 星球与镜头 | `game/terrain.js` 生成地形、遗迹和选址判断，`game/ground.js` 绘制近地地表和植被，`game/rig.js` 控制连续镜头 |

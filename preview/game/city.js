@@ -209,6 +209,12 @@ const plate=()=>{
   for(const a of [-1,1])p.box(0,a*1.56,.075,2.8,.018,.02,cyan)
   return p.mesh(cityMaterial)
 }
+function rubble(seed){
+  const p=new Parts(1)
+  for(let i=0;i<16;i++){const a=hash(seed,i)*tau,r=hash(seed,i,2)*1.15,s=.16+hash(seed,i,4)*.34;p.box(r*Math.cos(a),r*Math.sin(a),s*.3,s,s*.8,s*.7,i%3?concrete:steel,a,hash(seed,i,6)*.8)}
+  for(let i=0;i<4;i++){const a=hash(seed,i,8)*tau;p.strut([.3*Math.cos(a),.3*Math.sin(a),0],[.9*Math.cos(a+.4),.9*Math.sin(a+.4),.5+hash(seed,i,9)*.5],.07,steel)}
+  return p.mesh(cityMaterial)
+}
 export function createBase(type,fleetModels){
   const root=new T.Group(),lots=new Map(),fabric=new T.Group(),port=type==='port'
   root.add(fabric)
@@ -287,7 +293,8 @@ export function createBase(type,fleetModels){
     for(let o=hit?.object;o;o=o.parent)if(o.userData.building)return o.userData.building
     return 0
   }
-  function update({buildings,jobs,gates,ships,now,aims},spot,t){
+  // down lists wrecked buildings, which only happens on a battleground.
+  function update({buildings,jobs,gates,ships,now,aims},spot,t,down){
     lay(buildings,gates)
     beacon.visible=!buildings.length
     cursor.visible=!!spot
@@ -308,6 +315,7 @@ export function createBase(type,fleetModels){
       if(!lot.models[lv]){lot.models[lv]=district(b.kind,lv);lot.group.add(lot.models[lv])}
       lot.models.forEach((m,n)=>m.visible=n===lv)
       const m=lot.models[lv]
+      if(down?.has(b.id)){m.visible=false;if(!lot.ruin){lot.ruin=rubble(b.id);lot.group.add(lot.ruin)}}
       m.position.z=-(1-k)*(b.level?.68:1.7)
       // Gun heads follow their target and otherwise sweep the sky slowly.
       if(m.userData.rotor)m.userData.rotor.rotation.z=b.kind===9?aims?.[b.id]??.7*Math.sin(t*.3+b.id):t*.5

@@ -2,6 +2,7 @@ import {createVisor} from './visor.js'
 import {FIELD,VENT,WELL,heat,beasts} from './voyage.js'
 import {sector} from './sectors.js'
 import {FEEL,lean} from './feel.js'
+import {skills} from './refit.js'
 // Steering and radar for a flight. From above, hold anywhere to fly that way,
 // or use the arrow keys or WASD. In the cockpit the held point pulls the nose
 // towards it, and speed is set separately. Fingers get sticks that appear
@@ -39,7 +40,11 @@ export function createBridge({canvas,view,active,toggle,upright}){
   levers.id='levers';levers.hidden=true;levers.setAttribute('role','group');levers.ariaLabel='航速'
   levers.append(...speeds.map(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>shift(i);return b}))
   swap.id='swap';swap.hidden=true;swap.onclick=()=>toggle()
-  document.querySelector('#hud').append(sticks.move.el,sticks.aim.el,levers,swap)
+  // Skills of the refitted ship. A press waits for the next step of the flight.
+  const panel=document.createElement('div');let queued=null
+  panel.id='skills';panel.hidden=true;panel.setAttribute('role','group');panel.ariaLabel='飞船技能'
+  panel.append(...skills.map((x,i)=>{const b=document.createElement('button');b.innerHTML='<b>'+x.name+'</b><i></i>';b.dataset.id=x.id;b.title=(i+1)+'　'+x.text;b.onclick=()=>{queued=x.id;canvas.focus?.()};return b}))
+  document.querySelector('#hud').append(panel,sticks.move.el,sticks.aim.el,levers,swap)
   function shift(i){gear=Math.max(0,Math.min(2,i));[...levers.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===gear))}
   shift(1)
   function touching(on){
@@ -73,26 +78,38 @@ export function createBridge({canvas,view,active,toggle,upright}){
     finger={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)})
   canvas.addEventListener('pointermove',e=>{for(const s of [sticks.move,sticks.aim])s.drag(e);if(finger?.id===e.pointerId){finger.x=e.clientX;finger.y=e.clientY}})
   for(const name of ['pointerup','pointercancel'])canvas.addEventListener(name,e=>{for(const s of [sticks.move,sticks.aim])if(s.id===e.pointerId)s.free();if(finger?.id===e.pointerId)finger=null})
-  // Safari on iPhone still takes a vertical swipe as a page scroll, mostly in
-  // landscape, and then cancels the touch. Refusing the default keeps it ours.
-  for(const name of ['touchstart','touchmove','touchend'])canvas.addEventListener(name,e=>{if(active()&&e.cancelable)e.preventDefault()},{passive:false})
+  // Safari and the browser inside WeChat may take a vertical swipe for a page
+  // gesture and cancel the pointer halfway. So raw touches take a stick over
+  // as soon as it is pressed: a cancelled pointer then no longer lets it go.
+  // Refusing the default keeps the page itself still.
+  const each=(e,fn)=>{for(const t of e.changedTouches??[])fn({pointerId:'t'+t.identifier,clientX:t.clientX,clientY:t.clientY})}
+  const still=e=>{if(e.cancelable)e.preventDefault()}
+  canvas.addEventListener('touchstart',e=>{still(e);if(!active())return
+    if(!touch){touching(true);if(inside)wide(true)}
+    finger=null;each(e,t=>(inside&&t.clientX>innerWidth/2?sticks.aim:sticks.move).press(t))},{passive:false})
+  canvas.addEventListener('touchmove',e=>{still(e);each(e,t=>{sticks.move.drag(t);sticks.aim.drag(t)})},{passive:false})
+  for(const name of ['touchend','touchcancel'])canvas.addEventListener(name,e=>{still(e);each(e,t=>{for(const s of [sticks.move,sticks.aim])if(s.id===t.pointerId)s.free()})},{passive:false})
+  // WeChat pulls the whole page down unless the document refuses as well.
+  document.addEventListener('touchmove',e=>{if(active()&&!e.target.closest?.('#drawer,.offers,.orders'))still(e)},{passive:false})
   document.addEventListener('gesturestart',e=>{if(active())e.preventDefault()})
   // Turning the phone moves every finger, so both sticks start again.
   matchMedia('(orientation: landscape)').addEventListener('change',letGo)
   addEventListener('keydown',e=>{if(!active())return
     if(e.code==='KeyV'&&!e.repeat)return toggle()
+    if(/^Digit[123]$/.test(e.code)){queued=skills[e.code[5]-1].id;return}
     if(inside&&(e.code==='KeyW'||e.code==='KeyS')){if(!e.repeat)shift(gear+(e.code==='KeyW'?-1:1));return}
     if(keys[e.code]||inside&&(e.code==='KeyQ'||e.code==='KeyE')){held.add(e.code);e.preventDefault()}})
   addEventListener('keyup',e=>held.delete(e.code))
   addEventListener('blur',letGo)
   return {
     get touch(){return touch},
-    show(on){radar.hidden=swap.hidden=!on;if(!on)this.view('above');letGo();touching(touch)},
+    show(on,known=[]){radar.hidden=swap.hidden=!on;queued=null;panel.hidden=!on||!known.length;[...panel.children].forEach(b=>b.hidden=!known.includes(b.dataset.id));if(!on)this.view('above');letGo();touching(touch)},
     view(name){
       inside=name==='cockpit';visor.show(inside);shift(1);letGo();touching(touch);wide(inside)
       swap.textContent=inside?'俯视':'第一人称';swap.ariaLabel='切换到'+swap.textContent+'视角'
     },
-    input(){
+    input(){const o=this.steer();if(queued){o.skill=queued;queued=null}return o},
+    steer(){
       const throttle=speeds[gear][1]
       let x=0,y=0,strafe=(held.has('KeyE')?1:0)-(held.has('KeyQ')?1:0)
       for(const k of held)if(keys[k]){x+=keys[k][0];y+=keys[k][1]}
@@ -117,6 +134,7 @@ export function createBridge({canvas,view,active,toggle,upright}){
     },
     draw(v,now){
       if(inside)visor.draw(v,view.sight(),now)
+      for(const b of panel.children)if(!b.hidden){const left=v.ready[b.dataset.id],w=skills.find(x=>x.id===b.dataset.id).wait;b.classList.toggle('cool',left>0);b.lastChild.style.transform='scaleY('+(left/w).toFixed(2)+')'}
       const c=SIZE/2,u=(c-8)/FIELD,dot=(o,color,r)=>{pen.fillStyle=color;pen.beginPath();pen.arc(c+o.x*u,c-o.y*u,r,0,7);pen.fill()
         // A stem shows how far above or below the ship something is.
         if(inside&&o.lift!==undefined&&r<9){const rise=(o.lift-v.ship.lift)*u*.9;if(Math.abs(rise)>3){pen.save();pen.translate(c+o.x*u,c-o.y*u);pen.rotate(Math.PI/2-v.ship.turn);pen.strokeStyle=color;pen.lineWidth=1.2;pen.beginPath();pen.moveTo(0,0);pen.lineTo(0,-rise);pen.stroke();pen.restore()}}}
@@ -133,7 +151,9 @@ export function createBridge({canvas,view,active,toggle,upright}){
       for(const w of v.wells)if(near(w))dot(w,'#8a6fff44',WELL.radius*u)
       for(const g of v.gems)if(near(g)&&g.kind!=='ore')dot(g,g.kind==='gold'?'#f0b35a':'#86cfdc',2.6)
       for(const g of v.gems)if(near(g)&&g.kind==='ore')dot(g,'#7dff9a',3.6)
-      for(const f of v.foes)if(near(f)&&!f.hidden){const b=beasts[f.kind];dot(f,b?.calm?(f.done?'#4d6f8f':'#7fb8ff'):b?.boss?'#ff3b2a':f.kind==='gun'?'#ff7a4a':f.kind==='jelly'?'#b08cff':'#ff6fb5',b?.calm?6:b?.boss?7:f.kind==='gun'?5:3.4)}
+      for(const m of v.mates)if(m.hp>0)dot(m,'#8fe9ff',3.6)
+      for(const m of v.missiles)if(m.foe)dot(m,'#ff5a3a',2.4)
+      for(const f of v.foes)if(near(f)&&!f.hidden){const b=beasts[f.kind];dot(f,b?.calm?(f.done?'#4d6f8f':'#7fb8ff'):b?.boss?'#ff3b2a':f.kind==='gun'||f.kind==='ace'?'#ff7a4a':f.kind==='jelly'?'#b08cff':'#ff6fb5',b?.calm?6:b?.boss?7:f.kind==='gun'||f.kind==='ace'?5:3.4)}
       pen.save();pen.translate(c+s.x*u,c-s.y*u);pen.rotate(-s.turn);pen.fillStyle='#fff';pen.beginPath();pen.moveTo(9,0);pen.lineTo(-6,6);pen.lineTo(-6,-6);pen.fill();pen.restore()
     }}
 }

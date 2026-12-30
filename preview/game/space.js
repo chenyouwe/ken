@@ -3,6 +3,8 @@ import {Parts,glow,iron,gray,amber,seeded,tau,lamp} from '../machinery.js'
 import {FIELD,VENT,WELL,heat,beasts} from './voyage.js'
 import {fauna,listen} from './fauna.js'
 import {createCockpit} from './cockpit.js'
+import {cruiser,carrier,warpaint} from './vessels.js'
+import {aceSize} from './aces.js'
 // Open space around the ship. The flight happens on the plane z = 0.
 // Sky colour, nebulae, stone, and whether home is in view below.
 const skies={
@@ -151,13 +153,23 @@ export function createSpace(model,renderer){
   const jet=glow(craft,[-1.7,0,0],0x7fd6ff,2),tracer=new T.Mesh(new T.BoxGeometry(1,.07,.07),new T.MeshBasicMaterial({color:0x9ff4ff}));scene.add(tracer)
   const lock=new T.Mesh(new T.RingGeometry(1.35,1.45,40),new T.MeshBasicMaterial({color:0xffc25a,transparent:true,opacity:.9,depthTest:false}));scene.add(lock)
   const gemShape=new T.OctahedronGeometry(.42),gemSkin={gold:new T.MeshBasicMaterial({color:0xffc76a}),power:new T.MeshBasicMaterial({color:0x7ff0ff}),ore:new T.MeshBasicMaterial({color:0xffffff})},oreShape=new T.DodecahedronGeometry(.55)
+  // Captains fly the same hulls as the player, in other colours.
+  function vessel(hull,hostile){
+    const g=new T.Group(),m=hull==='cruiser'?cruiser():hull==='flagship'?carrier():model.clone();g.add(m);m.scale.setScalar(hull==='scout'?.95:hull==='cruiser'?1.1:1.35)
+    if(hostile){const p=warpaint(hull);p.scale.copy(m.scale);g.add(p)}
+    glow(g,[hull==='flagship'?-3.3:hull==='cruiser'?-2.1:-1.7,0,0],hostile?0xff5a3a:0x7fd6ff,hull==='flagship'?4:2.2)
+    const aura=glow(g,[0,0,0],hostile?0xff8a6a:0x7fd6ff,hull==='flagship'?8.5:5,hull==='flagship'?8.5:5,0)
+    return {g,aura,hit:0,play(t,f){m.rotation.x=.14*Math.sin(t*1.9+(f.phase??0));aura.material.opacity=Math.max(0,aura.material.opacity-.05)}}
+  }
+  makers.ace=f=>vessel(f.hull,true)
+  let mates=new Map(),darts=[],halo=null
   let foes=new Map(),gems=new Map(),bolts=[],bursts=[],hub=null,flash=0,hull=100,far=30,last=0,shake=0,bank=0,turned=0
   const calmMotion=matchMedia('(prefers-reduced-motion: reduce)'),above={p:new T.Vector3(),q:new T.Quaternion()},seat={p:new T.Vector3(),q:new T.Quaternion()},face=new T.Matrix4(),up=new T.Vector3(),look=new T.Vector3(),beamA=new T.Vector3(),beamB=new T.Vector3(),east=new T.Vector3(1,0,0)
   let size=[1,1]
   const drop=(map,id)=>{const o=map.get(id);live.remove(o.g);o.g.traverse(x=>{if(x.isSprite)x.material.dispose()});map.delete(id)}
   function reset({voyage}){
     settle(voyage)
-    live.clear();foes=new Map();gems=new Map();bolts=[];bursts=[];hub=null;hull=100;flash=0;last=0;shake=bank=0;turned=voyage.ship.turn
+    live.clear();mates=new Map();darts=[];halo=null;foes=new Map();gems=new Map();bolts=[];bursts=[];hub=null;hull=100;flash=0;last=0;shake=bank=0;turned=voyage.ship.turn
   }
   function burst(x,y,z,color,size,time){const s=glow(scene,[x,y,z+.4],color,size);bursts.push({s,size,time,age:0})}
   function update({voyage:v,events},t){
@@ -184,6 +196,16 @@ export function createSpace(model,renderer){
       // Drawn looking up at the map view, the eye turns to stare at a pilot.
       if(f.kind==='eye')o.g.rotation.y+=k*Math.PI/2;o.play(t,f)
     }
+    for(const f of v.foes)if(f.kind==='ace'){const o=foes.get(f.id);if(f.rest<.05&&f.guard>0)o.aura.material.opacity=.5}
+    for(const m of v.mates){
+      if(!mates.has(m.id)){const o=vessel(m.hull,false);mates.set(m.id,o);live.add(o.g)}
+      const o=mates.get(m.id);o.g.visible=m.hp>0;o.g.position.set(m.x,m.y,m.z);o.g.rotation.z=m.turn;o.play(t,m)
+    }
+    while(darts.length<v.missiles.length)darts.push(glow(live,[0,0,0],0xffffff,1.3))
+    darts.forEach((d,i)=>{const m=v.missiles[i];d.visible=!!m;if(m){d.position.set(m.x,m.y,m.z);d.material.color.setHex(m.foe?0xff6a35:0x8fe9ff);if(Math.random()<.5)burst(m.x,m.y,m.z-.4,m.foe?0xff7a4a:0x6fc8ff,.9,.35)}})
+    // The ship's own shield flares when it takes a blow, and glows in overload.
+    halo??=glow(live,[0,0,0],0x7fd6ff,5,5,0);halo.visible=k<.72;halo.position.set(s.x,s.y,s.z)
+    halo.material.opacity=Math.max(v.over_>0?.35+.15*Math.sin(t*9):v.dash>0?.5:0,s.rest<.18&&s.guard>0?.55:0)
     for(const id of [...gems.keys()])if(!v.gems.some(g=>g.id===id))drop(gems,id)
     for(const g of v.gems){
       if(!gems.has(g.id)){const o={g:new T.Group()};o.g.add(new T.Mesh(g.kind==='ore'?oreShape:gemShape,gemSkin[g.kind]));glow(o.g,[0,0,0],g.kind==='gold'?0xffa93a:g.kind==='ore'?sky0.ore:0x3fd4f0,g.kind==='ore'?3.6:2.2,g.kind==='ore'?3.6:2.2,.6);o.g.position.set(g.x,g.y,0);gems.set(g.id,o);live.add(o.g)}
@@ -199,11 +221,13 @@ export function createSpace(model,renderer){
     bolts.forEach((b,i)=>{const s=v.bolts[i];b.visible=!!s;if(s)b.position.set(s.x,s.y,s.z+.2)})
     const prey=v.foes.find(f=>f.id===v.target)
     lock.visible=!!prey&&k<.5
-    if(prey){lock.position.set(prey.x,prey.y,.5);lock.scale.setScalar(beasts[prey.kind]?.size??1.2);lock.geometry.setDrawRange(0,Math.ceil(40*Math.max(0,prey.hp/prey.max))*6)}
+    if(prey){lock.position.set(prey.x,prey.y,.5);lock.scale.setScalar(beasts[prey.kind]?.size??(prey.kind==='ace'?aceSize(prey):1.2));lock.geometry.setDrawRange(0,Math.ceil(40*Math.max(0,prey.hp/prey.max))*6)}
     tracer.visible=false
     for(const e of events.splice(0)){
       if(e.type==='shot'){burst(e.x,e.y,e.z,0x9ff4ff,1.3,.16);tracer.userData={x:e.x,y:e.y,z:e.z,left:.09,side:-(tracer.userData.side??1)}}
       if(e.type==='burst')burst(e.x,e.y,e.z,0xffa04a,e.big?11:4.5,e.big?.9:.5)
+      if(e.type==='mate')burst(e.x,e.y,e.z,0x9ff4ff,.9,.14)
+      if(e.type==='skill'&&e.id==='dash')burst(s.x,s.y,s.z,0x9fe8ff,5,.4)
       if(e.type==='gem')burst(e.x,e.y,e.z??0,e.gold?0xffc76a:e.ore?sky0.ore:0x7ff0ff,e.ore?5:3,.35)
       if(e.type==='song')burst(e.x,e.y,e.z,0x8fe9ff,18,1.4)
     }

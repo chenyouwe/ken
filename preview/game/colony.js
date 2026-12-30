@@ -7,6 +7,7 @@ import {feats} from './feats.js'
 import {dailyTasks,taskPrize} from './tasks.js'
 import {fits} from './layout.js'
 import {DAY as GAMEDAY,today,hour} from './calendar.js'
+import {createFrontier} from './frontier.js'
 import {letterKinds,nextLetter,offers,worst,GAP,REPEAT,OPEN,KEEP} from './letters.js'
 
 // Building kinds. place lists the bases that offer them. There is no build
@@ -29,7 +30,8 @@ export const MAIN=7,SHELTER=7,PORT=4,LIFT=6,FARM=8
 export const ships=[
   {name:'逐光号',role:'侦察舰',bonus:'飞往外太空探索，发现敌方据点',cost:3000,limit:1,port:1},
   {name:'远帆号',role:'运输舰',bonus:'往返货运，每天 +20 金币',cost:40000,limit:1,port:1},
-  {name:'磐石级',role:'巡航舰',bonus:'出战火力提高一级',cost:150000,limit:3,port:2}
+  {name:'磐石级',role:'巡航舰',bonus:'火力提高一级，随行护航，进攻容量 +4',cost:150000,limit:3,port:2},
+  {name:'天穹级',role:'母舰',bonus:'进攻编队容量 +8',cost:1500000,limit:1,port:3,level:21}
 ]
 export const baseTypes={
   city:{name:'城市',bonus:'居住、生产和公共建筑，人口上限 +30',names:['曙光城','晨港','云泽','赤岩','北辰','星澜']},
@@ -38,10 +40,16 @@ export const baseTypes={
 // Civilization level at which each city may be founded, first to last. The
 // price is the second hurdle. One spaceport serves the whole planet for now.
 export const cityLevels=[1,11,14,17,20],cityPrices=[0,300000,1500000,6000000,20000000],MAX_PORTS=1,SPACING=.15
-// Up to Lv.8 every new kind of building is a level. After that each ten
-// building levels, counted over the whole planet, are one more.
-export const LADDER=8,RUNG=10
-export const levelFor=(kinds,works)=>kinds<MAIN?1+kinds:Math.max(LADDER,LADDER-1+Math.floor(works/RUNG))
+// Up to Lv.8 every new kind of building is a level. After that levels
+// ask for points, a little more each time: a point per building level over the whole planet,
+// plus merit from the story, research, refits, battles and discoveries.
+export const LADDER=8
+export const pointsFor=l=>l<=LADDER?0:Math.round(24+9*(l-9)+.2*(l-9)**2)
+export function levelFor(kinds,points){
+  if(kinds<MAIN)return 1+kinds
+  let l=LADDER;while(points>=pointsFor(l+1))l++
+  return l
+}
 export const storageKey='lux.outpost.v1'
 export const GOVERN_LEVEL=8,SCOUTED=3,SCOUTPAY=1500,FIRSTPORT=2000
 const MINUTE=60000,COOLDOWN=5*MINUTE
@@ -110,6 +118,7 @@ export function createColony(save,now=Date.now(),seed=0){
   s.tally??={build:0,people:0,raid:0,mail:0,feat:0,power:0,days:0,happy:0}
   s.daily??={key:null,tasks:[]}
   s.owed??={count:0,gold:0,power:0}
+  s.tally.siege??=0;s.tally.duel??=0
   if((s.economy??0)<3){
     if(s.economy!==2){s.gold=Math.min(s.gold,50000);s.power=Math.min(s.power,5000)}
     // Long jobs from the timed rules finish within seconds.
@@ -132,7 +141,7 @@ export function createColony(save,now=Date.now(),seed=0){
   // levels holds the best finished building of each kind, for quick lookups.
   function refresh(){
     s.levels=sites.map((_,k)=>s.buildings.reduce((n,b)=>b.kind===k?Math.max(n,b.level):n,0))
-    s.peak=Math.max(s.peak,levelFor(built(),works()))
+    s.peak=Math.max(s.peak,levelFor(built(),points()))
   }
   const sum=kind=>s.buildings.reduce((n,b)=>n+(b.kind===kind?b.level:0),0)
   const fleet=kind=>s.ships.filter(x=>x.kind===kind).length
@@ -143,7 +152,7 @@ export function createColony(save,now=Date.now(),seed=0){
 
   const bonus=key=>s.effects.reduce((n,e)=>n+(e[key]??0),0)
   const cities=()=>s.bases.filter(b=>b.type==='city').length
-  const beds=()=>130+growthRules.city*Math.max(0,cities()-1)+growthRules.beds*sum(1)+bonus('beds')
+  const beds=()=>130+growthRules.city*Math.max(0,cities()-1)+growthRules.beds*sum(1)+bonus('beds')+15*front.tech('life')
   // Per second. Residents, trade and freight are taxed. Factories are not.
   const gross=()=>({base:idle.base/PERDAY,taxed:(idle.head*s.people+idle.port*sum(PORT)+idle.freight*fleet(1)+idle.rail*openRails())/PERDAY,other:idle.factory*sum(2)/PERDAY})
   const hands=()=>1+s.people/CROWD
@@ -161,7 +170,9 @@ export function createColony(save,now=Date.now(),seed=0){
     return {...score,war,tax,gold:income(gross(),tax,score.output),power:basePower()+grossPower()*score.output,
       ...recovery(score.mood,war,tax)}
   }
-  function rates(){
+  // Research lifts what people make, under either kind of rule.
+  function rates(){const [gold,power]=output();return [gold*(1+.1*front.tech('trade')),power*(1+.08*front.tech('grid'))]}
+  function output(){
     if(policy.manual){const f=forecast(policy.tax);return [f.gold,f.power]}
     const {base,taxed,other}=gross()
     return [base+taxed+other,basePower()+grossPower()]
@@ -314,7 +325,7 @@ export function createColony(save,now=Date.now(),seed=0){
       if(next%STEP===0)settle()
       if(next%MINUTE===0)endMinute(next)
     }
-    if(time>=s.last){search();review();settleTasks();renew()}
+    if(time>=s.last){completed.push(...front.tick(s.last).map(t=>({type:'research',target:t.id,name:t.name})));search();review();settleTasks();renew()}
     return completed
   }
   // Scouts report one enemy post every four hours and keep up to three.
@@ -341,7 +352,7 @@ export function createColony(save,now=Date.now(),seed=0){
     const done=s.buildings.filter(b=>b.level)
     return {built:()=>done.length,two:()=>done.filter(b=>b.level>1).length,three:()=>done.filter(b=>b.level>2).length,
       people:()=>s.people,won:()=>Number(s.won),level:()=>s.peak,bases:()=>s.bases.length,rails:openRails,
-      classes:()=>new Set(s.ships.map(x=>x.kind)).size,wins:()=>s.wins,years:()=>Math.floor(today(s.epoch,s.last)/360)}[stat]()
+      classes:()=>new Set(s.ships.map(x=>x.kind)).size,wins:()=>s.wins,chapters:()=>front.state.chapter,stars:()=>front.state.stars,rank:()=>front.state.rank,research:()=>front.count('research'),modules:()=>front.count('modules'),years:()=>Math.floor(today(s.epoch,s.last)/360)}[stat]()
   }
   // Daily tasks follow the player's own midnight. The list changes only
   // after finished work has been noted.
@@ -358,7 +369,7 @@ export function createColony(save,now=Date.now(),seed=0){
     if(key===s.daily.key)return
     // Prizes nobody collected are kept together, however many days pass.
     for(const t of tasks())if(t.ready){s.owed.count++;s.owed.gold+=t.gold;s.owed.power+=t.power}
-    const c={canBuild:s.buildings.length<30||s.buildings.some(b=>b.level<3),room:beds()-s.people,scout:fleet(0)>0,letters:s.mail.some(l=>l.status==='open'),power:rates()[1]*PERDAY}
+    const c={canBuild:s.buildings.length<30||s.buildings.some(b=>b.level<3),room:beds()-s.people,scout:fleet(0)>0,letters:s.mail.some(l=>l.status==='open'),power:rates()[1]*PERDAY,front:!fleet(0)||level()<7?null:level()>=9&&key%2?'siege':'duel'}
     s.daily={key,tasks:dailyTasks(c).map(t=>({...t,from:s.tally[t.stat],paid:false}))}
   }
   function settleTasks(){
@@ -387,6 +398,7 @@ export function createColony(save,now=Date.now(),seed=0){
   }
   const built=()=>s.levels.slice(0,MAIN).filter(Boolean).length
   const works=()=>s.buildings.reduce((n,b)=>n+(b.kind<MAIN?b.level:0),0)
+  const points=()=>works()+front.merit()
   const total=()=>s.levels.slice(0,MAIN).reduce((a,b)=>a+b,0)
   // Selling a building never takes back a level that was reached.
   const level=()=>s.peak
@@ -394,7 +406,7 @@ export function createColony(save,now=Date.now(),seed=0){
   function climb(){
     const now=level(),kinds=built()
     if(now<LADDER)return {now,have:kinds,need:now,share:Math.min(1,(kinds-now+1)),kinds:true}
-    const need=(now+2-LADDER)*RUNG,from=now===LADDER?0:need-RUNG,have=works()
+    const need=pointsFor(now+1),from=pointsFor(now),have=points()
     return {now,have,need,share:Math.max(0,Math.min(1,(have-from)/(need-from))),kinds:false}
   }
   const cityLimit=()=>cityLevels.filter(l=>l<=level()).length
@@ -450,7 +462,8 @@ export function createColony(save,now=Date.now(),seed=0){
   }
   // The first few flights each day carry a full hold.
   const flown=()=>s.voyages.key===dayKey()?s.voyages.count:0
-  const share=()=>flown()<VOYAGE.full?1:VOYAGE.later
+  const fullHolds=()=>VOYAGE.full+(front.has('quantum')?2:0)
+  const share=()=>flown()<fullHolds()?1:VOYAGE.later
   const open=id=>sectors.findIndex(x=>x.id===id)<s.charted
   const sailing=(id='belt')=>!fleet(0)?'需要逐光号':activeWar()?'已有战役进行中':!open(id)?'航线未开通':s.power<sector(id).cost?'能源不足':''
   function sail(id='belt'){
@@ -468,7 +481,7 @@ export function createColony(save,now=Date.now(),seed=0){
   function chart(){
     const r=route()
     if(!r?.ready)return false
-    s.ores[r.from.id]-=r.need;s.charted++
+    s.ores[r.from.id]-=r.need;s.charted++;refresh()
     return true
   }
   // Ore still needed for the next route is never sold.
@@ -482,15 +495,15 @@ export function createColony(save,now=Date.now(),seed=0){
   // Every flight, whatever its goal, uses up one full hold.
   function depart(){
     const part=share()
-    s.voyages={count:flown()+1,key:dayKey()}
+    s.voyages={count:flown()+1,key:dayKey()};front.state.flights++
     return part
   }
-  function land({cargo,found,over,sector:id='belt'}){
+  function land({cargo,found,over,slain=[],sector:id='belt'}){
     const keep=over?VOYAGE.salvage:1,gold=Math.round(cargo.gold*keep),power=Math.round(cargo.power*keep),ore=Math.floor((cargo.ore??0)*keep)
     if(ore)s.ores[id]=(s.ores[id]??0)+ore
     const fresh=found.filter(kind=>!s.codex[kind]),gifts=fresh.reduce((n,kind)=>n+beasts[kind].gift,0)
     for(const kind of fresh)s.codex[kind]=1
-    s.gold+=gold+gifts;s.power+=power
+    s.gold+=gold+gifts;s.power+=power;front.landed({ore,slain});refresh()
     return {gold,power,ore,fresh,gifts}
   }
   // What the first declaration would do to a manually governed colony.
@@ -555,7 +568,8 @@ export function createColony(save,now=Date.now(),seed=0){
   const queue=(type,target,where,seconds)=>s.jobs.push({type,target,base:where,start:s.last,end:s.last+seconds*1000})
   // Later cities are grander: everything in them costs more.
   const scale=where=>{const b=base(where);return b?.type==='city'?pay.city**s.bases.filter(x=>x.type==='city').indexOf(b):1}
-  const price=(kind,where,rank,level)=>Math.round(sites[kind].cost*pay.level[level]*pay.same**rank*scale(where)/10)*10
+  const thrift=()=>1-.02*front.tech('build')-(front.has('steel')?.08:0)
+  const price=(kind,where,rank,level)=>Math.round(sites[kind].cost*pay.level[level]*pay.same**rank*scale(where)*thrift()/10)*10
   // How many people a finished level would bring, ignoring the bed limit.
   const arrivals=(b,level)=>s.paid[paidKey(b,level+1)]?0:b.kind===1?settlers.home:settlers.other
   const freeRank=(kind,where)=>{const used=new Set(inside(where).filter(b=>b.kind===kind).map(b=>b.rank));let n=0;while(used.has(n))n++;return n}
@@ -600,8 +614,8 @@ export function createColony(save,now=Date.now(),seed=0){
     const dock=inside(where).reduce((n,b)=>b.kind===PORT?Math.max(n,b.level):n,0)
     return ships.flatMap((ship,kind)=>{
       const count=fleet(kind)+s.jobs.filter(j=>j.type==='ship'&&j.target===kind).length
-      if(dock<ship.port||count>=ship.limit)return []
-      const gold=Math.round(ship.cost*(1+.5*count))
+      if(dock<ship.port||count>=ship.limit||level()<(ship.level??0))return []
+      const gold=Math.round(ship.cost*(1+.5*count)*(front.has('steel')?.92:1))
       return [priced({kind,name:ship.name,role:ship.role,bonus:ship.bonus,gold,seconds:8},where)]
     })
   }
@@ -652,11 +666,14 @@ export function createColony(save,now=Date.now(),seed=0){
     s.rails.push(r);queue('rail',r.id,where,offer.seconds)
     return r
   }
+  const front=createFrontier(s,{level,refresh:()=>refresh(),fleet,dayKey,cities,beds,docks:()=>s.levels[PORT]?1:0,rails:openRails})
+  // Voyages flown before the log was kept still count.
+  if(!front.state.flights&&s.voyages.any)front.state.flights=1
   refresh();review();settleTasks();renew()
   return {level,built,total,status,available,firepower,scoutDue,repelScout,flown,share,open,route,chart,spare,sellOre,sailing,sail,depart,land,outlook,refusal,declare,conclude,abandon,battleDue,canGovern,state:s,tick,rates,
     food,larder,mood,reply,snapshot,unread:()=>s.mail.filter(l=>l.status==='open').length,
     operation,search,arms,progress,tasks,collect,collectable,takeFinished,hands,targets:()=>s.targets,
     beds,living,growth,forecast,govern,restore,beginWar,endWar,
     base,building,inside,fleet,buildOffers,build,upgradeOffer,upgrade,salvage,demolish,
-    shipOffers,launch,cities,cityLimit,climb,foundOffers,found,railOffers,connect}
+    front,points,fullHolds,shipOffers,launch,cities,cityLimit,climb,foundOffers,found,railOffers,connect}
 }

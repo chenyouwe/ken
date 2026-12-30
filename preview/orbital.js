@@ -1,21 +1,32 @@
 import * as T from 'three'
 import {Parts,polar,glow,line,ring,seeded,tau,ice,armor,gray,iron,dark,blue,yellow,cyan,amber,azure,white} from './machinery.js'
 
+// The ring broke sixty years before the landing. A third of it is missing
+// until the story closes it, so that stretch is built as a part of its own.
+const GAP=[70,125],turnOf=i=>i*tau/156-Math.PI/2
 export function elevator(){
- const system=new T.Group(),p=new Parts(12),traffic=new T.Group(),rnd=seeded(163)
+ const system=new T.Group(),whole=new Parts(12),mended=new Parts(12),span=new T.Group();let p=whole
+ const traffic=new T.Group(),rnd=seeded(163)
  system.rotation.order='ZXY'
  system.rotation.z=.418;system.rotation.x=-1.255
  const r=1.35
  function bar(a,d,z,w,b,h,m){p.box(...polar(r+d,a,z),b,w,h,m,a)}
- p.arc(r,.086,-.021,.045,0,tau,dark,300)
- for(let j of [-1,1]){
-    p.arc(r+j*.048,.004,-.012,.006,0,tau,cyan,220)
-    p.arc(r+j*.063,.008,-.023,.019,0,tau,gray,220)
-    ring(system,r+j*.092,.019,0x57daff,.71)
-    ring(system,r+j*.113,.019,0x3989ff,.52)
+ for(const [part,into,from,to] of [[whole,system,turnOf(GAP[1]),turnOf(GAP[0])+tau],[mended,span,turnOf(GAP[0]),turnOf(GAP[1])]]){
+  part.arc(r,.086,-.021,.045,from,to,dark,200)
+  for(let j of [-1,1]){
+    part.arc(r+j*.048,.004,-.012,.006,from,to,cyan,150)
+    part.arc(r+j*.063,.008,-.023,.019,from,to,gray,150)
+    ring(into,r+j*.092,.019,0x57daff,.71,from,to)
+    ring(into,r+j*.113,.019,0x3989ff,.52,from,to)
+  }
  }
+ // Torn ends: bent girders and loose plates drifting off the break.
+ const torn=new Parts(12)
+ for(const [i,s] of [[GAP[0],1],[GAP[1],-1]])for(let k=0;k<16;k++){const a=turnOf(i)+s*(.005+.16*rnd()*rnd()),l=.02+.05*rnd();torn.box(...polar(r+(rnd()-.5)*.12,a,(rnd()-.5)*.07),l,.006+.02*rnd(),.006,k%4?gray:amber,a+rnd()*2,rnd()*2)}
+ const scrap=torn.mesh();system.add(scrap)
+ halo(span,r,.012,0xffd27a,.9,0,tau);halo(span,r,.09,0xffb347,.22,0,tau)
  for(let i=0;i<156;i++){
-   const a=i*tau/156-Math.PI/2
+   const a=turnOf(i),missing=i>=GAP[0]&&i<GAP[1];p=missing?mended:whole
    bar(a,0,.022,.049,.084,.009,i%3?gray:armor)
    bar(a,.047,.015,.048,.007,.019,i%6?armor:blue)
    bar(a,.052,-.018,.037,.006,.012,iron)
@@ -38,18 +49,22 @@ export function elevator(){
        bar(t,d,.03+h*.5,.008,.009,h,j%2?armor:gray)
        bar(t,d,.031+h,.008,.009,.005,amber)
     }
-    glow(system,polar(r+.05,a,.048),0x259aff,.23,.23,1.6)
+    glow(missing?span:system,polar(r+.05,a,.048),0x259aff,.23,.23,1.6)
    }
  }
- system.add(p.mesh(),traffic)
+ system.add(whole.mesh(),span,traffic);span.add(mended.mesh())
  for(let i=0;i<11;i++){
    const a=tau*i/11
    const h=glow(traffic,polar(r+.113,a,.02),0x62eaff,.095,.095,2)
    line(traffic,[polar(r+.113,a-.047,.02),[h.position.x,h.position.y,h.position.z]],0x74efff)
  }
- return {system,traffic}
+ return {system,traffic,close(done){span.visible=traffic.visible=done;scrap.visible=!done}}
 }
 
+function halo(parent,r,w,color,opacity,from,to){
+ const m=new T.Mesh(new T.RingGeometry(r-w/2,r+w/2,200,1,from,to-from),new T.MeshBasicMaterial({color,transparent:true,opacity,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}))
+ parent.add(m);return m
+}
 export function shipyard(model){
  const root=new T.Group(),p=new Parts(1.68),rnd=seeded(5674),shuttle=model.clone()
  root.scale.setScalar(.111)
