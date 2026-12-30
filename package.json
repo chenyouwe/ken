@@ -1,9 +1,9 @@
 {
-  "name": "ken-arcade",
+  "name": "stellar-civilization",
   "private": true,
+  "workspaces": ["preview"],
   "scripts": {
-    "setup": "npm ci --prefix games/brushwild && npm ci --prefix games/little-city",
-    "build": "node tools/build.mjs"
-  },
-  "engines": { "node": ">=22.12" }
+    "build": "npm run build --workspace preview && node -e \"const fs=require('node:fs'); fs.mkdirSync('dist',{recursive:true}); fs.copyFileSync('preview/index.html','dist/index.html')\"",
+    "test": "npm test --workspace preview"
+  }
 }
