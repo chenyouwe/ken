@@ -18,50 +18,18 @@ jobs:
       contents: read
       pages: read
     steps:
-      - uses: actions/checkout@v5
-      - name: Check out arcade source
-        uses: actions/checkout@v5
-        with:
-          ref: 46807faf4df20a2e95cc716e16b1705c4a797e3c
-          path: .arcade-source
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            .arcade-source/package-lock.json
-            .arcade-source/games/*/package-lock.json
-      - uses: actions/configure-pages@v5
-        id: pages
-      - run: npm ci
-      - run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/quiz/" --outDir dist/quiz
-      - name: Build self-hosted arcade
-        working-directory: .arcade-source
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-        run: |
-          npm run setup
-          npm run build
-      - name: Include arcade in Pages artifact
-        run: |
-          cp -a .arcade-source/dist/arcade/. dist/
-          mkdir -p dist/arcade
-          cp .github/arcade-redirect.html dist/arcade/index.html
       - name: Check out Stellar Civilization
         uses: actions/checkout@v5
         with:
           ref: cfc6eb23bbc64450e1cd717bd39677277c34faf0
-          path: .stellar-source
           sparse-checkout: |
             preview/index.html
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Publish standalone Stellar Civilization game
         run: |
-          mkdir -p dist/stellar
-          cp .stellar-source/preview/index.html dist/stellar/index.html
+          mkdir -p dist
+          cp preview/index.html dist/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
