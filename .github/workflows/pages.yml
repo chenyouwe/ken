@@ -49,6 +49,19 @@ jobs:
           cp -a .arcade-source/dist/arcade/. dist/
           mkdir -p dist/arcade
           cp .github/arcade-redirect.html dist/arcade/index.html
+      - name: Check out Stellar Civilization
+        uses: actions/checkout@v5
+        with:
+          ref: cfc6eb23bbc64450e1cd717bd39677277c34faf0
+          path: .stellar-source
+          sparse-checkout: |
+            preview/index.html
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Publish standalone Stellar Civilization game
+        run: |
+          mkdir -p dist/stellar
+          cp .stellar-source/preview/index.html dist/stellar/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
