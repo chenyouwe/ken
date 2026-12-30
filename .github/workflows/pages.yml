@@ -18,9 +18,17 @@ jobs:
       contents: read
       pages: read
     steps:
+      - name: Check out domain verification file
+        uses: actions/checkout@v5
+        with:
+          path: verification
+          sparse-checkout: |
+            .well-known/teo-verification
+          persist-credentials: false
       - name: Check out Stellar Civilization
         uses: actions/checkout@v5
         with:
+          path: game
           ref: cfc6eb23bbc64450e1cd717bd39677277c34faf0
           sparse-checkout: |
             preview/index.html
@@ -29,10 +37,14 @@ jobs:
       - name: Publish standalone Stellar Civilization game
         run: |
           mkdir -p dist
-          cp preview/index.html dist/index.html
+          cp game/preview/index.html dist/index.html
+          file=.well-known/teo-verification/az589kz1cx.txt
+          install -Dm644 "verification/$file" "dist/$file"
+          cmp "verification/$file" "dist/$file"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+          include-hidden-files: true
 
   deploy:
     needs: build
