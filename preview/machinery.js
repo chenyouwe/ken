@@ -21,9 +21,11 @@ for(let y=0;y<1024;y+=64){
 }
 const panelMap=new T.CanvasTexture(paint)
 panelMap.wrapS=panelMap.wrapT=T.RepeatWrapping
+// A lamp at the camera, used only while flying in first person.
+export const lamp={value:0}
 const material=new T.ShaderMaterial({
  side:T.DoubleSide,
- uniforms:{panels:{value:panelMap}},
+ uniforms:{panels:{value:panelMap},lamp},
  vertexShader:`
  attribute vec4 tint;
  varying vec4 albedo;
@@ -35,7 +37,7 @@ const material=new T.ShaderMaterial({
    gl_Position=projectionMatrix*viewMatrix*world;
  }`,
  fragmentShader:`
- uniform sampler2D panels;
+ uniform sampler2D panels;uniform float lamp;
  varying vec4 albedo;
  varying vec3 wPos,norm,local;
  void main(){
@@ -49,16 +51,18 @@ const material=new T.ShaderMaterial({
    float sun=max(dot(n,l),0.);
    float glint=pow(max(dot(n,h),0.),42.);
    float edge=pow(max(dot(n,normalize(vec3(.3,.6,-.55))),0.),3.);
-   vec3 sky=vec3(.14,.235,.365)+vec3(.19,.19,.22)*(.5+.5*n.y);
+   vec3 sky=vec3(.17,.205,.25)+vec3(.19,.19,.21)*(.5+.5*n.y);
    vec3 col=albedo.rgb*(sky+sun*.61+edge*.28)*mix(.44,1.05,panel);
-   col+=vec3(.57,.75,1.)*(glint*.41+edge*.09+rim*.155);
-   col+=vec3(.12,.225,.394)*pow(max(0.,1.-abs(r.y-.22)),12.)*panel;
+   col+=vec3(.86,.9,.96)*(glint*.41+edge*.09+rim*.155);
+   col+=vec3(.15,.18,.22)*pow(max(0.,1.-abs(r.y-.22)),12.)*panel;
+   float beam=max(0.,dot(n,v));
+   col+=(albedo.rgb*(.3+beam)*1.15+vec3(.07,.09,.12)*pow(1.-beam,3.))*lamp*mix(.55,1.05,panel)*smoothstep(1.4,3.5,distance(cameraPosition,wPos))/(1.+dot(albedo.rgb,vec3(.7))*2.2);
    if(albedo.a==0.)col=albedo.rgb;
    gl_FragColor=vec4(col,1.);
  }`
 })
-export const armor=0xcdddf1, ice=0xf1faff, gray=0x7287a5, iron=0x364456, dark=0x0f1726, blue=0x174fb8, yellow=0xff9c36
-export const cyan=0x180fbff,white=0x1eeffff,amber=0x1ff9239,azure=0x1228aff
+export const armor=0xc3c8cc, ice=0xe6e8e9, gray=0x70777e, iron=0x363b41, dark=0x14171b, blue=0x2f4358, yellow=0xc07a32
+export const cyan=0x180fbff,white=0x1eeffff,amber=0x1ff9239,azure=0x13f9fd0
 const cube=new T.BoxGeometry(), temp=new T.Object3D()
 const cyls=new Map()
 export const polar=(radius,theta,z=0)=>[Math.cos(theta)*radius,Math.sin(theta)*radius,z]
@@ -70,7 +74,7 @@ export class Parts{
  }
  v(p,n,c){
    this.positions.push(p.x,p.y,p.z);this.normals.push(n.x,n.y,n.z)
-   this.tints.push(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255,c>0xffffff?0:this.detail)
+   this.tints.push(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255,c>=0x2000000?9:c>0xffffff?0:this.detail)
  }
  quad(a,b,c,d,color){
    const pts=[a,b,c,d].map(p=>new V(...p))
@@ -126,11 +130,18 @@ export class Parts{
      last=row
    }
  }
- mesh(){
+ // Frustum between two radii, for stacks, spires and tapered towers.
+ cone(x,y,z0,z1,r0,r1,col,sides=16){
+   for(let i=0;i<sides;i++){
+     const a=tau*i/sides,b=tau*(i+1)/sides,p=(t,r,z)=>[x+Math.cos(t)*r,y+Math.sin(t)*r,z]
+     this.quad(p(a,r0,z0),p(b,r0,z0),p(b,r1,z1),p(a,r1,z1),col)
+   }
+ }
+ mesh(surface=material){
    const geo=new T.BufferGeometry()
    for(const [name,a,w] of [['position',this.positions,3],['normal',this.normals,3],['tint',this.tints,4]])geo.setAttribute(name,new T.Float32BufferAttribute(a,w))
    geo.computeBoundingSphere()
-   return new T.Mesh(geo,material)
+   return new T.Mesh(geo,surface)
  }
 }
 const gradient=document.createElement('canvas')

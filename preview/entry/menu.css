@@ -44,3 +44,17 @@
 .campaign .meter:before{width:var(--completed)}
 #completion{position:absolute;bottom:34%;left:50%;transform:translateX(-50%);background:#041e36eb;border:1px solid #4df2d4;color:#afffe3;box-shadow:0 0 20px #16c7d44d;padding:10px 18px;font-size:13px;white-space:nowrap}
 @media(orientation:landscape){#completion{left:28%;bottom:22%}}
+
+.campaign .extra{margin:2px 22px 8px 0;color:var(--glow);font-size:13px;padding:6px 0}
+.campaign .progress{height:7px}
+.campaign footer{padding-bottom:calc(6px + var(--bottom))}
+.campaign .copy{margin-bottom:14px}
+.campaign .ledger{display:grid;grid-template-columns:1fr auto;gap:1px 12px;font-size:14px}
+.campaign .ledger span{color:#c7dff4;padding:7px 0}
+.campaign .ledger b{text-align:right;padding:7px 0;font-variant-numeric:tabular-nums}
+.campaign #details .note{color:var(--hot)}
+.campaign table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.campaign th,.campaign td{padding:7px 4px;text-align:right;border-bottom:1px solid #2b527a;font-weight:normal}
+.campaign th:first-child{text-align:left;color:#c7dff4}
+.campaign td{color:#fff}
+.campaign .now{color:var(--glow);font-weight:bold}

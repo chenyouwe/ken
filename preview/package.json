@@ -2,7 +2,8 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "tryout": "node tryout/serve.mjs"
   },
   "dependencies": {
     "three": "0.160.0"

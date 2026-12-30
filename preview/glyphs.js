@@ -17,6 +17,15 @@ export const crest=svg(`
 <path fill="#0a1b43" stroke="#537cce" d="M44 7 68 22V50L44 72 20 50V22Z"/>
 ${reflect(fill('M42 63 12 31 1 12 33 26 37 34 15 23 20 30 36 38 40 47 29 41Z')+fill('M43 12 30 31 42 54 37 29 43 23Z','url(#frost)')+fill('M38 7 18 13 24 14Z','#e2ffff')+fill('M41 66 25 57 42 71Z','#91eaff'),88)}
 ${fill('M44 26 49 33 44 51 39 33Z','#c7ffff')}`,'0 0 88 78')
+// Restrained line set for the campaign interface.
+const fine=d=>svg('<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.4"/>','0 0 24 24')
+export const ledger=[
+ fine('M12 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7M5 20v-2a5 5 0 0 1 5-4h4a5 5 0 0 1 5 4v2'),
+ fine('M12 3l8 4.5v9L12 21l-8-4.5v-9zM9 9h6M9 12h6M12 9v7'),
+ fine('M13 3L5.5 13.5H11L10 21l8-11h-5.5z'),
+ fine('M12 21V8M12 8c0-3 1-4 0-5-1 1 0 2 0 5M12 12c-3 0-4.500-1.500-4.500-4.200 3 0 4.500 1.500 4.500 4.200zM12 12c3 0 4.500-1.500 4.500-4.200-3 0-4.500 1.500-4.500 4.200zM12 17c-3 0-4.500-1.500-4.500-4.200 3 0 4.500 1.500 4.500 4.200zM12 17c3 0 4.500-1.500 4.500-4.200-3 0-4.500 1.500-4.500 4.200z')
+]
+export const emblem=svg('<path d="M24 4L44 24 24 44 4 24z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M24 13L35 24 24 35 13 24z" fill="currentColor"/><path d="M24 0V9M24 39V48M0 24H9M39 24H48" stroke="currentColor" stroke-width="1.5"/>')
 export const currency=[
  svg(fill('M4 42V35L17 27H31L44 35V42Z','url(#cobalt)')+fill('M5 36 17 28 22 38 16 36 10 42H4ZM43 36 31 28 26 38 32 36 38 42H44Z')+fill('M13 8 23 3 35 8 36 17 29 26H19L12 17Z','url(#alloy)')+fill('M12 12H36L32 18 21 20 13 17Z','#0a376e')+stroke('M15 14H30','#7dfcff',3)),
  svg(fill('M24 1 43 11 45 34 24 47 3 35 3 13Z','url(#sun)')+fill('M24 6 39 15V32L24 40 9 32V15Z','#a26019')+stroke('M27 12 16 21V29L23 34 34 28M34 18H22L18 23 23 27H31','#ffe798',4)),
@@ -24,6 +33,7 @@ export const currency=[
  svg(fill('M3 18 14 6 34 6 45 18 24 44Z','url(#lilac)')+fill('M15 18H33L24 44Z','#855bfa')+fill('M14 6 24 7 15 18 3 18ZM24 7 33 18 15 18Z','#f2f0ff')+fill('M33 18 45 18 24 44Z','#ac83ff'))
 ]
 const paths={
+ award:'M7 3H17V10A5 5 0 0 1 7 10ZM7 5H3V7A4 4 0 0 0 7 11M17 5H21V7A4 4 0 0 1 17 11M12 15V19M8 21H16',
  mail:'M2 5H22V19H2ZM2 5L12 13 22 5M2 19L8 11M22 19L16 11',
  tune:'M2 6H8M12 6H22M2 12H14M18 12H22M2 18H6M10 18H22M8 4H12V8H8ZM14 10H18V14H14ZM6 16H10V20H6Z',
  plus:'M4 12H20M12 4V20', minus:'M4 12H20',

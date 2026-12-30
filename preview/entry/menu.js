@@ -1,7 +1,7 @@
 // Menu is only responsible for presentation and intent. The app owns navigation.
 export function mountMenu(element, civilization, {start, settings}) {
   element.style.setProperty('--accent', civilization.accent)
-  element.querySelector('[data-crest]').innerHTML = civilization.crest
+  element.querySelector('[data-crest]').innerHTML = civilization.emblem
   for (const field of element.querySelectorAll('[data-field]')) {
     field.textContent = civilization[field.dataset.field]
   }

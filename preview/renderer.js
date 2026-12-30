@@ -1,17 +1,25 @@
-import {createCity} from './game/city.js'
-import {battlefield} from './game/battlefield.js'
-import {sites} from './game/colony.js'
+import {createBase,district,craft} from './game/city.js'
+import {createSpace} from './game/space.js'
+import {createRaiders} from './game/raiders.js'
+import {createRail,route} from './game/rails.js'
+import {freighter,cruiser} from './game/vessels.js'
+import {createPlanet,angle,TOWN} from './game/terrain.js'
+import {createGround,orient} from './game/ground.js'
+import {hour} from './game/calendar.js'
+import {createRig} from './game/rig.js'
+import {setLight,aimShadow,SUN,light} from './game/materials.js'
 import * as T from 'three'
 import {createInspection} from './inspection.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {cosmos,deepField} from './cosmos.js'
 import {displayShip} from './craft.js'
 import {elevator,shipyard} from './orbital.js'
+import {lamp} from './machinery.js'
 
 export function createView(canvas,onView,{createShip,createBackdrop}){
  let renderer
  try{
-   renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+   renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,stencil:true})
  }catch(error){
    document.getElementById('unavailable').hidden=false
    document.getElementById('hud').hidden=true
@@ -23,45 +31,138 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  canvas.addEventListener('webglcontextrestored',()=>{pending=null;dirty=true})
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(38,1,.008,85)
  const controls=new OrbitControls(camera,canvas)
- const {globe,starfield,time,growth,spin}=cosmos(scene)
+ const {globe,starfield,time,growth,spin,surface:soil,uniforms,streaks,corona}=cosmos(scene)
  const {system,traffic}=elevator()
  const model=createShip()
  const hero=createBackdrop(model)
  scene.add(hero)
- let title=false, savedPage=0,city,battle,mode=null,planet=null
- let tap,down
- canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY]:null})
- canvas.addEventListener('pointerup',e=>{
-   if(!down||!tap||title||inspection?.active||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return
-   down=null
-   if(mode?.type==='city'){
-     const hit=city.pick(camera,e)
-     if(typeof hit==='number')tap(hit)
-     else if(hit)focusPoint(hit.x,hit.z,false)
-   }else if(!mode&&page===0)tap()
- })
- function focusPoint(x,z,near){
-   const delta=new T.Vector3(x,near?1.28:.6,z).sub(controls.target)
-   camera.position.add(delta)
-   controls.target.add(delta)
-   if(near)camera.position.copy(controls.target).add(new T.Vector3(2,3.55,5.35).multiplyScalar(viewHeight/(half*2.28)))
-   controls.update();dirty=true
+ let title=false, savedPage=0,space,raiders,attack=null,mode=null,planet=null,spot=null,lit=null
+ const fleetModels=[model,freighter(),cruiser()],bases=new Map(),rails=new Map()
+ let tap,world,ground,rig
+ const exploring=()=>!!rig&&!title&&!mode&&page===0&&!inspection?.active
+ const span=(a,b)=>angle(a,b)/TOWN
+ // One tap resolves to the most specific thing under the finger.
+ function select(x,y){
+   // Enemy craft are small and fast, so a near miss still counts.
+   if(attack&&raiders?.root.visible){
+     let best=null,near=44
+     for(const f of raiders.live(attack.raid)){
+       raiders.root.localToWorld(screen.set(...f.at)).project(camera)
+       const d=Math.hypot((screen.x+1)*viewWidth/2-x,(1-screen.y)*viewHeight/2-y)
+       if(screen.z<1&&d<near){near=d;best=f.id}
+     }
+     if(best)return tap({type:'foe',id:best})
+   }
+   const ray=rig.ray(x,y),close=rig.dist<.42
+   if(close)for(const b of bases.values()){
+     const id=b.view.root.visible&&b.view.pick(ray)
+     if(id)return tap({type:'building',id})
+   }
+   const relic=rig.dist<.5&&ray.intersectObjects(ground.relics)[0]
+   const at=rig.pick(x,y)
+   if(relic&&(!at||relic.distance<camera.position.distanceTo(at.clone().multiplyScalar(ground.radius(at)))+.01))
+     return tap({type:'relic',id:relic.object.userData.relic})
+   if(!at)return tap(null)
+   const point=at.toArray()
+   for(const b of bases.values()){
+     if(!close&&angle(point,b.town.at)<Math.max(.045,rig.dist*.035))return tap({type:'base',id:b.id})
+     if(close&&span(point,b.town.at)<10.2){
+       const v=at.multiplyScalar(ground.radius(at)).sub(b.view.root.position).applyQuaternion(b.view.root.quaternion.clone().invert()).divideScalar(TOWN)
+       return tap({type:'lot',base:b.id,x:v.x,y:v.y})
+     }
+   }
+   tap({type:'ground',at:point})
  }
+ // Bring terraces, stations and tracks in line with the saved world.
+ function sync(){
+   for(const b of planet.bases)if(!bases.has(b.id)&&b.at){
+     const view=createBase(b.type,fleetModels),town=world.settle(b.at)
+     orient(view.root,town.at,town.radius);view.root.scale.setScalar(TOWN);globe.add(view.root)
+     bases.set(b.id,{id:b.id,view,town,gates:[]})
+   }
+   const towns=[...bases.values()].map(b=>b.town)
+   const lines=planet.rails.map(r=>{
+     const a=new T.Vector3(...bases.get(r.a).town.at),b=new T.Vector3(...bases.get(r.b).town.at)
+     return [a.toArray(),b.toArray(),a.clone().cross(b).normalize().toArray()]
+   })
+   ground.settle(towns,lines)
+   for(const r of planet.rails)if(!rails.has(r.id)){
+     const track=createRail(route(bases.get(r.a).town.at,bases.get(r.b).town.at,ground.radius))
+     globe.add(track.root);rails.set(r.id,track)
+   }
+   for(const b of bases.values())b.gates=planet.rails.filter(r=>r.a===b.id||r.b===b.id).map(r=>{
+     const other=new T.Vector3(...bases.get(r.a===b.id?r.b:r.a).town.at).applyQuaternion(b.view.root.quaternion.clone().invert()),l=Math.hypot(other.x,other.y),x=other.x/l*9.7,y=other.y/l*9.7
+     return [Math.round(x),Math.round(y),x,y]
+   })
+   dirty=true
+ }
+ function drawWorld(t){
+   let near=null,gap=.3
+   for(const b of bases.values()){
+     const d=angle(rig.at.toArray(),b.town.at)
+     if(d<gap){gap=d;near=b}
+     b.view.root.visible=d<1.2
+     if(d<.25+rig.dist*1.4&&rig.dist<1.2)b.view.update({
+       buildings:planet.buildings.filter(x=>x.base===b.id),jobs:planet.jobs.filter(j=>j.base===b.id),
+       ships:planet.ships.filter(x=>x.base===b.id).map(x=>x.kind),gates:b.gates,now:planet.last,aims:attack?.base===b.id?attack.raid.aims:null},spot?.base===b.id?spot:null,t)
+   }
+   if(attack&&bases.has(attack.base)){
+     raiders??=createRaiders()
+     const home=bases.get(attack.base).view.root
+     if(raiders.root.parent!==home)home.add(raiders.root)
+     raiders.root.visible=true;raiders.update(attack.raid,planet.buildings,t)
+   }else if(raiders)raiders.root.visible=false
+   for(const r of planet.rails){
+     const job=planet.jobs.find(j=>j.type==='rail'&&j.target===r.id)
+     rails.get(r.id)?.update(r.done,job?(planet.last-job.start)/(job.end-job.start):0,t)
+   }
+   // One daylight setting serves the whole view. Aim it at the closest base.
+   const at=near?near.town.at:rig.at.toArray()
+   const time=planet.alwaysDay?.4:hour(planet.epoch,planet.last)
+   if(!lit||angle(lit.at,at)>(near?1e-6:.04)||Math.abs(lit.time-time)>(moving()?.0015:.02)){
+     lit={at,time};setLight(at,time);if(near)aimShadow(near.view.root.quaternion)
+   }
+   light.clock.value=t
+ }
+ // Photograph a real model for the build menu.
+ const photos=new Map()
+ function thumbnail(type,kind){
+   const key=type+kind
+   if(photos.has(key))return photos.get(key)
+   const w=184,h=132,stage=new T.Scene(),lens=new T.PerspectiveCamera(30,w/h,.001,1),target=new T.WebGLRenderTarget(w,h,{samples:4}),pixels=new Uint8Array(w*h*4)
+   const subject=type==='ship'?craft(fleetModels[kind]):type==='build'?district(kind,1):districtGroup(type)
+   subject.scale.setScalar(TOWN);stage.add(subject);stage.updateMatrixWorld(true)
+   const box=new T.Box3();subject.traverse(o=>{if(o.isMesh&&o.geometry.attributes.tint){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}})
+   // The tether runs to orbit. Frame what stands on the ground.
+   box.max.z=Math.min(box.max.z,TOWN*3.4)
+   const middle=box.getCenter(new T.Vector3()),size=Math.min(box.getSize(new T.Vector3()).length(),TOWN*6.4)
+   lens.up.set(0,0,1);lens.position.copy(middle).add(new T.Vector3(.62,-1,.72).normalize().multiplyScalar(size*1.62));lens.lookAt(middle);lens.updateMatrixWorld()
+   const keep=[light.lamp.value.clone(),light.up.value.clone(),light.night.value,light.glow.value]
+   light.night.value=light.glow.value=0
+   light.up.value.set(0,0,1);light.lamp.value.set(-.5,-.55,.67).normalize()
+   renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(stage,lens)
+   renderer.readRenderTargetPixels(target,0,0,w,h,pixels);renderer.setRenderTarget(null);target.dispose()
+   light.lamp.value.copy(keep[0]);light.up.value.copy(keep[1]);light.night.value=keep[2];light.glow.value=keep[3]
+   const sheet=document.createElement('canvas');sheet.width=w;sheet.height=h
+   const pen=sheet.getContext('2d'),image=pen.createImageData(w,h)
+   for(let y=0;y<h;y++)image.data.set(pixels.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4)
+   pen.putImageData(image,0,0)
+   photos.set(key,sheet.toDataURL());dirty=true
+   return photos.get(key)
+ }
+ // Base cards show a small, typical settlement.
+ function districtGroup(type){
+   const g=new T.Group()
+   for(const [kind,x,y] of type==='city'?[[1,-1.8,0],[5,1.8,.4]]:[[4,-1.6,0],[6,1.9,.4]]){const d=district(kind,1);d.position.set(x,y,0);g.add(d)}
+   return g
+ }
+ // Open space replaces the planet view while a flight lasts.
  function surface(data){
    mode=data;finishFlight()
-   controls.enabled=!title&&mode?.type!=='battle'
-   controls.maxPolarAngle=mode?1.49:Math.PI
-   controls.minDistance=mode?1.2:.1
-   controls.maxDistance=55
+   controls.enabled=!title&&!mode&&!rig
    if(!data){setView(0);return}
-   const fighting=data.type==='battle'
-   if(fighting)battle??=battlefield(model)
-   else city??=createCity(model)
-   controls.target.set(0,.6,0)
-   const distance=viewHeight/half
-   camera.position.copy(controls.target).add(fighting?new T.Vector3(0,5.1,2.6).multiplyScalar(Math.max(distance*.95,2.94)):
-     new T.Vector3(2.05,4.3,5.04).multiplyScalar(Math.max(distance,3.02)))
-   controls.update();dirty=true
+   space??=createSpace(model,renderer)
+   space.reset(data);space.resize(viewWidth,viewHeight);dirty=true
  }
 
  const {root,laser,sparks}=shipyard(model)
@@ -97,6 +198,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    const was=half
    wide=w>h
    viewWidth=w;viewHeight=h
+   space?.resize(w,h)
    const side=title?(wide?-w*.41:0):wide?Math.min(391,w*.45):0
    const vh=title?(wide?Math.min(h*.98,w*.64):Math.min(w*1.09,h*.53)):wide?h*.84:Math.min(w,h*.516)
    half= Math.min(vh,wide?w-side:w)*.5
@@ -110,13 +212,19 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
      setView(0)
      hero.layout(camera,w,h)
    }
+   rig?.frame(h,Math.hypot(1.265*h/(2*half*Math.tan(camera.fov*Math.PI/360)),1)-1)
    controls.update()
    dirty=true
  }
+ // Orbit controls expect a fixed vertical and the original clipping plane.
+ function lens(){
+   camera.up.set(0,1,0);camera.near=.008;camera.updateProjectionMatrix()
+ }
  function setView(k){
-   finishFlight()
+   finishFlight();lens()
    const previous=page, origin=camera.position.clone(), focus=controls.target.clone()
    page=k;auto=true
+   controls.enabled=!title&&!(rig&&k===0)
    const u=viewHeight/(2*half*Math.tan(camera.fov*Math.PI/360))
    const eye=camera.position
    carrier.visible=k===2;globe.visible=k!==2
@@ -137,7 +245,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    camera.lookAt(target);controls.update();dirty=true
    // Follow the same physical station in both views. Keep the lens outside
    // the planet. Skip the approach when coming from the far hemisphere.
-   if(moving() && Math.min(previous,k)===0 && Math.max(previous,k)===1 &&
+   if(!rig && moving() && Math.min(previous,k)===0 && Math.max(previous,k)===1 &&
       origin.z>1.08 && origin.clone().normalize().dot(dockCenter)>.45){
      const end=eye.clone()
      const ratio=end.distanceTo(dockCenter)/origin.distanceTo(dockCenter)
@@ -177,36 +285,47 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  const moving=()=>!motion.matches&&!low
  function paint(t){
    if(mode&&!title){
-     const old=controls.target.clone()
-     controls.target.clamp(new T.Vector3(-7,.15,-7),new T.Vector3(7,3.5,7))
-     camera.position.add(controls.target).sub(old)
-     controls.update()
-     const clock=moving()?t:1
-     if(mode.type==='battle')battle.update(mode,clock)
-     else city.update(mode.state,mode.id,clock)
-     renderer.render(mode.type==='battle'?battle.scene:city.scene,camera)
+     space.update(mode,t)
+     renderer.render(space.scene,space.camera)
+     lamp.value=0
      dirty=false
      return
    }
-   growth.value=title||!planet?1:Math.min(1,planet.levels.reduce((a,b)=>a+b,0)/9)
-   system.visible=title||!planet||!!planet.levels[6]||page===1
-   if(moving())spin.value=title?t*.09:planet?t*.035:0
-   if(planet&&page===0&&!title){
-     hero.visible=true
-     const a=(moving()?t:0)*.51
-     hero.position.set(1.25*Math.sin(a),.47*Math.sin(a)-.29,1.27*Math.cos(a))
-     hero.scale.setScalar(.084)
-     hero.rotation.z=.32
-   }else if(!title)hero.visible=false
-   if(flight)approach(t*1000)
-   else controls.update()
+   // Lights, ships and the ring appear once the player has built them.
+   const port=!planet||planet.ships.length>0
+   streaks.visible=port
+   // The painted sunrise only fits the fixed title and dock views.
+   corona.visible=!exploring()
+   growth.value=!planet?1:Math.min(1,planet.levels.reduce((a,b)=>a+b,0)/9)
+   system.visible=!planet||!!planet.levels[6]||page===1
+   const free=exploring()
+   if(ground)ground.root.visible=!title&&page===0
+   if(!free)for(const x of [...bases.values()].map(b=>b.view.root).concat([...rails.values()].map(r=>r.root)))x.visible=false
+   else for(const r of rails.values())r.root.visible=rig.dist<1.6
+   // Terrain, relics and the city share coordinates, so the globe holds still.
+   spin.value=title&&moving()?t*.09:0
+   hero.visible=title&&port
+   let gliding=false
+   if(free){
+     gliding=rig.advance(t*1000)
+     uniforms.near.value=1-T.MathUtils.smoothstep(rig.dist,.12,.95)
+     ground.follow(rig.at,rig.dist,low);ground.scaleMark(rig.dist)
+     rig.apply()
+     drawWorld(moving()?t:1)
+   }else{
+     uniforms.near.value=0
+     if(flight)approach(t*1000)
+     else controls.update()
+   }
    const radius=page===1?.285:page===2?.72:.58
    diff.copy(controls.target).sub(target)
-   if(!flight&&diff.length()>radius){
+   if(!free&&!flight&&diff.length()>radius){
      diff.setLength(diff.length()-radius);controls.target.sub(diff);camera.position.sub(diff)
    }
-   if(page!==2&&camera.position.length()<1.06)camera.position.setLength(1.06)
-   camera.lookAt(controls.target);camera.updateMatrixWorld()
+   if(!free){
+     if(page!==2&&camera.position.length()<1.06)camera.position.setLength(1.06)
+     camera.lookAt(controls.target);camera.updateMatrixWorld()
+   }
    starfield.position.copy(camera.position)
    if(moving()){
      time.value=t
@@ -222,10 +341,10 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    }
    if(page===2 && ghost.visible)ship.localToWorld(engine.set(-1.185,-.378,.053))
    if(title)hero.animate(moving()?t:0)
-   if(!title&&onView)onView({page,map,station,lightNode,engine,range:camera.position.distanceTo(controls.target)})
+   if(!title&&onView)onView({page,map,station,lightNode,engine,range:free?rig.dist:camera.position.distanceTo(controls.target)})
    renderer.render(scene,camera)
    if(renderer.capabilities.isWebGL2)pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-   dirty=false
+   dirty=gliding
  }
  let last=0
  function tick(now){
@@ -246,8 +365,33 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  setTimeout(deepField,50)
  return {
    surface,
-   focus(id){const {x,z}=sites[id];focusPoint(x,z,true)},
-   connect(state,fn){planet=state;tap=fn},
+   attack(value){attack=value;dirty=true},
+   // Where the ship is on screen, so steering can start from it.
+   helm:()=>space.where(),
+   sight:()=>space.sight,
+   // The planet, camera rig and city exist only for the campaign.
+   connect(state,fn){
+     planet=state;tap=fn
+     world=createPlanet(state.seed)
+     uniforms.offset.value.set(...world.offset);uniforms.levels.value.set(...world.levels)
+     uniforms.sunward.value.copy(SUN);setLight(world.landing())
+     ground=createGround(globe,soil,world)
+     rig=createRig(camera,canvas,{radius:ground.radius,active:exploring,animated:moving,tap:select,
+       changed(){dirty=true}})
+     resize()
+     return world
+   },
+   sync,thumbnail,
+   spot(value){spot=value;dirty=true},
+   mark(at){ground.mark(at);dirty=true},
+   fly(at,dist){rig.fly(at,dist)},
+   focus(id,x=0,y=0,far=false){
+     const b=bases.get(id)
+     if(!b)return
+     const local=new T.Vector3(x*TOWN,y*TOWN,0).applyQuaternion(b.view.root.quaternion)
+     rig.fly(new T.Vector3(...b.town.at).multiplyScalar(b.town.radius).add(local).toArray(),(far?15:6.7)*TOWN*viewHeight/(half*2.28))
+   },
+   orbit(){rig.fly(rig.at.toArray(),rig.home)},
    refresh(){dirty=true},
    title(enabled){
      if(enabled===title)return
@@ -260,20 +404,20 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
      setView(enabled?0:savedPage)
      finishFlight()
    },
-   setView,reset:()=>mode?surface(mode):setView(page),
+   setView,reset:()=>setView(page),
    inspect(){
      if(page!==2)return
      controls.enabled=false
      document.getElementById('hud').hidden=true
      inspection??=createInspection(renderer,model,()=>{
-       controls.enabled=true
+       controls.enabled=!(rig&&page===0)
        document.getElementById('hud').hidden=false
        document.getElementById('inspect').focus()
        dirty=true
      })
      inspection.show()
    },
-   zoom(factor){finishFlight();camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update();dirty=true},
+   zoom(factor){if(exploring())return rig.zoom(factor);finishFlight();camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update();dirty=true},
    economy(v){low=v;resize()},
    scan(v){ghost.visible=v;ship.children[0].visible=!v;dirty=true}
  }
