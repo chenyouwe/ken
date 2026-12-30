@@ -41,8 +41,8 @@ jobs:
           file=.well-known/teo-verification/az589kz1cx.txt
           install -Dm644 "verification/$file" "dist/$file"
           cmp "verification/$file" "dist/$file"
-          tar -C dist -cf "$RUNNER_TEMP/artifact.tar" index.html "$file"
-          tar -xOf "$RUNNER_TEMP/artifact.tar" "$file" | cmp - "verification/$file"
+          tar -C dist -cf "$RUNNER_TEMP/artifact.tar" .
+          tar -xOf "$RUNNER_TEMP/artifact.tar" "./$file" | cmp - "verification/$file"
       - uses: actions/upload-artifact@v4
         with:
           name: github-pages
