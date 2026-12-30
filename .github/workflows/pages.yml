@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: game
-          ref: cfc6eb23bbc64450e1cd717bd39677277c34faf0
+          ref: 54201c11b305b8e7b30591e08b490e0d8ac38ec9
           sparse-checkout: |
             preview/index.html
           sparse-checkout-cone-mode: false
