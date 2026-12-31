@@ -30,7 +30,7 @@ export function createSiege({buildings,force,walls=1,might=1,support={strike:1,j
   const heart=heartOf(buildings)?.id
   const targets=buildings.filter(b=>b.level).map(b=>{
     const hp=Math.round(body[b.kind]*grow[b.level-1]*walls*(b.id===heart?HEART:1))
-    return {id:b.id,kind:b.kind,level:b.level,x:b.x,y:b.y,hp,max:hp,heart:b.id===heart,off:0,aim:0}
+    return {id:b.id,look:b.look,kind:b.kind,level:b.level,x:b.x,y:b.y,hp,max:hp,heart:b.id===heart,off:0,aim:0}
   })
   return {targets,left:{...force},units:[],support:{...support},drops:[],shots:[],events:[],time:0,serial:1,walls,might,stars:0,share:0,started:false,result:null}
 }

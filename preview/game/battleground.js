@@ -1,3 +1,4 @@
+import {monument} from './landmarks.js'
 import * as T from 'three'
 import {Parts,glow,iron,gray,amber,cyan,white} from '../machinery.js'
 import {createBase} from './city.js'
@@ -36,7 +37,7 @@ export function createBattleground(fleetModels){
   let base=null,craft=new Map(),bars=new Map(),ruins=new Map(),blasts=[],marks=[],size=[1,1],last=0,current=null
   function reset({siege}){
     if(base)field.remove(base.root)
-    base=createBase('city',fleetModels);field.add(base.root)
+    base=createBase('city',fleetModels,{model:monument});field.add(base.root)
     live.clear();craft=new Map();bars=new Map();ruins=new Map();blasts=[];marks=[];beams.length=0;last=0;current=siege
     frame()
   }
@@ -50,9 +51,9 @@ export function createBattleground(fleetModels){
   function blast(x,y,z,color,wide,time){const s=glow(live,[x,y,z],color,wide);blasts.push({s,wide,time,age:0})}
   function update({siege:g},t){
     const dt=last?Math.min(.1,t-last):.016;last=t
-    setLight([0,0,1],.36);aimShadow(new T.Quaternion());light.clock.value=t
+    setLight([0,0,1]);aimShadow(new T.Quaternion());light.clock.value=t
     const down=new Set(g.targets.filter(b=>b.hp<=0).map(b=>b.id))
-    base.update({buildings:g.targets,jobs:[],gates:[],ships:[],now:0,aims:Object.fromEntries(g.targets.filter(b=>b.kind===9).map(b=>[b.id,b.aim]))},null,t,down)
+    base.update({buildings:g.targets.map(b=>b.look?{...b,kind:b.look}:b),jobs:[],gates:[],ships:[],now:0,aims:Object.fromEntries(g.targets.filter(b=>b.kind===9).map(b=>[b.id,b.aim]))},null,t,down)
     ring.material.opacity=g.started?.28:.4+.25*Math.sin(t*3)
     for(const b of g.targets){
       let m=bars.get(b.id)

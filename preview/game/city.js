@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Parts, seeded, glow, tau} from '../machinery.js'
-import {streets,houses,hash,EDGE} from './layout.js'
+import {streets,houses,hash,EDGE as REACH} from './layout.js'
 import {cityMaterial, castShadow, hologram, glass, forest, light} from './materials.js'
 
 // Z is up. Prefix 0x1 marks a light source, 0x2 a glazed facade.
@@ -9,7 +9,7 @@ const facades=[0x23a4249,0x24b4a4c,0x22d3b46,0x2504640,0x2343d42]
 const cyan=0x14fd8f0,magenta=0x1ff3d8b,amber=0x1ffa24a,white=0x1fff0d8,red=0x1ff3a2c,neon=[cyan,magenta,amber]
 
 // A tower with a street podium, setbacks, ribs, roof plant and one neon edge.
-function tower(p,x,y,h,w,seed,d=w){
+export function tower(p,x,y,h,w,seed,d=w){
   const r=seeded(seed*7919+13),skin=facades[seed%facades.length],accent=neon[seed%3]
   const tiers=h>2.4?3:h>1.1?2:1
   p.box(x,y,.11,w*1.16,d*1.16,.22,dark)
@@ -215,8 +215,8 @@ function rubble(seed){
   for(let i=0;i<4;i++){const a=hash(seed,i,8)*tau;p.strut([.3*Math.cos(a),.3*Math.sin(a),0],[.9*Math.cos(a+.4),.9*Math.sin(a+.4),.5+hash(seed,i,9)*.5],.07,steel)}
   return p.mesh(cityMaterial)
 }
-export function createBase(type,fleetModels){
-  const root=new T.Group(),lots=new Map(),fabric=new T.Group(),port=type==='port'
+export function createBase(type,fleetModels,{model=district}={}){
+  const root=new T.Group(),lots=new Map(),fabric=new T.Group(),port=type==='port',EDGE=REACH
   root.add(fabric)
   // A lit boundary shows how far the base can grow.
   const rim=new Parts(.4)
@@ -236,12 +236,12 @@ export function createBase(type,fleetModels){
   }
   const cursor=outline.mesh(cityMaterial);root.add(cursor)
   let plan='',cars=[],docks=[]
-  function lay(buildings,gates){
-    const next=JSON.stringify([buildings.map(b=>[b.id,b.x,b.y]),gates])
+  function lay(buildings,gates,rise){
+    const next=JSON.stringify([buildings.map(b=>[b.id,b.x,b.y]),gates,rise])
     if(next===plan)return
     plan=next
     for(const m of [...fabric.children]){fabric.remove(m);m.traverse(o=>o.geometry?.dispose())}
-    const net=streets(buildings,gates),p=new Parts(.16)
+    const net=streets(buildings,gates,EDGE),p=new Parts(.16)
     // Kerbs lie under the carriageway, so crossings join without seams.
     const strip=([a,b,c,d],w,z,h,color)=>p.box((a+c)/2,(b+d)/2,z,Math.abs(a-c)+w,Math.abs(b-d)+w,h,color)
     for(const e of net.edges)strip(e,.86,.004,.05,concrete)
@@ -257,7 +257,7 @@ export function createBase(type,fleetModels){
       p.box(x*.985,y*.985,.585,1.3,.03,.02,amber,a)
     }
     if(p.positions.length)fabric.add(p.mesh(cityMaterial))
-    const homes=port?[]:houses(buildings,net)
+    const homes=port?[]:houses(buildings,net,EDGE,rise)
     if(homes.length){
       const h=new Parts(.9);homes.forEach(o=>tower(h,o.x,o.y,o.h,o.w,o.seed,o.w*(.8+hash(o.x,o.y,5)*.4)))
       const m=h.mesh(cityMaterial);castShadow(m);fabric.add(m)
@@ -271,12 +271,12 @@ export function createBase(type,fleetModels){
       }
       if(h.positions.length){const m=h.mesh(cityMaterial);castShadow(m);fabric.add(m)}
     }
-    const trees=forest(260),o=new T.Object3D();let n=0
-    if(!port)for(let x=-9;x<=9;x++)for(let y=-9;y<=9;y++){
+    const far=Math.floor(EDGE),most=260,trees=forest(most),o=new T.Object3D();let n=0
+    if(!port)for(let x=-far;x<=far;x++)for(let y=-far;y<=far;y++){
       const k=x+','+y
       if(Math.hypot(x,y)>EDGE-.5||net.cells.has(k)||net.solid.has(k)||homes.some(h=>h.x===x&&h.y===y))continue
       const near=buildings.some(b=>Math.hypot(b.x-x,b.y-y)<3.6)
-      for(let i=0;i<(near?2:1)&&n<260;i++)if(hash(x,y,i+7)<(near?.62:.2)){
+      for(let i=0;i<(near?2:1)&&n<most;i++)if(hash(x,y,i+7)<(near?.62:.2)){
         const s=.42+hash(x,y,i+9)*.36;o.position.set(x+(hash(x,y,i+11)-.5)*.5,y+(hash(x,y,i+13)-.5)*.5,0);o.scale.set(s,s,s);o.rotation.z=i+x;o.updateMatrix();trees.setMatrixAt(n++,o.matrix)
       }
     }
@@ -294,25 +294,27 @@ export function createBase(type,fleetModels){
     return 0
   }
   // down lists wrecked buildings, which only happens on a battleground.
-  function update({buildings,jobs,gates,ships,now,aims},spot,t,down){
-    lay(buildings,gates)
+  function update({buildings,jobs,gates,ships,now,aims,rise=0},spot,t,down){
+    lay(buildings,gates,rise)
     beacon.visible=!buildings.length
     cursor.visible=!!spot
     if(spot){cursor.position.set(spot.x,spot.y,.02*Math.sin(t*4)+.02)}
     for(const [id,lot] of lots)if(!buildings.some(b=>b.id===id)){root.remove(lot.group);lots.delete(id)}
     for(const b of buildings){
       let lot=lots.get(b.id)
+      if(lot&&lot.kind!==b.kind){root.remove(lot.group);lot=null} // It became a landmark.
       if(!lot){
-        lot={group:new T.Group(),models:[],crane:construction()}
+        lot={kind:b.kind,group:new T.Group(),models:[],crane:construction()}
         lot.group.position.set(b.x,b.y,0);lot.group.userData.building=b.id
         lot.group.add(plate(),lot.crane);root.add(lot.group);lots.set(b.id,lot)
       }
+      lot.group.position.set(b.x,b.y,0) // Buildings can be moved.
       const job=jobs.find(j=>j.type==='build'&&j.target===b.id),lv=b.level+Number(!!job)
       const k=job?T.MathUtils.clamp((now-job.start)/(job.end-job.start),0,1):1
       lot.crane.visible=!!job
       if(job)lot.crane.userData.work(t,k)
       if(!lv)continue
-      if(!lot.models[lv]){lot.models[lv]=district(b.kind,lv);lot.group.add(lot.models[lv])}
+      if(!lot.models[lv]){lot.models[lv]=model(b.kind,lv);lot.group.add(lot.models[lv])}
       lot.models.forEach((m,n)=>m.visible=n===lv)
       const m=lot.models[lv]
       if(down?.has(b.id)){m.visible=false;if(!lot.ruin){lot.ruin=rubble(b.id);lot.group.add(lot.ruin)}}

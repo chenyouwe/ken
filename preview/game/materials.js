@@ -1,22 +1,17 @@
 import * as T from 'three'
-import {sky} from './calendar.js'
 // Shared daylight for the town and its vegetation, in world space.
-export const light={night:{value:0},glow:{value:0},lamp:{value:new T.Vector3(.4,.5,.75)},up:{value:new T.Vector3(0,0,1)},clock:{value:0}}
+export const light={lamp:{value:new T.Vector3(.4,.5,.75)},up:{value:new T.Vector3(0,0,1)},clock:{value:0}}
 export const SUN=new T.Vector3(-.5,.46,.73).normalize()
-// time is the part of the day that has passed. The sun crosses the sky and
-// leaves a low, cool moon behind.
-export function setLight(at,time=.4){
-  const n=new T.Vector3(...at),{night,glow}=sky(time),arc=Math.max(-1,Math.min(1,(time-.4)/.4))
-  light.up.value.copy(n);light.night.value=night;light.glow.value=glow
-  light.lamp.value.copy(SUN).addScaledVector(n,-SUN.dot(n)).normalize().applyAxisAngle(n,-arc*.9)
-    .addScaledVector(n,.95-.5*arc*arc*(1-night)).normalize()
+// It is late morning everywhere on the planet, at any time.
+export function setLight(at){
+  const n=new T.Vector3(...at)
+  light.up.value.copy(n)
+  light.lamp.value.copy(SUN).addScaledVector(n,-SUN.dot(n)).normalize().addScaledVector(n,.95).normalize()
 }
 export const haze=`
-uniform float night,glow;
 vec3 distant(vec3 col,vec3 at){
   float d=distance(cameraPosition,at);
-  vec3 air=mix(mix(vec3(.34,.44,.54),vec3(.62,.43,.34),glow*.75),vec3(.05,.075,.135),night);
-  return mix(col,air,.72*smoothstep(.09,.62,d));
+  return mix(col,vec3(.34,.44,.54),.72*smoothstep(.09,.62,d));
 }`
 const hash=`float hash(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.7);}
 float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}`
@@ -32,7 +27,7 @@ export const cityMaterial=new T.ShaderMaterial({
   ${haze}${hash}
   void main(){
    vec3 n=normalize(norm),v=normalize(cameraPosition-world);if(dot(n,v)<0.)n=-n;
-   if(albedo.a==0.){gl_FragColor=vec4(distant(albedo.rgb*mix(1.,1.32,night),world),1.);return;}
+   if(albedo.a==0.){gl_FragColor=vec4(distant(albedo.rgb,world),1.);return;}
    float side=abs(face.x)>abs(face.y)?local.y:local.x,wall=1.-smoothstep(.4,.7,abs(face.z));
    vec3 base=albedo.rgb;float gloss=.25,sparkle=0.;vec3 glow_=vec3(0.);
    // Weathering: broad stains, vertical streaks and panel seams.
@@ -48,7 +43,7 @@ export const cityMaterial=new T.ShaderMaterial({
      float seed=hash(cell+floor(local.yx*.6)*17.+face.xy*5.),floorLit=hash(vec2(cell.y,floor(local.x*.7)+floor(local.y*.7)*9.));
      float frame=smoothstep(.06,.12+w.x,f.x)*(1.-smoothstep(.88-w.x,.94,f.x))*smoothstep(.2,.26+w.y,f.y)*(1.-smoothstep(.82-w.y,.88,f.y));
      float far=smoothstep(.35,1.1,max(w.x,w.y));frame=mix(frame,.55,far);
-     float on=mix(step(mix(.72,.56,night),seed*.72+floorLit*.4),.34,far);
+     float on=mix(step(.72,seed*.72+floorLit*.4),.34,far);
      vec3 warm=mix(vec3(1.,.66,.34),vec3(1.,.86,.66),hash(cell+3.));
      vec3 tone=floorLit>.93?vec3(.25,.9,1.):floorLit<.05?vec3(1.,.22,.55):warm;
      base=mix(base,vec3(.06,.085,.11),frame);
@@ -62,15 +57,15 @@ export const cityMaterial=new T.ShaderMaterial({
    float ground=smoothstep(0.,.75,local.z);
 #endif
    vec3 ambient=mix(vec3(.10,.09,.125),vec3(.25,.31,.42),sky)*mix(.5,1.,ground);
-   vec3 beam=mix(mix(vec3(1.2,.95,.72),vec3(1.35,.68,.34),glow),vec3(.16,.21,.36),night);
-   ambient=mix(ambient,ambient*vec3(.34,.40,.62),night);glow_=glow_*mix(.8,1.5,night);
+   vec3 beam=vec3(1.2,.95,.72);
+   glow_*=.8;
    vec3 col=base*(ambient+beam*sun*.78);
    vec3 r=reflect(-v,n);float horizon=pow(1.-abs(dot(r,up)),5.);
-   vec3 env=mix(vec3(.09,.1,.12),vec3(.36,.47,.6),smoothstep(-.1,.6,dot(r,up)))+vec3(.5,.34,.2)*horizon*(1.-night);env*=mix(1.,.3,night);
+   vec3 env=mix(vec3(.09,.1,.12),vec3(.36,.47,.6),smoothstep(-.1,.6,dot(r,up)))+vec3(.5,.34,.2)*horizon;
    col+=env*gloss*(.06+.6*fres)+beam*pow(max(dot(n,normalize(lamp+v)),0.),60.)*gloss*.7;
    // Light spilling up from the streets.
 #ifndef OPEN
-   col+=mix(vec3(.03,.17,.21),vec3(.25,.04,.14),soft(local.xy*.55+20.))*mix(.7,2.1,night)*(1.-smoothstep(0.,.9,local.z))*wall;
+   col+=mix(vec3(.03,.17,.21),vec3(.25,.04,.14),soft(local.xy*.55+20.))*.7*(1.-smoothstep(0.,.9,local.z))*wall;
 #endif
    gl_FragColor=vec4(distant(col+glow_,world),1.);
   }`})
@@ -79,10 +74,10 @@ export const railMaterial=cityMaterial.clone()
 railMaterial.uniforms=light;railMaterial.defines={OPEN:1}
 // A single flat projection. The stencil stops overlaps from darkening twice.
 const shadow=new T.ShaderMaterial({
-  uniforms:{lean:{value:new T.Vector2(.6,.3)},night:light.night},transparent:true,depthWrite:false,
+  uniforms:{lean:{value:new T.Vector2(.6,.3)}},transparent:true,depthWrite:false,
   stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp,
   vertexShader:`uniform vec2 lean;void main(){float z=max(position.z-.09,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xy+lean*z,.09,1.);}`,
-  fragmentShader:`uniform float night;void main(){gl_FragColor=vec4(.012,.018,.035,.5-.3*night);}`})
+  fragmentShader:`void main(){gl_FragColor=vec4(.012,.018,.035,.5);}`})
 export function castShadow(mesh){
   const m=new T.Mesh(mesh.geometry,shadow);m.frustumCulled=false;m.renderOrder=1
   mesh.add(m);return m
@@ -134,7 +129,7 @@ const foliage=new T.ShaderMaterial({uniforms:light,
    shade=.6*fract(sin(dot(instanceMatrix[3].xyz,vec3(1289.,783.,3719.)))*437.)+position.z*.7;gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:`uniform vec3 lamp,up;varying float k,shade;varying vec3 n,w;${haze}${hash}
   void main(){vec3 leaf=mix(vec3(.07,.15,.06),vec3(.26,.36,.11),shade*.6);vec3 c=mix(vec3(.12,.09,.065),leaf*(.62+.76*soft(w.xy*2600.+w.z*1900.)),k);
-   vec3 m=normalize(n);c*=mix(vec3(.42,.5,.56),vec3(.17,.23,.38),night)+mix(mix(vec3(1.5,1.28,.95),vec3(1.6,.86,.45),glow),vec3(.30,.39,.62),night)*max(dot(m,lamp)*.7+.25,0.);gl_FragColor=vec4(distant(c,w),1.);}`})
+   vec3 m=normalize(n);c*=vec3(.42,.5,.56)+vec3(1.5,1.28,.95)*max(dot(m,lamp)*.7+.25,0.);gl_FragColor=vec4(distant(c,w),1.);}`})
 export function forest(count){
   const m=new T.InstancedMesh(treeGeometry(),foliage,count)
   m.frustumCulled=false;m.count=0

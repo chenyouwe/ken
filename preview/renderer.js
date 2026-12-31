@@ -2,11 +2,12 @@ import {createBase,district,craft} from './game/city.js'
 import {createSpace} from './game/space.js'
 import {createRaiders} from './game/raiders.js'
 import {createBattleground} from './game/battleground.js'
+import {monument} from './game/landmarks.js'
+import {createFusing} from './game/fusing.js'
 import {createRail,route} from './game/rails.js'
 import {freighter,cruiser,carrier as mothership} from './game/vessels.js'
 import {createPlanet,angle,TOWN} from './game/terrain.js'
 import {createGround,orient} from './game/ground.js'
-import {hour} from './game/calendar.js'
 import {createRig} from './game/rig.js'
 import {setLight,aimShadow,SUN,light} from './game/materials.js'
 import * as T from 'three'
@@ -32,12 +33,12 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  canvas.addEventListener('webglcontextrestored',()=>{pending=null;dirty=true})
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(38,1,.008,85)
  const controls=new OrbitControls(camera,canvas)
- const {globe,starfield,time,growth,spin,surface:soil,uniforms,streaks,corona}=cosmos(scene)
+ const {globe,starfield,time,spin,surface:soil,uniforms,streaks,corona}=cosmos(scene)
  const {system,traffic,close:closeRing}=elevator()
  const model=createShip()
  const hero=createBackdrop(model)
  scene.add(hero)
- let title=false, savedPage=0,space,field,raiders,attack=null,mode=null,planet=null,spot=null,lit=null
+ let title=false, savedPage=0,space,field,raiders,attack=null,mode=null,planet=null,spot=null,lit=null,golden=null
  const fleetModels=[model,freighter(),cruiser(),mothership()],bases=new Map(),rails=new Map()
  let tap,world,ground,rig
  const exploring=()=>!!rig&&!title&&!mode&&page===0&&!inspection?.active
@@ -77,9 +78,9 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
  // Bring terraces, stations and tracks in line with the saved world.
  function sync(){
    for(const b of planet.bases)if(!bases.has(b.id)&&b.at){
-     const view=createBase(b.type,fleetModels),town=world.settle(b.at)
+     const view=createBase(b.type,fleetModels,{model:monument}),town=world.settle(b.at)
      orient(view.root,town.at,town.radius);view.root.scale.setScalar(TOWN);globe.add(view.root)
-     bases.set(b.id,{id:b.id,view,town,gates:[]})
+     bases.set(b.id,{id:b.id,view,town,gates:[],fusing:createFusing(view.root)})
    }
    const towns=[...bases.values()].map(b=>b.town)
    const lines=planet.rails.map(r=>{
@@ -103,8 +104,10 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
      const d=angle(rig.at.toArray(),b.town.at)
      if(d<gap){gap=d;near=b}
      b.view.root.visible=d<1.2
-     if(d<.25+rig.dist*1.4&&rig.dist<1.2)b.view.update({
-       buildings:planet.buildings.filter(x=>x.base===b.id),jobs:planet.jobs.filter(j=>j.base===b.id),
+     b.fusing.update(performance.now()/1000)
+     b.fusing.mark(golden?.base===b.id?golden.spots:[],t)
+     if(d<.25+rig.dist*1.4&&rig.dist<1.2)b.view.update({rise:[0,.35,.9,1.4][planet.bases.find(x=>x.id===b.id)?.tier??0],
+       buildings:planet.buildings.filter(x=>x.base===b.id&&!b.fusing.hidden.has(x.id)),jobs:planet.jobs.filter(j=>j.base===b.id),
        ships:planet.ships.filter(x=>x.base===b.id).map(x=>x.kind),gates:b.gates,now:planet.last,aims:attack?.base===b.id?attack.raid.aims:null},spot?.base===b.id?spot:null,t)
    }
    if(attack&&bases.has(attack.base)){
@@ -119,9 +122,8 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    }
    // One daylight setting serves the whole view. Aim it at the closest base.
    const at=near?near.town.at:rig.at.toArray()
-   const time=planet.alwaysDay?.4:hour(planet.epoch,planet.last)
-   if(!lit||angle(lit.at,at)>(near?1e-6:.04)||Math.abs(lit.time-time)>(moving()?.0015:.02)){
-     lit={at,time};setLight(at,time);if(near)aimShadow(near.view.root.quaternion)
+   if(!lit||angle(lit.at,at)>(near?1e-6:.04)){
+     lit={at};setLight(at);if(near)aimShadow(near.view.root.quaternion)
    }
    light.clock.value=t
  }
@@ -131,19 +133,18 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    const key=type+kind
    if(photos.has(key))return photos.get(key)
    const w=184,h=132,stage=new T.Scene(),lens=new T.PerspectiveCamera(30,w/h,.001,1),target=new T.WebGLRenderTarget(w,h,{samples:4}),pixels=new Uint8Array(w*h*4)
-   const subject=type==='ship'?craft(fleetModels[kind]):type==='build'?district(kind,1):districtGroup(type)
+   const subject=type==='ship'?craft(fleetModels[kind]):type==='build'?monument(kind,1):districtGroup(type)
    subject.scale.setScalar(TOWN);stage.add(subject);stage.updateMatrixWorld(true)
    const box=new T.Box3();subject.traverse(o=>{if(o.isMesh&&o.geometry.attributes.tint){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}})
    // The tether runs to orbit. Frame what stands on the ground.
    box.max.z=Math.min(box.max.z,TOWN*3.4)
    const middle=box.getCenter(new T.Vector3()),size=Math.min(box.getSize(new T.Vector3()).length(),TOWN*6.4)
    lens.up.set(0,0,1);lens.position.copy(middle).add(new T.Vector3(.62,-1,.72).normalize().multiplyScalar(size*1.62));lens.lookAt(middle);lens.updateMatrixWorld()
-   const keep=[light.lamp.value.clone(),light.up.value.clone(),light.night.value,light.glow.value]
-   light.night.value=light.glow.value=0
+   const keep=[light.lamp.value.clone(),light.up.value.clone()]
    light.up.value.set(0,0,1);light.lamp.value.set(-.5,-.55,.67).normalize()
    renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(stage,lens)
    renderer.readRenderTargetPixels(target,0,0,w,h,pixels);renderer.setRenderTarget(null);target.dispose()
-   light.lamp.value.copy(keep[0]);light.up.value.copy(keep[1]);light.night.value=keep[2];light.glow.value=keep[3]
+   light.lamp.value.copy(keep[0]);light.up.value.copy(keep[1])
    const sheet=document.createElement('canvas');sheet.width=w;sheet.height=h
    const pen=sheet.getContext('2d'),image=pen.createImageData(w,h)
    for(let y=0;y<h;y++)image.data.set(pixels.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4)
@@ -302,7 +303,6 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    streaks.visible=port
    // The painted sunrise only fits the fixed title and dock views.
    corona.visible=!exploring()
-   growth.value=!planet?1:Math.min(1,planet.levels.reduce((a,b)=>a+b,0)/9)
    closeRing(!planet||!!planet.front?.ring)
    system.visible=!planet||!!planet.levels[6]||page===1
    const free=exploring()
@@ -351,7 +351,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    if(!title&&onView)onView({page,map,station,lightNode,engine,range:free?rig.dist:camera.position.distanceTo(controls.target)})
    renderer.render(scene,camera)
    if(renderer.capabilities.isWebGL2)pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-   dirty=gliding
+   dirty=gliding||free&&[...bases.values()].some(b=>b.fusing.busy())
  }
  let last=0
  function tick(now){
@@ -377,6 +377,17 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
    helm:()=>space.where(),
    sight:()=>space.sight,
    ground:(x,y)=>field.ground(x,y),
+   // The base under the lens when it is close enough to build in.
+   near(){
+     if(!rig||rig.dist>=.3)return null
+     let id=null,gap=.07;for(const b of bases.values()){const d=angle(rig.at.toArray(),b.town.at);if(d<gap){gap=d;id=b.id}}
+     return id
+   },
+   // Golden plots of one base, or null.
+   gild(value){golden=value;dirty=true},
+   // Plays a chain of fusions and returns how many seconds it takes.
+   fuse(id,chain){const b=bases.get(id);dirty=true;return b&&exploring()&&moving()&&rig.dist<.6?b.fusing.play(chain[0].id,chain):0},
+   glory(id,delay){if(moving())bases.get(id)?.fusing.glory(delay);dirty=true},
    // The planet, camera rig and city exist only for the campaign.
    connect(state,fn){
      planet=state;tap=fn
@@ -397,7 +408,7 @@ export function createView(canvas,onView,{createShip,createBackdrop}){
      const b=bases.get(id)
      if(!b)return
      const local=new T.Vector3(x*TOWN,y*TOWN,0).applyQuaternion(b.view.root.quaternion)
-     rig.fly(new T.Vector3(...b.town.at).multiplyScalar(b.town.radius).add(local).toArray(),(far?15:6.7)*TOWN*viewHeight/(half*2.28))
+     rig.fly(new T.Vector3(...b.town.at).multiplyScalar(b.town.radius).add(local).toArray(),(far?planet.buildings.filter(x=>x.base===id).length>3?20:15:6.7)*TOWN*viewHeight/(half*2.28))
    },
    orbit(){rig.fly(rig.at.toArray(),rig.home)},
    refresh(){dirty=true},

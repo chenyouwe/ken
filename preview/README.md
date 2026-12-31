@@ -4,6 +4,10 @@
 
 单指拖动，双指缩放、扭转转向、上下移动调整俯仰。电脑用左键拖动、滚轮缩放、右键转向。准星返回全景。
 
+## 地标与城市繁荣
+
+普通建造时，三座建筑挨在一起并符合配方就会合成地标。金色空地表示再建一座就能合成。城市随繁荣升档。规则见[地标与城市繁荣](../docs/Landmark-City.md)。
+
 ## 自由建造
 
 点哪里就建在哪里，没有固定地块和先后顺序。建造栏只列出当前地点能建的东西，金币暂时不够的会标出还差多少。
@@ -30,7 +34,7 @@
 
 ## 日历、食物与信件
 
-游戏里 1 天等于现实 10 分钟，有昼夜变化，离线时照常走。居民每天吃饭，立体农场和粮仓负责供应。粮仓用完后居民会自己种菜，人口照样增长，只是慢一些。居民遇到问题会写信，右上角信箱用数字红点提示待回复的信，不处理也没有额外惩罚。设置里可以始终保持白天。规则见[日历、食物与信件](../docs/Food-and-Letters.md)。
+游戏里 1 天等于现实 10 分钟，画面始终是白天，日历离线时照常走。居民每天吃饭，立体农场和粮仓负责供应。粮仓用完后居民会自己种菜，人口照样增长，只是慢一些。居民遇到问题会写信，右上角信箱用数字红点提示待回复的信，不处理也没有额外惩罚。设置里可以始终保持白天。规则见[日历、食物与信件](../docs/Food-and-Letters.md)。
 
 ## 主线、研究与对战
 
@@ -58,14 +62,16 @@
 | 游戏流程 | `entry/app.js` 组装游戏、菜单和会话。游戏只初始化一次，返回标题页时复用同一个渲染器 |
 | 建设与存档 | `game/colony.js` 管理建筑、飞船、基地和铁路的条件、费用、产出和工期，`game/layout.js` 判断占地并生成道路，`game/builder.js` 是建造栏。`game/campaign.js` 连接存储、界面和操作 |
 | 社会治理 | `game/governance.js` 是稳定性、税收与战争压力公式，`game/society.js` 是面板 |
-| 日历与信件 | `game/calendar.js` 计算日期和昼夜，`game/letters.js` 是信件内容、触发条件和选项，`game/mailbox.js` 是信箱界面 |
+| 日历与信件 | `game/calendar.js` 计算日期，`game/letters.js` 是信件内容、触发条件和选项，`game/mailbox.js` 是信箱界面 |
 | 主线与对战 | `game/story.js` 是剧情，`game/frontier.js` 汇总进度与结算，`game/research.js`、`game/refit.js` 是研究和改装，`game/siege.js` 是进攻规则，`game/rivals.js` 生成对手，`game/aces.js` 是敌舰、僚舰和技能，`game/battleground.js` 绘制进攻战场，`game/command.js` 是各页面 |
+| 地标 | `game/fusion.js` 是配方、相邻加成和城市档位，`game/colony.js` 在完工和搬迁时合成，`game/landmarks.js` 是地标模型，`game/fusing.js` 是合成动画和金色空地 |
 | 金币与成就 | 价格、完工人口和挂机收入在 `game/colony.js` 的 `pay` 与 `idle`，每日任务在 `game/tasks.js`，成就在 `game/feats.js`，页签在 `game/awards.js`，完成提醒在 `game/toast.js`，据点在 `game/campaigns.js` 的 `posts` |
 | 后续战役 | `game/campaigns.js` 配置战役的条件、敌方数值、费用和奖励，结算在 `colony.js` |
 | 星球与镜头 | `game/terrain.js` 生成地形、遗迹和选址判断，`game/ground.js` 绘制近地地表和植被，`game/rig.js` 控制连续镜头 |
 | 写实材质 | `game/materials.js` 包含城市立面、投影、全息屏、玻璃、树木和日照方向 |
 | 战役界面样式 | `entry/hud.css`，颜色变量集中在开头 |
 | 城市与防卫战 | `game/city.js` 生成建筑和城区，`game/rails.js` 生成铁路和列车，`game/vessels.js` 是运输舰和巡航舰模型。`game/invasion.js` 结算来袭，`game/raiders.js` 绘制敌机 |
+| 音效 | `game/sound.js` 用代码合成全部音效，没有音频文件。`touch(name)` 播放点击、建造、升级、拆除、合成等声音，按钮的点击声统一处理。静音选择单独保存在 `lux.mute` |
 | 外太空探索 | `game/sectors.js` 配置星区、生物和矿物，`game/voyage.js` 是飞行和战斗规则，`game/fauna.js` 是外围星区的生物模型，`game/space.js` 绘制太空和镜头，`game/cockpit.js` 是驾驶舱、立体星空和陨石，`game/visor.js` 是准星与目标标记，`game/bridge.js` 是摇杆、横屏、键盘、航速和雷达，`game/feel.js` 是手感参数，`game/sound.js` 用代码合成飞行音效 |
 | 旧样稿的资源与领取 | `game/session.js` 每次创建独立状态，提供 resources、collected 和 collect()。改存档方式时从这里接入。其余工程与编队数据仍在 `scene.js` 中演示 |
 
@@ -100,7 +106,7 @@
 |---|---|
 | shell.html、glyphs.js、scene.js | 联邦面板、矢量图标与操作逻辑 |
 | renderer.js | 相机、标记定位、按需渲染 |
-| cosmos.js | 星空、母星地表、大气与夜间灯光 |
+| cosmos.js | 星空、母星地表、大气 |
 | machinery.js、orbital.js | 合批几何体、金属材质、轨道环和船坞 |
 | craft.js | 逐光号及全息检视台 |
 | model.js、inspection.js、inspection.html | 独立入口，以及与游戏共用的自由旋转、缩放和线框检视 |

@@ -26,7 +26,7 @@ float fb(vec3 p){
  return x;
 }
 `
-const uniforms={night:light.night,glow:light.glow,lampNear:light.lamp,sunward:{value:new T.Vector3(-.82,.69,-.13).normalize()},offset:{value:new T.Vector3(3,7,1)},levels:{value:new T.Vector4(.5,.52,.48,.5)},near:{value:0},growth:{value:1},spin:{value:0},dataTex:{value:noiseMap},t:{value:0}}
+const uniforms={lampNear:light.lamp,sunward:{value:new T.Vector3(-.82,.69,-.13).normalize()},offset:{value:new T.Vector3(3,7,1)},levels:{value:new T.Vector4(.5,.52,.48,.5)},near:{value:0},spin:{value:0},dataTex:{value:noiseMap},t:{value:0}}
 const vertex=`varying vec3 p,relief;varying vec4 land;varying float tall;
 #ifdef GROUND
 attribute vec4 biome;attribute float altitude;
@@ -41,7 +41,7 @@ attribute vec4 biome;attribute float altitude;
 // The same recipe as fields() in game/terrain.js. The ground mesh receives
 // exact values per vertex, so this only colours the view from orbit.
 const terrain=`
-uniform float growth,spin,near;
+uniform float spin,near;
 uniform vec3 offset,sunward,lampNear;uniform vec4 levels;
 varying vec3 p,relief;varying vec4 land;varying float tall;
 ${haze}
@@ -62,7 +62,7 @@ vec4 fields(vec3 n,out float h){
 }
 void main(){
  vec3 n=normalize(p),v=normalize(cameraPosition-p),l=sunward;
- float sun=dot(n,l),day=smoothstep(-.2,.55,sun),rim=1.-clamp(dot(n,normalize(cameraPosition-n)),0.,1.);
+ float sun=dot(n,l),day=.68+.32*smoothstep(-.3,.55,sun),rim=1.-clamp(dot(n,normalize(cameraPosition-n)),0.,1.);
  day=max(day,near*.86);
  vec3 g=n;g.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*n.xz;
  float h=tall;vec4 f=land;
@@ -99,33 +99,29 @@ void main(){
  vec3 water=mix(vec3(.10,.40,.42),vec3(.012,.085,.17),smoothstep(0.,.55,depth));
  vec3 ripple=vec3(tex(g*2600.+t*.6),tex(g*2600.+vec3(9.,t*.7,4.)),tex(g*3100.-t*.5))-.5;
  vec3 wn=normalize(n+ripple*.16*near);
- vec3 lamp=normalize(mix(l,lampNear,near));
+ vec3 lamp=normalize(mix(l,lampNear,near)),aim=normalize(mix(l+n*1.5,lampNear,near));
  float fres=pow(1.-max(dot(wn,v),0.),4.);
- water=mix(water,vec3(.36,.48,.58),fres*.6*near)*mix(1.,mix(1.,.2,night),near)+mix(vec3(1.,.88,.7),mix(mix(vec3(1.,.88,.7),vec3(1.4,.7,.35),glow),vec3(.35,.42,.55),night),near)*pow(max(dot(reflect(-lamp,wn),v),0.),mix(38.,110.,near))*mix(.55,.9,near);
+ water=mix(water,vec3(.36,.48,.58),fres*.6*near)+vec3(1.,.88,.7)*pow(max(dot(reflect(-lamp,wn),v),0.),mix(38.,110.,near))*mix(.55,.9,near);
  float surf=smoothstep(-.045,-.008,f.x+.012*sin(t*1.1+mid*30.))*near;
- water=mix(water,vec3(.8,.88,.88)*mix(1.,.3,night*near),surf*.55);
+ water=mix(water,vec3(.8,.88,.88),surf*.55);
  float shore=smoothstep(-.006,.006,f.x);
- float lit=max(dot(slope,lamp),0.);
- vec3 bright=mix(vec3(.10,.12,.16)+vec3(1.12,1.04,.95)*day*clamp(lit/max(dot(n,lamp),.25),.25,1.45),mix(vec3(.33,.40,.48),vec3(.15,.20,.34),night)+mix(mix(vec3(1.28,1.05,.82),vec3(1.42,.76,.42),glow),vec3(.25,.33,.54),night)*lit,near);
+ float lit=max(dot(slope,aim),0.);
+ vec3 bright=mix(vec3(.10,.12,.16)+vec3(1.12,1.04,.95)*day*clamp(lit/max(dot(n,aim),.25),.25,1.45),vec3(.33,.40,.48)+vec3(1.28,1.05,.82)*lit,near);
  vec3 col=mix(water*mix(.05+1.05*day,1.,near),soil*bright,shore);
  if(near<1.){
   // Wind-sheared clouds.
   vec3 q=turn*g*7.+vec3(t*.004,0.,0.);q+=vec3(1.6,-1.3,.99)*fb(q*.57);q.y+=sin(q.x*1.2+q.z)*.44;
   float cloud=smoothstep(.47,.76,fb(q*vec3(1.,2.4,1.)))*(1.-near);
-  float cities=fb(g*19.+offset+vec3(19.,0.,2.)),cluster=smoothstep(.54,.72,cities);
-  float window=smoothstep(.42,.82,texture2D(dataTex,g.xy*3.+g.z*.67).z)*2.+.09;
-  float links=(1.-smoothstep(0.,.02,abs(tex(g*58.+offset)-.5)))*smoothstep(.47,.68,cities);
-  col+=growth*vec3(1.6,.95,.48)*(cluster*window+links*.4)*shore*(1.-day)*(1.-near);
   col=mix(col,vec3(.93,.95,.97)*(.03+day*.98),cloud*.88);
  }
  col+=(vec3(.10,.27,.52)*pow(rim,2.6)*.8+vec3(.45,.68,.9)*pow(rim,7.)*.8)*(.12+day)*(1.-near);
  gl_FragColor=vec4(mix(col,distant(col,p),near),1.);
 }`
-const atmosphere=`uniform float near,night,glow;varying vec3 p;
+const atmosphere=`uniform float near;varying vec3 p;
 void main(){
  vec3 n=normalize(p);float k=abs(dot(n,normalize(cameraPosition-1.14*p)));
  float power=pow(smoothstep(.0,.495,k),3.)*(.63+.45*dot(n,normalize(vec3(-.72,.7,.24))));
- gl_FragColor=vec4(mix(vec3(.13,.38,.72),mix(mix(vec3(.36,.47,.57),vec3(.66,.42,.31),glow),vec3(.04,.06,.11),night),near),mix(power*.8,min(1.,power*1.5),near));
+ gl_FragColor=vec4(mix(vec3(.13,.38,.72),vec3(.36,.47,.57),near),mix(power*.8,min(1.,power*1.5),near));
 }`
 export function cosmos(scene){
  let globe=new T.Group()
@@ -170,7 +166,7 @@ export function cosmos(scene){
    line(streaks,[p.toArray(),q.toArray()],0x50cfff,.77)
    glow(streaks,p.toArray(),0x63cfff,.081,.064,2.5)
  }
- return {globe,starfield,surface:soil,uniforms,streaks,corona,growth:uniforms.growth,spin:uniforms.spin,time:uniforms.t}
+ return {globe,starfield,surface:soil,uniforms,streaks,corona,spin:uniforms.spin,time:uniforms.t}
 }
 
 // Draw distant interstellar dust and point stars once behind the transparent WebGL canvas.
