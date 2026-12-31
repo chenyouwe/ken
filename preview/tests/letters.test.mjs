@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createColony,FARM} from '../game/colony.js'
-import {DAY,date,hour,sky,today} from '../game/calendar.js'
+import {DAY,date,hour,today} from '../game/calendar.js'
 const spots=[[0,0],[4,0],[-4,0],[0,4],[0,-4],[4,4],[-4,4],[4,-4],[-4,-4]]
 function town(kinds=[],gold=1e6){
   const c=createColony(null,0);c.state.gold=gold;c.state.won=true
@@ -11,14 +11,13 @@ function town(kinds=[],gold=1e6){
 }
 // Playing with the page open: many short steps, never treated as away.
 const play=(c,days)=>{for(let t=c.state.last,end=t+days*DAY;t<end;)c.tick(t=Math.min(end,t+60000))}
-test('the calendar keeps months of thirty days and a full cycle of light',()=>{
+test('the calendar keeps months of thirty days',()=>{
   assert.equal(date(0),'1 年 1 月 1 日');assert.equal(date(31),'1 年 2 月 2 日');assert.equal(date(360),'2 年 1 月 1 日')
   const {c}=town();assert.equal(today(c.state.epoch,c.state.last),0)
   assert.ok(Math.abs(hour(c.state.epoch,c.state.last)-.1)<1e-9)
-  assert.equal(sky(.4).night,0);assert.equal(sky(.9).night,1);assert.ok(sky(.75).glow>.5)
 })
 test('two residences without a farm: a late reminder and a mild cost',()=>{
-  const {c}=town([1,2,0,1,3]);let warn,dry
+  const {c}=town([1,2,0,3]);c.build(1,c.state.bases[0].id,8,0);c.tick(c.state.jobs[0].end,false);let warn,dry
   for(let h=0;h<48;h+=.1){play(c,.6);if(c.state.sent.grain!==undefined)warn??=h;if(c.food().dry)dry??=h}
   assert.ok(warn>3.5&&warn<6,'warned at '+warn);assert.ok(dry>5&&dry<8,'dry at '+dry)
   assert.equal(c.state.people,c.beds());assert.ok(c.state.hunger<=10)

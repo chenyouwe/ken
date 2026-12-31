@@ -1,3 +1,4 @@
+import {soldier} from './fusion.js'
 // Everything beyond the home world that a commander builds up: the story,
 // research, the refit of the flagship, rivals and duels. It lives inside the
 // colony and shares its purse. Nothing here draws.
@@ -9,7 +10,7 @@ import {createRival,stronghold,strongholds,rivalForce,might,siegeLoot,challenger
 import {sectors} from './sectors.js'
 export const MERIT={chapter:3,research:1,module:1,star:1,stars:30,rank:2,beast:1,sector:3}
 const HOUR=3600000,STRIKE=20*HOUR,TOLL=3000
-export function createFrontier(s,{level,refresh,fleet,dayKey,docks,rails,cities,beds}){
+export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,cities,beds}){
   const f=s.front??={chapter:0,heard:-1,choice:{},tech:{},lab:[],modules:{},gun:'pulse',routes:[],force:{},stars:0,sieges:0,faced:0,rank:0,mark:0,duels:0,done:{},bosses:{},ore:0,flights:0,ring:false,
     day:{key:null,sieges:0,duels:0},rivals:[],seed:1+(s.seed%9973),log:[],nextStrike:0}
   const today=()=>{const key=dayKey();if(f.day.key!==key)f.day={key,sieges:0,duels:0};return f.day}
@@ -21,7 +22,7 @@ export function createFrontier(s,{level,refresh,fleet,dayKey,docks,rails,cities,
   const merit=()=>MERIT.chapter*f.chapter+MERIT.research*sum(f.tech)+MERIT.module*sum(f.modules)+Math.min(MERIT.stars,f.stars)*MERIT.star+MERIT.rank*f.rank+MERIT.beast*Object.keys(s.codex).length+MERIT.sector*(s.charted-1)
 
   // ---- Story.
-  const stats={built:()=>s.buildings.filter(b=>b.level).length,scouted:()=>Number(s.scouted),docks,classes:()=>Number(fleet(0)>0),flights:()=>f.flights,codex:()=>Object.keys(s.codex).length,ore:()=>f.ore,modules:()=>sum(f.modules),
+  const stats={built:()=>flat(s.buildings).filter(b=>b.level).length,scouted:()=>Number(s.scouted),docks,classes:()=>Number(fleet(0)>0),flights:()=>f.flights,codex:()=>Object.keys(s.codex).length,ore:()=>f.ore,modules:()=>sum(f.modules),
     research:()=>sum(f.tech),wins:()=>s.wins,sieges:()=>f.sieges,stars:()=>f.stars,routes:()=>f.routes.length,charted:()=>s.charted,bosses:()=>Object.keys(f.bosses).length,people:()=>s.people,cities,cruisers:()=>fleet(2),
     carrier:()=>fleet(3),rank:()=>f.rank,rails,ring:()=>Number(f.ring)}
   const count=stat=>stat.startsWith('story:')?Number(!!f.done[stat.slice(6)]):stats[stat]()
@@ -125,7 +126,7 @@ export function createFrontier(s,{level,refresh,fleet,dayKey,docks,rails,cities,
     return {rival:r,stars:g.stars,share:g.share,gold,win,first}
   }
   // The home city as a target, for drills and for rivals who come unseen.
-  const home=()=>s.bases[0]?s.buildings.filter(b=>b.base===s.bases[0].id&&b.level).map(({id,kind,level,x,y})=>({id,kind,level,x,y})):[]
+  const home=()=>s.bases[0]?s.buildings.filter(b=>b.base===s.bases[0].id&&b.level).map(soldier).map(({id,kind,level,x,y,look})=>({id,kind,level,x,y,look})):[]
   const wallsNow=()=>1+.02*Math.max(0,level()-SIEGE)+.06*tech('walls')
   const drill=()=>createSiege({buildings:home(),walls:wallsNow(),force:rivalForce(Math.max(SIEGE,level()),9+Math.floor(level()*.9)),might:might(level()),support:{strike:1,jam:0}})
   // Only those who attack others are ever struck back, at most once in

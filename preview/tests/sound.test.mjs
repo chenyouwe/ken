@@ -36,3 +36,14 @@ test('switched off, nothing is created, and it can be switched on in flight',()=
   s.set(true);s.fly(v,[{type:'shot'}]);assert.ok(r.count('tone')>0)
   s.set(false);const n=r.count('tone');s.fly(v,[{type:'shot'}]);assert.equal(r.count('tone'),n)
 })
+test('building and tapping sound without a flight, and stay silent when switched off',()=>{
+  const r=rig(),s=createSound({Context:r.Context})
+  let n=0
+  for(const name of ['tap','back','pick','deny','place','upgrade','move','remove','done','coin','note','gather','fuse','tier']){s.touch(name);const now=r.count('tone')+r.count('noise');assert.ok(now>n,name);n=now}
+  s.set(false);s.touch('place');assert.equal(r.count('tone')+r.count('noise'),n)
+})
+test('a sound without a recent tap is dropped while the browser keeps audio asleep',()=>{
+  const r=rig(),s=createSound({Context:r.Context});s.touch('tap');const n=r.count('tone')
+  const c=r.Context.last;c.state='suspended';c.resume=async()=>{};s.touch('done');assert.equal(r.count('tone'),n)
+  c.state='running';s.touch('done');assert.ok(r.count('tone')>n)
+})

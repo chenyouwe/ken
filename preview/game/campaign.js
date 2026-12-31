@@ -1,5 +1,6 @@
-import {createColony,sites,ships,baseTypes,cityLevels,storageKey,PORT,LIFT,SPACING} from './colony.js'
+import {createColony,sites,siteOf,ships,baseTypes,cityLevels,storageKey,PORT,LIFT,SPACING} from './colony.js'
 import {snap} from './layout.js'
+import {landmarks,isLandmark,cityTiers,around,bond,worth,soldier} from './fusion.js'
 import {createBuilder} from './builder.js'
 import {campaigns,campaign,FIRST} from './campaigns.js'
 import {createRaid,stepRaid,remaining,roster,craft,TURRET} from './invasion.js'
@@ -17,7 +18,7 @@ import {chapters} from './story.js'
 import {units,supports,stepSiege,deploy,call,retreat,autopilot,LIMIT} from './siege.js'
 import {FULLDUELS} from './rivals.js'
 import {amount} from './format.js'
-import {date,hour,today} from './calendar.js'
+import {date,today} from './calendar.js'
 import {symbols,icon,ledger} from '../glyphs.js'
 
 const CITY=.075
@@ -28,7 +29,11 @@ export function createCampaign({civilization,createView}){
  let saved=null,persistent=true
  try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{persistent=false}
  const colony=createColony(saved,Date.now(),1+Math.floor(Math.random()*2147480000)),s=colony.state
- const sound=createSound({on:!s.mute})
+ // The choice is kept apart from the colony, so the landmark city shares it.
+ let hush=null;try{hush=localStorage.getItem('lux.mute')}catch{/* This visit only. */}
+ const sound=createSound({on:hush===null?!s.mute:hush!=='1'})
+ sound.listen()
+ sound.flip=()=>{sound.set(!sound.on);try{localStorage.setItem('lux.mute',sound.on?'0':'1')}catch{/* This visit only. */}return sound.on}
  let hasPlayed=!!saved,active=false,low=false,screen='world',onReturn
  // What the player tapped. Controls appear for a selection and leave with it.
  let picked=null,range=9
@@ -39,9 +44,12 @@ export function createCampaign({civilization,createView}){
  notice.hidden=true
  $('#hud').append(notice)
  // Messages queue up, so none hides another.
- const messages=[]
+ const messages=[],cheers=[]
+ let cheering=false,calm=0
  let speaking=false
  function speak(){
+   // A new landmark has the stage to itself for a moment.
+   if(cheering&&messages.length){speaking=true;notice.hidden=true;setTimeout(speak,300);return}
    speaking=messages.length>0
    notice.hidden=!speaking
    if(!speaking)return
@@ -58,17 +66,17 @@ export function createCampaign({civilization,createView}){
      const some=list.filter(x=>x.type===type),gold=amount(some.reduce((n,x)=>n+x.gold,0))
      if(some.length)toast.push({tab,label,ready:type==='task',name:some.length>1?some.length+' 个'+(type==='task'?'任务':'成就'):some[0].name,note:type==='task'?'可领取':'+'+gold+' 金币'})
    }
-   if(list.length)awards.refresh()
+   if(list.length){awards.refresh();sound.touch(list.some(x=>x.type==='feat')?'coin':'note')}
    toast.pulse()
  }
  const markers=new Map()
  const view=createView($('canvas'),frame=>{
-   const crossed=(range<CITY*2)!==(frame.range<CITY*2)
+   const crossed=(range<CITY*4)!==(frame.range<CITY*4)
    range=frame.range
    for(const {el,at} of markers.values())if(screen==='world'&&range>.42)frame.map(el,at,true,false);else el.hidden=true
    if(crossed&&active&&screen==='world')caption()
  },civilization)
- const planet=view.connect(s,hit=>{if(active&&screen==='world')choose(hit)})
+ const planet=view.connect(s,hit=>{if(active&&screen==='world'){choose(hit);sound.touch(picked?'pick':'back')}})
  // Saves from before free exploration already own a city without a place.
  for(const b of s.bases)b.at??=planet.landing()
  // Terrain was regenerated. Move a stranded city to the nearest firm ground.
@@ -116,7 +124,7 @@ export function createCampaign({civilization,createView}){
    }
  }
  const society=createSociety({colony,dialog,store})
- const awards=createAwards({colony,dialog,changed(){store();draw()},seen(tab){toast.clear(tab)}})
+ const awards=createAwards({colony,dialog,changed(){sound.touch('coin');store();draw()},seen(tab){toast.clear(tab)}})
  // Reminders never cover a flight, a raid or an open page.
  const toast=createToast({host:$('#hud'),icon:icon('award'),free:()=>active&&!flight&&!raid&&!assault&&$('#drawer').hidden,open:tab=>{awards.open(tab)}})
  const front=colony.front
@@ -136,7 +144,7 @@ export function createCampaign({civilization,createView}){
  const roomy=id=>[[0,0],[4,0],[-4,0],[0,4],[0,-4],[6,0],[-6,0],[0,7],[0,-7]].map(([x,y])=>snap(colony.inside(id),x,y,3.5)).find(Boolean)
  const builder=createBuilder({colony,view,act})
  function settings(){
-   const actions=[[sound.on?'关闭飞行音效':'开启飞行音效',()=>{sound.set(!sound.on);s.mute=!sound.on;store();announce(sound.on?'飞行音效已开启':'飞行音效已关闭')}],[s.alwaysDay?'恢复昼夜变化':'始终保持白天',()=>{s.alwaysDay=!s.alwaysDay;store();view.refresh()}],[low?'开启动态画面':'切换省电模式',()=>{low=!low;view.economy(low);document.body.classList.toggle('eco',low)}]]
+   const actions=[[sound.on?'关闭音效':'开启音效',()=>announce(sound.flip()?'音效已开启':'音效已关闭')],[low?'开启动态画面':'切换省电模式',()=>{low=!low;view.economy(low);document.body.classList.toggle('eco',low)}]]
    if(active&&!flight&&!assault)actions.push(['返回标题页',onReturn])
    dialog('画面与操作',actions,'<p>单指拖动星球，双指缩放，双指扭转改变方向，双指上下移动调整俯仰。电脑用左键拖动、滚轮缩放、右键转向。点空地选择建造，点建筑升级或拆除。右上角取景框可隐藏面板。'+(persistent?'进度保存在本浏览器。':'当前环境仅支持本次会话。')+'</p>')
  }
@@ -187,7 +195,7 @@ export function createCampaign({civilization,createView}){
        row('炮台耐久',line(c.hp.map(v=>v*5)))+row('炮台火力',line(c.fire))+row('逐光号火力',colony.firepower()))+
      row(home?'迎战费用':'出航费用',c.cost&&(c.plunder||!fought)?c.cost+' 能源':'无')+row(c.plunder?'可掠夺':'胜利奖励',loot(c))+'</div><p>'+cost(id)+'</p>')
  }
- const home=()=>s.bases[0],guard=()=>colony.inside(home().id)
+ const home=()=>s.bases[0],guard=()=>colony.inside(home().id).map(soldier)
  const turrets=()=>guard().filter(b=>b.kind===TURRET&&b.level).length
  function concede(id){
    const counts=s.policy.manual&&s.wars[id].counts
@@ -245,7 +253,58 @@ export function createCampaign({civilization,createView}){
    })
    return blocks?'铁路从这里经过':''
  }
+ // ---- Landmarks. The building being moved, if any, and the golden plots.
+ let carry=null,gilt='',spots=[]
+ function gild(){
+   const id=raid||screen!=='world'?null:carry?.base??picked?.base??(picked?.type==='building'?colony.building(picked.id)?.base:picked?null:view.near())
+   const list=id?colony.inside(id):[],key=id&&[id,carry?.id,carry?0:colony.buildOffers(id).map(o=>+!o.reason).join(''),...list.map(b=>[b.id,b.kind,b.level,b.x,b.y].join())].join(';')
+   if(key!==gilt){gilt=key;spots=id?colony.hints(id,carry):[];view.gild(id?{base:id,spots}:null)}
+ }
+ const titleOf=kind=>landmarks[kind].secret&&!s.marks[kind]?'未知地标':landmarks[kind].name
+ const chainName=chain=>chain.map(titleOf).join(' → ')
+ function cheer(title,note){cheers.push([title,note]);if(!cheering)nextCheer()}
+ function nextCheer(){
+   document.querySelector('.cheer')?.remove();const c=cheers.shift();cheering=!!c;if(!c)return
+   const el=document.createElement('div');el.className='cheer';el.setAttribute('role','status');el.innerHTML='<b></b><small></small>';el.children[0].textContent=c[0];el.children[1].textContent=c[1];$('#hud').append(el)
+   setTimeout(nextCheer,cheers.length?1500:2300)
+ }
+ // Fusions and city steps: move the model, then sound and name each one.
+ function celebrate(){
+   const news=colony.takeNews();if(!news.length)return
+   let wait=0;const chains=new Map();calm=Date.now()+7000
+   for(const e of news)if(e.type==='fuse')chains.set(e.id,[...chains.get(e.id)??[],e])
+   for(const chain of chains.values()){
+     const time=view.fuse(chain[0].base,chain),beat=time?1360:0
+     if(picked?.type==='building'&&chain.some(e=>e.used.some(u=>u.id===picked.id)))picked={type:'building',id:chain[0].id}
+     chain.forEach((e,n)=>{
+       if(time)setTimeout(()=>sound.touch('gather'),150+n*beat)
+       setTimeout(()=>{sound.touch('fuse',n,e.kind===27);navigator.vibrate?.(30);cheer(landmarks[e.kind].name,(e.first?'首次建成　':'')+landmarks[e.kind].text)},(time?720:0)+n*beat)
+     })
+     wait=Math.max(wait,time*1000)
+   }
+   // Only the highest step of a city is worth a cheer.
+   const steps=new Map(news.filter(e=>e.type==='tier').map(e=>[e.base,e]))
+   for(const e of steps.values()){
+     const t=cityTiers[e.tier];view.glory(e.base,wait/1000)
+     setTimeout(()=>{sound.touch('tier');cheer(baseOf(e.base).name+'　升为'+t.name,'人口上限 +'+t.beds+'，每天 +'+t.gold+' 金币')},wait+200)
+   }
+   gilt='';store();draw()
+ }
+ function recipes(){
+   const rows=Object.keys(landmarks).map(Number).map(k=>{const m=landmarks[k],n=s.marks[k],hide=m.secret&&!n,parts={};for(const p of m.parts)parts[p]=(parts[p]??0)+1
+     return '<li><b>'+titleOf(k)+'</b><span>'+(n?'已合成 '+n+' 次':'未建成')+'</span><small>'+(hide?siteOf(m.parts[0]).name+' ＋ ？ ＋ ？　试着凑出来':Object.entries(parts).map(([p,c])=>siteOf(+p).name+(c>1?' ×'+c:'')).join(' ＋ ')+'<br>'+m.text)+'</small></li>'}).join('')
+   const towns=s.bases.filter(b=>b.type==='city').map(b=>{const n=colony.glory(b.id),up=cityTiers[(b.tier??0)+1];return '<span>'+b.name+'　'+cityTiers[b.tier??0].name+'</span><b>繁荣 '+n+(up?'　'+up.name+' '+up.need:'')+'</b>'}).join('')
+   dialog('地标配方',[['继续建造',()=>{}]],'<p>三座建筑挨在一起并符合配方，完工后就会合成地标。地标建在最后那座的位置，另外两块地空出来，原有的产出和人口都保留。城里金色的空地，再建一座就能凑成。</p><div class="ledger">'+towns+'</div><ul class="feats recipes">'+rows+'</ul>')
+ }
  function choose(hit){
+   if(carry&&hit?.type==='lot'&&hit.base===carry.base){
+     const near=spots.find(p=>Math.hypot(p.x-hit.x,p.y-hit.y)<2),plot=near??snap(colony.inside(hit.base).filter(b=>b.id!==carry.id),hit.x,hit.y),id=carry.id
+     colony.tick(Date.now())
+     if(!plot||!colony.move(id,plot.x,plot.y)){sound.touch('deny');return}
+     carry=null;gilt='';sound.touch('move');store();choose({type:'building',id});celebrate();payouts()
+     return
+   }
+   carry=null
    if(hit?.type==='foe'){if(raid)raid.focus=hit.id;return}
    if(hit?.type==='base'){
      const b=baseOf(hit.id)
@@ -253,8 +312,11 @@ export function createCampaign({civilization,createView}){
      hit=colony.inside(b.id).length?null:{type:'lot',base:b.id,x:0,y:0}
    }
    if(hit?.type==='lot'){
-     const plot=snap(colony.inside(hit.base),hit.x,hit.y)
-     hit={type:'lot',base:hit.base,plot,want:hit.want??(raid&&hit.base===home().id&&!turrets()?TURRET:undefined)}
+     // A tap on a golden plot means exactly that plot and that building.
+     if(gilt?.split(';')[0]!==String(hit.base)){picked=hit;gild()}
+     const gold=hit.want===undefined&&spots.find(p=>Math.hypot(p.x-hit.x,p.y-hit.y)<2)
+     const plot=gold?{x:gold.x,y:gold.y}:snap(colony.inside(hit.base),hit.x,hit.y)
+     hit={type:'lot',base:hit.base,plot,want:hit.want??gold?.kind??(raid&&hit.base===home().id&&!turrets()?TURRET:undefined)}
    }
    if(hit?.type==='building'&&!colony.building(hit.id))hit=null
    if(hit?.type==='ground')hit={...hit,...planet.survey(hit.at),reason:obstacle(hit.at)}
@@ -270,20 +332,20 @@ export function createCampaign({civilization,createView}){
    colony.tick(Date.now())
    if(kind==='found'){
      const b=colony.found(value,picked.at)
-     if(!b)return draw()
-     place();announce(b.name+'　已建立')
+     if(!b){sound.touch('deny');return draw()}
+     sound.touch('place');place();announce(b.name+'　已建立')
      choose({type:'base',id:b.id})
    }else if(kind==='build'){
      const b=picked.plot&&colony.build(value,picked.base,picked.plot.x,picked.plot.y)
-     if(!b)return draw()
-     choose({type:'building',id:b.id})
+     if(!b){sound.touch('deny');return draw()}
+     sound.touch('place');choose({type:'building',id:b.id})
    }else if(kind==='ship'){
-     if(!colony.launch(value,picked.base))return draw()
-     announce(ships[value].name+'　开始建造');draw()
+     if(!colony.launch(value,picked.base)){sound.touch('deny');return draw()}
+     sound.touch('upgrade');announce(ships[value].name+'　开始建造');draw()
    }else if(kind==='rail'){
      const from=picked.base,r=colony.connect(from,value)
-     if(!r)return draw()
-     place();announce('铁路开工　'+baseOf(from).name+' — '+baseOf(value).name);draw()
+     if(!r){sound.touch('deny');return draw()}
+     sound.touch('place');place();announce('铁路开工　'+baseOf(from).name+' — '+baseOf(value).name);draw()
    }
    store()
  }
@@ -312,7 +374,7 @@ export function createCampaign({civilization,createView}){
    raid=createRaid(id,guard())
    // The player is already looking at the city, so the scout starts close by.
    if(id==='scout')for(const f of raid.foes){f.x*=.45;f.y*=.45}
-   view.attack({base:home().id,raid})
+   carry=null;view.attack({base:home().id,raid})
    view.focus(home().id,0,0,true)
    choose(null)
  }
@@ -566,15 +628,15 @@ function card(tag,name,description,button,action,progress,disabled=false,...extr
    document.querySelectorAll('article .extra').forEach((b,i)=>b.onclick=extras.filter(Boolean)[i][1])
  }
  // The base being looked at, for the page title.
- const here=()=>{const id=picked?.base??(picked?.type==='building'?colony.building(picked.id)?.base:0);return colony.base(id)?.name}
+ const here=()=>{const id=picked?.base??(picked?.type==='building'?colony.building(picked.id)?.base:view.near());return colony.base(id)}
  function caption(){
-   const near=range<CITY*2&&screen==='world',count=colony.built()
-   $('#caption small').textContent=s.epoch==null||screen==='space'||screen==='siege'?'':date(today(s.epoch,s.last),hour(s.epoch,s.last))
-   $('#caption h1').textContent=screen==='world'?(near&&here()||civilization.home):({fleet:'逐光号',dock:'轨道船坞',siege:assault?.name,space:flight?.duel?.name??flight?.op?.name??sector(flight?.voyage.sector??'belt').name})[screen]
-   $('.legend').textContent=screen==='siege'?'':screen==='space'?'船体 '+Math.ceil(flight.voyage.ship.hull)+'%'+(flight.voyage.kit.guard?' · 护盾 '+Math.ceil(flight.voyage.ship.guard):''):raid?'敌机 '+remaining(raid)+' 架'+(raid.id==='scout'?'':' · 护盾 '+raid.shield+'%'):!s.bases.length?'未开发世界 · 等待选址':count===0?'落点已确认 · 等待开工':s.bases.length>1?s.bases.length+' 处基地'+(s.rails.length?' · '+s.rails.length+' 条铁路':''):count<5?'前哨基地':'联邦都市'
+   const near=range<CITY*4&&screen==='world',count=colony.built()
+   $('#caption small').textContent=s.epoch==null||screen==='space'||screen==='siege'?'':date(today(s.epoch,s.last))
+   $('#caption h1').textContent=screen==='world'?(near&&here()?.name||civilization.home):({fleet:'逐光号',dock:'轨道船坞',siege:assault?.name,space:flight?.duel?.name??flight?.op?.name??sector(flight?.voyage.sector??'belt').name})[screen]
+   $('.legend').textContent=screen==='siege'?'':screen==='space'?'船体 '+Math.ceil(flight.voyage.ship.hull)+'%'+(flight.voyage.kit.guard?' · 护盾 '+Math.ceil(flight.voyage.ship.guard):''):raid?'敌机 '+remaining(raid)+' 架'+(raid.id==='scout'?'':' · 护盾 '+raid.shield+'%'):!s.bases.length?'未开发世界 · 等待选址':near&&here()?.type==='city'&&here().tier?rank(here()):count===0?'落点已确认 · 等待开工':s.bases.length>1?s.bases.length+' 处基地'+(s.rails.length?' · '+s.rails.length+' 条铁路':''):count<5?'前哨基地':'联邦都市'
  }
  function draw(){
-   view.refresh()
+   view.refresh();gild()
    const level=colony.level(),count=colony.built()
    $('#brand small').textContent='LV.'+level
    $('.meter').style.setProperty('--completed',(level<8?(level-1)/7:colony.climb().share)*100+'%')
@@ -617,48 +679,56 @@ function card(tag,name,description,button,action,progress,disabled=false,...extr
    else $('#plate').hidden=true
  }
 const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('build');a.dataset.key='build';return a}
+ const rank=b=>{const up=cityTiers[(b.tier??0)+1];return cityTiers[b.tier??0].name+' · 繁荣 '+colony.glory(b.id)+(up?' / '+up.need:'')}
  function buildBar(){
    const b=baseOf(picked.base),lot=picked.type==='lot'
    const tabs=[]
    if(lot&&picked.plot)tabs.push({id:'build',name:b.type==='city'?'城市建筑':'基地设施',// A building asked for in a letter comes first.
-     offers:colony.buildOffers(b.id).sort((x,y)=>(y.kind===picked.want)-(x.kind===picked.want))})
+     offers:colony.buildOffers(b.id).map(o=>{if(b.type!=='city')return o;const p=colony.preview(o.kind,b.id,picked.plot.x,picked.plot.y);return {...o,gain:p.gain,fuses:chainName(p.chain)}}).sort((x,y)=>(y.kind===picked.want)-(x.kind===picked.want)||!!y.fuses-!!x.fuses)})
    tabs.push({id:'ship',name:'飞船',offers:colony.shipOffers(b.id)},{id:'rail',name:'铁路',offers:colony.railOffers(b.id)})
    const shown=tabs.filter(t=>t.offers.length)
    if(!shown.length)return card(baseTypes[b.type].name,b.name,lot?'这里放不下新的建筑，换一块更宽的空地。':'目前没有可建造的飞船。',null,null,null)
-   builder.open({key:[picked.type,b.id,picked.want].join(),title:b.name,note:lot&&!picked.plot?'这里放不下建筑':'金币 '+amount(s.gold),tabs:shown,prefer:lot?null:'ship'},plate)
+   builder.open({key:[picked.type,b.id,picked.want].join(),title:b.name,note:lot&&!picked.plot?'这里放不下建筑':b.type==='city'?rank(b):'金币 '+amount(s.gold),aside:b.type==='city'&&['地标配方',recipes],tabs:shown,prefer:lot?null:'ship'},plate)
  }
  function buildingCard(){
    const b=colony.building(picked.id)
    if(!b)return choose(null)
-   const site=sites[b.kind],p=colony.upgradeOffer(b.id),base=baseOf(b.base)
+   const site=siteOf(b.kind),p=colony.upgradeOffer(b.id),base=baseOf(b.base),town=base.type==='city'
+   if(carry)return card(base.name+'　/　搬迁','把'+site.name+'搬到哪里？','点一块空地，花费 '+amount(colony.moveCost(b.id))+' 金币。'+(spots.length?'金色的位置能凑成地标。':''),'取消',()=>{carry=null;draw()},null)
+   const peers=colony.inside(b.base),ties=town?around(b,peers).map(o=>[siteOf(o.kind).name,bond(b.kind,o.kind)]).filter(t=>t[1]):[]
+   const detail=site.bonus+(town?'。繁荣 '+worth(b,peers)+(ties.length?'（'+ties.map(([n,v])=>n+' '+(v>0?'+':'')+v).join('，')+'）':''):''),chain=town?colony.mergeable(b.id):[],fee=colony.moveCost(b.id)
    const extras=[b.kind===PORT&&b.level&&colony.shipOffers(b.base).length&&['建造飞船',()=>{picked={type:'dock',base:b.base};draw()}],
      b.kind===LIFT&&b.level&&['前往轨道船坞',()=>show('dock')],
-     !p.job&&['拆除',()=>sell(b)]]
+     chain.length&&['合成　'+chainName(chain),()=>{if(colony.merge(b.id)){celebrate();payouts()}}],
+     !p.job&&s.gold>=fee&&['搬迁',()=>{carry=b;draw()}],
+     !p.job&&['拆除',()=>sell(b)],town&&['地标配方',recipes]]
    if(p.job){
      const k=(s.last-p.job.start)/(p.job.end-p.job.start)
-     return card((b.level?'升级中':'施工中')+'',site.name,site.bonus,null,null,100*k,false,...extras)
+     return card((b.level?'升级中':'施工中')+'',site.name,detail,null,null,100*k,false,...extras)
    }
-   card(base.name+'　Lv.'+b.level+(b.level<3?'　'+amount(p.gold)+' 金币'+(p.settlers?' · 完工 +'+p.settlers+' 人口':''):''),site.name,site.bonus,
-     p.reason||'升级',()=>{colony.tick(Date.now());colony.upgrade(b.id);store();draw()},b.level/3*100,!!p.reason,...extras)
+   card(base.name+'　Lv.'+b.level+(b.level<3?'　'+amount(p.gold)+' 金币'+(p.settlers?' · 完工 +'+p.settlers+' 人口':''):''),site.name,detail,
+     p.reason||'升级',()=>{colony.tick(Date.now());sound.touch(colony.upgrade(b.id)?'upgrade':'deny');store();draw()},b.level/3*100,!!p.reason,...extras)
  }
  function sell(b){
    const gold=colony.salvage(b.id)
-   dialog('拆除'+sites[b.kind].name+'？',[['确认拆除',()=>{colony.demolish(b.id);store();choose(null)}],['‹　返回',()=>{}]],'<p>返还 '+amount(gold)+' 金币。这座建筑的产出和岗位会消失，文明等级不变。原地重建不会再带来新居民。</p>')
+   dialog('拆除'+siteOf(b.kind).name+'？',[['确认拆除',()=>{colony.demolish(b.id);sound.touch('remove');store();choose(null)}],['‹　返回',()=>{}]],'<p>返还 '+amount(gold)+' 金币。这座建筑的产出和岗位会消失，文明等级不变。原地重建不会再带来新居民。</p>')
  }
  const earned=jobs=>{const n=jobs.reduce((n,j)=>n+(j.people??0),0);return n?'　+'+n+' 人口':''}
- const finished=jobs=>jobs.map(j=>j.type==='research'?j.name:j.type==='ship'?ships[j.target].name:j.type==='rail'?'铁路':sites[colony.building(j.target).kind].name+' Lv.'+colony.building(j.target).level).join(' · ')
+ const finished=jobs=>jobs.map(j=>j.type==='research'?j.name:j.type==='ship'?ships[j.target].name:j.type==='rail'?'铁路':j.name).join(' · ')
  function advance(){
    if(!active)return
    const slots=colony.cityLimit(),now=Date.now(),completed=colony.tick(now)
+   celebrate()
    if(colony.cityLimit()>slots)announce('文明 Lv.'+colony.level()+'　可以建立第 '+colony.cityLimit()+' 座城市')
    if(completed.length||now-lastSave>5000){store();lastSave=now}
-   if(!raid&&screen==='world'&&colony.scoutDue()){defend('scout');announce('警报　一架侦察机闯入城区上空')}
+   if(!raid&&screen==='world'&&!cheering&&now>calm&&colony.scoutDue()){defend('scout');announce('警报　一架侦察机闯入城区上空')}
    // Hand the bottom card back to the next goal until the first ship flies.
-   if(!s.ships.length&&completed.some(j=>j.type==='build'&&picked?.id===j.target))choose(null)
+   if(!s.ships.length&&completed.some(j=>j.type==='build'&&picked?.id===j.target&&!isLandmark(colony.building(j.target)?.kind)))choose(null)
    if(completed.some(j=>j.type==='ship'&&j.target===0))choose(null)
    const learned=completed.filter(j=>j.type==='research'),works=completed.filter(j=>j.type!=='research')
    if(learned.length)announce('研究完成　'+learned.map(j=>j.name).join('、'))
    command.tick()
+   if(completed.length)sound.touch('done')
    if(works.length)announce('完工　'+finished(works)+earned(works))
    payouts()
    const key=[Math.floor(now/1000),completed.length,raid?.shield].join('/')
@@ -666,13 +736,14 @@ const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('
  }
  setInterval(advance,250)
  addEventListener('pagehide',store)
- return {settings,hasSave:!!saved,pause(){active=false;store();$('#hud').hidden=true;view.title(true)},
+ return {view,sound,settings,hasSave:!!saved,pause(){active=false;store();$('#hud').hidden=true;view.title(true)},
    resume(exit){
      onReturn=exit;active=true;$('#hud').hidden=false;view.title(false)
      if(!hasPlayed){s.last=Date.now();hasPlayed=true}
      const day=today(s.epoch,s.last),people=s.people,done=colony.tick(Date.now()),days=today(s.epoch,s.last)-day
      if(days>2)announce('离开了 '+days+' 天　人口 +'+(s.people-people)+(done.length?'　完工 '+done.length+' 项'+earned(done):''))
      else if(done.length)announce('离线完工　'+finished(done)+earned(done))
+     const marks=colony.takeNews().filter(e=>e.type==='fuse');if(marks.length)announce('合成地标　'+marks.map(e=>landmarks[e.kind].name).join('、'))
      payouts()
      if(!assault)show(screen==='space'?'world':screen)
      if(!s.bases.length)choose({type:'landing'})

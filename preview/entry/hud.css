@@ -249,3 +249,13 @@ article .tip{margin:0;font-size:12.5px;color:#c3cad0;line-height:1.5}
 .campaign article.build .orders{padding:0 12px}.campaign article.build .tip{padding:0 14px}
 .campaign .plan{height:auto;aspect-ratio:1;width:min(100%,280px)}
 @media(orientation:portrait){.touch.inside #skills{bottom:calc(316px + var(--bottom))}}
+/* Landmarks */
+.campaign .cheer{position:fixed;z-index:6;left:50%;top:27%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 14px #000,0 0 4px #000;animation:cheer 2.4s ease-out both}
+.campaign .cheer b{display:block;font-size:34px;letter-spacing:.1em;margin-right:-.1em;color:#ffe3a3}.campaign .cheer small{font-size:15px}
+@keyframes cheer{0%{opacity:0;scale:.7}12%{opacity:1;scale:1.06}20%{scale:1}78%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.campaign .cheer{animation-name:cheerFade}}
+@keyframes cheerFade{0%,85%{opacity:1}100%{opacity:0}}
+.offers button.golden{border-color:#ffd257;background:#ffd2571f}
+.offers mark{display:block;background:none;color:#ffd257;font-weight:600;font-size:13px}
+.offers .gain i{display:block;font-style:normal;margin-top:2px}.offers .gain .up{color:#8fe0a8}.offers .gain .down{color:#ff9a86}
+.build .aside{margin-left:auto;color:var(--data);font-size:13px;padding:6px 0 6px 12px;white-space:nowrap}
