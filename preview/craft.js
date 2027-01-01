@@ -1,17 +1,17 @@
-import * as T from 'three'
+import * as G from './render/index.js'
 import {mountEngines} from './game/exhaust.js'
 import {Parts,polar,line,ring,glow,seeded,tau,iron,dark,armor,ice,gray,blue,yellow,cyan,white,amber,azure} from './machinery.js'
 
 // The tactical view, wingmen and distant ships retain the silhouette and
 // light layout but omit panel hardware smaller than a pixel in those views.
 export function corvette({compact=false}={}){
- const group=new T.Group(),p=new Parts(.72),random=seeded(44983)
+ const group=new G.Group(),p=new Parts(.94),random=seeded(44983)
  const shell=[armor,ice,armor,iron,gray,iron,gray,dark]
  const inner=[iron,gray,iron,dark]
  // Split prow, pressure keel, raised cockpit and stepped dorsal armour.
  p.hull([[-.98,0,0,.18,.095],[-.45,0,0,.21,.16],[.1,0,0,.19,.12],[.84,0,0,.092,.061],[1.21,0,0,.04,.019]],inner)
  p.hull([[-.82,0,.11,.14,.076],[-.42,0,.14,.15,.097],[-.02,0,.126,.13,.038],[.39,0,.078,.075,.023]],shell)
- p.hull([[-.35,0,.2,.089,.044],[-.18,0,.19,.083,.084],[.06,0,.153,.061,.049],[.22,0,.134,.026,.009]],[0x117cc8,0x244466,0x16d3ff,dark])
+ p.hull([[-.35,0,.2,.089,.044],[-.18,0,.19,.083,.084],[.06,0,.153,.061,.049],[.22,0,.134,.026,.009]],[0x30b5075,0x3092c46,0x31394c2,dark])
  p.hull([[-.79,0,.18,.052,.02],[-.62,0,.227,.062,.029],[-.32,0,.226,.036,.013]],[blue,ice,blue,iron])
  p.box(-.635,0,.26,.21,.025,.009,cyan)
  p.strut([.26,0,.113],[1.08,0,.045],.013,cyan)
@@ -68,7 +68,7 @@ export function corvette({compact=false}={}){
        p.tube(x-.142,k*y,z,r*.68,.014,white,'x',9)
        continue
      }
-     for(let [dx,f,len,col] of [[.02,1.24,.13,gray],[-.042,1.18,.036,dark],[-.066,1.15,.013,cyan],[-.088,1.16,.034,iron],[-.109,.98,.022,azure],[-.129,.76,.024,white]]){
+     for(let [dx,f,len,col] of [[.02,1.24,.13,gray],[-.042,1.18,.036,dark],[-.066,1.15,.013,cyan],[-.088,1.16,.034,iron],[-.109,.99,.022,dark],[-.118,.84,.014,azure],[-.126,.59,.012,0x156eaff],[-.137,.31,.012,white]]){
        p.tube(x+dx,k*y,z,r*f,len,col,'x',16)
      }
      for(let j=0;j<12;j++){
@@ -124,7 +124,7 @@ export function engineEffects(ship){
 }
 
 export function displayShip(model){
- const carrier=new T.Group(),dial=new T.Group(),ship=model.clone()
+ const carrier=new G.Group(),dial=new G.Group(),ship=model.duplicate()
  carrier.add(ship,dial)
  engineEffects(ship)
  dial.position.z=-.45
@@ -141,19 +141,19 @@ export function displayShip(model){
     }
  }
  dial.add(ticks.mesh())
- const beam=new T.Mesh(new T.CylinderGeometry(1.18,.95,.6,100,1,true).rotateX(Math.PI/2),
- new T.ShaderMaterial({side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
- vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ const beam=new G.Body(G.cylinder(1.18,.95,.6,100,1,true).rotateX(Math.PI/2),
+ new G.Surface({side:G.Both,transparent:true,blending:G.Add,depthWrite:false,
+ vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=projection*worldView*vec4(position,1.);}',
  fragmentShader:`varying vec2 tex;void main(){float t=fract(tex.x*270.);
  gl_FragColor=vec4(.018,.44,1.,(.38*step(.89,t)+.18)*pow(1.-tex.y,3.));}`}))
  beam.position.z=-.15;carrier.add(beam)
  glow(carrier,[0,0,-.45],0x043fff,3.2,1.54,.74)
  // Scan sweeps in model space, so the highlight stays attached as the hull moves.
- const ghost=new T.LineSegments(new T.WireframeGeometry(ship.children[0].geometry),new T.ShaderMaterial({
-   transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+ const ghost=new G.Segments(G.edges(ship.children[0].shape),new G.Surface({
+   transparent:true,blending:G.Add,depthWrite:false,
    uniforms:{slice:{value:.24}},
    vertexShader:`varying vec3 p;void main(){
-     p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+     p=position;gl_Position=projection*worldView*vec4(p,1.);
    }`,
    fragmentShader:`varying vec3 p;uniform float slice;void main(){
      float d=abs(p.x-slice);

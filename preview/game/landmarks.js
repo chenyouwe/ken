@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {Parts,glow,tau} from '../machinery.js'
 import {district,tower} from './city.js'
 import {cityMaterial,castShadow,hologram,glass,forest} from './materials.js'
@@ -9,12 +9,12 @@ const concrete=0x6d7074,steel=0x4b525b,dark=0x1d2126,pale=0x9a9c9b,brass=0x8b745
 const facade=[0x23a4249,0x24b4a4c,0x22d3b46],cyan=0x14fd8f0,pink=0x1ff3d8b,amber=0x1ffa24a,white=0x1fff0d8,green=0x17dff9a,violet=0x1b58cff,red=0x1ff3a2c
 const round=(n,r,f,turn=0)=>{for(let i=0;i<n;i++){const a=tau*i/n+turn;f(r*Math.cos(a),r*Math.sin(a),a,i)}}
 function plant(g,spots){
-  const trees=forest(spots.length),o=new T.Object3D()
-  spots.forEach(([x,y,z,s],i)=>{o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.z=i*2.4;o.updateMatrix();trees.setMatrixAt(i,o.matrix)})
+  const trees=forest(spots.length),o=new G.Pose()
+  spots.forEach(([x,y,z,s],i)=>{o.position.set(x,y,z);o.scaling.setAll(s);o.angles(0,0,i*2.4);o.compose();trees.setMatrixAt(i,o.matrix)})
   trees.count=spots.length;g.add(trees)
 }
-function bubble(g,x,y,z,r,squash=1){const m=new T.Mesh(new T.SphereGeometry(r,28,14,0,tau,0,Math.PI/2),glass);m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.scale.y=squash;g.add(m)}
-function board(g,x,y,z,w,h,color,seed,turn=0){const m=hologram(w,h,color,seed);m.quaternion.setFromEuler(new T.Euler(Math.PI/2,0,turn,'ZXY'));m.position.set(x,y,z);g.add(m)}
+function bubble(g,x,y,z,r,squash=1){const m=new G.Body(G.ball(r,28,14,0,tau,0,Math.PI/2),glass);m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.scaling.y=squash;g.add(m)}
+function board(g,x,y,z,w,h,color,seed,turn=0){const m=hologram(w,h,color,seed);m.angles(Math.PI/2,0,turn);m.position.set(x,y,z);g.add(m)}
 const models={
   // Terraced discs full of trees around one white core.
   [GARDEN](g,p){
@@ -66,7 +66,7 @@ const models={
     p.cone(0,0,0,.5,1.6,1.25,concrete,32);p.cone(0,0,.5,.8,1.25,.7,steel,32);p.arc(1.42,.07,.32,.06,0,tau,cyan,48)
     round(6,1.28,(x,y,a)=>{p.strut([x,y,.2],[x*1.08,y*1.08,1.9],.17,pale);p.strut([x*1.08,y*1.08,1.9],[x*.5,y*.5,3.35],.13,pale);p.box(x*1.08,y*1.08,1.9,.26,.26,.26,steel,a);p.box(x*1.18,y*1.18,1.9,.05,.13,.13,cyan,a)})
     p.cone(0,0,3.3,3.6,.72,.45,steel,24);p.box(0,0,4.2,.05,.05,1.2,steel);p.box(0,0,4.85,.08,.08,.08,red)
-    const star=new T.Mesh(new T.IcosahedronGeometry(.56,3),new T.MeshBasicMaterial({color:0xd8fbff}));star.position.z=2.05;g.add(star)
+    const star=new G.Body(G.ico(.56,3),new G.Flat({color:0xd8fbff}));star.position.z=2.05;g.add(star)
     for(const [r,z] of [[.86,2.03],[1,1.7],[1,2.36]])for(let j=0;j<3;j++)rotor.arc(r,.06,z,.06,j*tau/3+z,j*tau/3+z+1.5,cyan,14)
     glow(g,[0,0,2.05],0x5fe0ff,4.6,4.6,.95);glow(g,[0,0,2.05],0xffffff,1.7,1.7,.8)
   },
@@ -104,9 +104,9 @@ const models={
 }
 export function monument(kind,level=1){
   if(!models[kind])return district(kind,level)
-  const g=new T.Group(),p=new Parts(.9),rotor=new Parts(.9)
+  const g=new G.Group(),p=new Parts(.9),rotor=new Parts(.9)
   models[kind](g,p,rotor)
   const body=p.mesh(cityMaterial);castShadow(body);g.add(body)
-  if(rotor.positions.length){const r=rotor.mesh(cityMaterial);g.add(r);g.userData.rotor=r}
+  if(rotor.positions.length){const r=rotor.mesh(cityMaterial);g.add(r);g.metadata.rotor=r}
   return g
 }

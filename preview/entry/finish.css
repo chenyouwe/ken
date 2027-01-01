@@ -242,3 +242,27 @@ body.campaign{--glass:#091726e8;--line:#afdbff36;--text:#f1f8ff;--dim:#a5bed2;--
 @media(prefers-reduced-motion:reduce){
  .campaign *{transition:none!important;scroll-behavior:auto!important}
 }
+.campaign #hud.hidden #tools{inset:calc(10px + var(--top)) var(--x) auto auto;width:auto;max-height:none}
+.campaign #hud.hidden #eye{opacity:.58}
+.campaign .build header h2{flex:none}
+.campaign .build header .note{line-height:1.45}
+.campaign .extra + .extra{margin-left:20px}
+/* Give the first and only offer a complete, readable row. */
+.campaign .landingChoice button{
+  display:grid;grid-template-columns:minmax(84px,34%) 1fr;grid-template-rows:auto 1fr auto;
+  flex-basis:100%;min-width:0;background:linear-gradient(105deg,#17334c,#0a1c2e);
+}
+.campaign .landingChoice .photo{grid-row:1/4;height:auto;min-height:95px;align-self:stretch}
+.campaign .landingChoice img{width:100%;height:auto;max-height:93px;object-fit:contain}
+.campaign .landingChoice b{padding:9px 12px 0;font-size:16px;color:#ecf7ff}
+.campaign .landingChoice .gain{padding:3px 12px 6px;font-size:12px;color:#bed2e2}
+.campaign .landingChoice .bill{
+  justify-self:start;margin:0 10px 10px;padding:6px 12px;background:linear-gradient(110deg,#ffe5a4,#ffae3c);
+  border-radius:5px;color:#241704;font-size:13px;line-height:1.25
+}
+@media (max-height:425px){
+  .campaign .landingChoice .photo{min-height:74px}
+  .campaign .landingChoice b{padding:5px 8px 0;font-size:14px}
+  .campaign .landingChoice .gain{font-size:11px;padding:2px 8px 4px}
+  .campaign .landingChoice .bill{font-size:12px;margin:0 8px 6px;padding:5px 8px}
+}

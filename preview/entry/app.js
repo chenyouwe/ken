@@ -20,7 +20,9 @@ function boot(civilization) {
       menu.hide()
       game.trial(showMenu)
     },
-    settings: game.settings
+    settings: game.settings,
+    catalogue: game.catalogue,
+    canBrowse: game.canBrowse
   })
   function showMenu(save = true) {
     game.pause(save)

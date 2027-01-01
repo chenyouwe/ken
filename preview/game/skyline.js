@@ -1,10 +1,10 @@
 // Distant colonies still follow the player's street grid. At this distance
 // windows, holograms, cars and individual trees occupy less than a pixel.
 // Build the silhouette as a single static mesh and project its shadow once.
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {Parts} from '../machinery.js'
 import {housing,houses,streets,EDGE} from './layout.js'
-import {cityMaterial,castShadow,releaseDistrict} from './materials.js'
+import {cityMaterial,castShadow} from './materials.js'
 import {GARDEN,MARKET,ESTATE,VALLEY,FUSION,SKYPORT,ACADEMY,HEART} from './fusion.js'
 
 const alloy=0x626c77,glass=0x2354251,steel=0x465061,amber=0x1ffac50,blue=0x15bcada
@@ -69,15 +69,16 @@ function block(p,{x,y,kind,level}){
   }
 }
 
-export function createSkyline(port){
-  const root=new T.Group()
+export function createSkyline(port,harbor){
+  const root=new G.Group()
   let stamp=''
   function update({buildings,gates,rise,ships}){
     const key=JSON.stringify([buildings.map(b=>[b.kind,b.x,b.y,b.level]),gates,rise,ships])
     if(key===stamp)return
     stamp=key
-    releaseDistrict(root);root.clear()
+    root.clear()
     const p=new Parts(.8),net=streets(buildings,gates)
+    harbor?.rim(p,true)
     for(const [a,b,c,d] of net.edges)p.box((a+c)*.5,(b+d)*.5,.02,Math.abs(c-a)+.75,Math.abs(d-b)+.75,.04,0x232932)
     for(const b of buildings)block(p,b)
     if(!buildings.length)p.cone(0,0,.02,.85,1.2,.25,alloy,10)

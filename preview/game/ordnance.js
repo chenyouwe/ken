@@ -1,18 +1,18 @@
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {seeded,tau} from '../machinery.js'
 
 // Two fixed batches cover all guns, missiles, sparks and hit flashes.
 // Pool slots always use simulation time, including when the game is paused.
 const capacity=320,tracks=24
-const attr=(n,width)=>new T.BufferAttribute(new Float32Array(n*width),width).setUsage(T.DynamicDrawUsage)
+const attr=(n,width)=>new G.Stream(new Float32Array(n*width),width).dynamic()
 const billboard=`
   attribute vec3 tint;
   attribute float extent;
   uniform float pixels;
   varying vec3 colour;
   void main(){
-    vec4 eye=modelViewMatrix*vec4(position,1.);
-    gl_Position=projectionMatrix*eye;
+    vec4 eye=worldView*vec4(position,1.);
+    gl_Position=projection*eye;
     gl_PointSize=clamp(extent*pixels/max(.3,-eye.z),1.,240.);
     colour=tint;
   }`
@@ -30,14 +30,14 @@ const beamVertex=`
   varying vec3 shade;
   varying vec2 v;
   void main(){
-    vec4 p=modelViewMatrix*vec4(position,1.);
-    vec3 dir=mat3(modelViewMatrix)*axis;
+    vec4 p=worldView*vec4(position,1.);
+    vec3 dir=mat3(worldView)*axis;
     vec3 crossway=cross(p.xyz,dir);
     float dist=max(length(crossway),.0001);
     p.xyz+=crossway/dist*width*uv.y;
     v=uv;
     shade=tint;
-    gl_Position=projectionMatrix*p;
+    gl_Position=projection*p;
   }`
 const beamFragment=`
   varying vec3 shade;
@@ -57,15 +57,15 @@ const colours={
 // only on the rim mesh, never as a full-screen effect.
 function createBarrier(scene){
   const uniforms={intensity:{value:0},wave:{value:0}}
-  const material=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms,
+  const material=new G.Surface({
+    transparent:true,depthWrite:false,blending:G.Add,uniforms,
     vertexShader:`
       varying vec3 p,n,eye;
       void main(){
         p=position;
-        vec4 v=modelViewMatrix*vec4(position,1.);
-        eye=-v.xyz;n=normalMatrix*normal;
-        gl_Position=projectionMatrix*v;
+        vec4 v=worldView*vec4(position,1.);
+        eye=-v.xyz;n=mat3(worldView)*normal;
+        gl_Position=projection*v;
       }`,
     fragmentShader:`
       varying vec3 p,n,eye;
@@ -83,24 +83,24 @@ function createBarrier(scene){
         float k=.022+lines*(.09+.19*band)+.75*grazing*grazing+.07*band;
         gl_FragColor=vec4(.16,.86,1.,k*intensity);
       }`})
-  const shell=new T.Mesh(new T.SphereGeometry(1,28,16),material)
-  shell.scale.set(1.73,1.59,.98)
-  shell.renderOrder=5;shell.visible=false;scene.add(shell)
+  const shell=new G.Body(G.ball(1,28,16),material)
+  shell.scaling.set(1.73,1.59,.98)
+  shell.alphaIndex=5;shell.visible=false;scene.add(shell)
   return (v,craft,quiet)=>{
     shell.visible=!!(craft?.visible&&v.order?.id==='qi'&&v.order.left>0)
     if(!shell.visible)return
-    shell.position.copy(craft.position);shell.quaternion.copy(craft.quaternion)
+    shell.position.copyFrom(craft.position);shell.orientation.copyFrom(craft.orientation)
     uniforms.intensity.value=Math.min(1,v.order.left*3)*(v.ship.rest<.16?1.8:1)
     uniforms.wave.value=quiet?1.3:v.order.left%2.5-1.25
   }
 }
 export function createOrdnance(scene){
   const barrier=createBarrier(scene)
-  const pixels={value:600},flags={transparent:true,depthWrite:false,blending:T.AdditiveBlending}
-  const particles=new T.BufferGeometry(),centres=attr(capacity,3),tints=attr(capacity,3),size=attr(capacity,1)
+  const pixels={value:600},flags={transparent:true,depthWrite:false,blending:G.Add}
+  const particles=new G.Shape(),centres=attr(capacity,3),tints=attr(capacity,3),size=attr(capacity,1)
   particles.setAttribute('position',centres).setAttribute('tint',tints).setAttribute('extent',size)
-  const sparks=new T.Points(particles,new T.ShaderMaterial({...flags,uniforms:{pixels},vertexShader:billboard,fragmentShader:glow}))
-  const ribbons=new T.BufferGeometry(),at=attr(tracks*4,3),rgb=attr(tracks*4,3),axis=attr(tracks*4,3),width=attr(tracks*4,1)
+  const sparks=new G.Points(particles,new G.Surface({...flags,uniforms:{pixels},vertexShader:billboard,fragmentShader:glow}))
+  const ribbons=new G.Shape(),at=attr(tracks*4,3),rgb=attr(tracks*4,3),axis=attr(tracks*4,3),width=attr(tracks*4,1)
   const index=[],uv=[]
   for(let i=0;i<tracks;i++){
     const j=4*i
@@ -108,15 +108,14 @@ export function createOrdnance(scene){
     uv.push(0,-1,0,1,1,-1,1,1)
   }
   ribbons.setIndex(index).setAttribute('position',at).setAttribute('axis',axis).setAttribute('tint',rgb).setAttribute('width',width)
-    .setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  const rays=new T.Mesh(ribbons,new T.ShaderMaterial({...flags,side:T.DoubleSide,vertexShader:beamVertex,fragmentShader:beamFragment}))
-  rays.material.forceSinglePass=true
-  sparks.frustumCulled=rays.frustumCulled=false
-  sparks.renderOrder=rays.renderOrder=6
+    .setAttribute('uv',new G.Stream(uv,2))
+  const rays=new G.Body(ribbons,new G.Surface({...flags,side:G.Both,vertexShader:beamVertex,fragmentShader:beamFragment}))
+  sparks.alwaysSelectAsActiveMesh=rays.alwaysSelectAsActiveMesh=true
+  sparks.alphaIndex=rays.alphaIndex=6
   scene.add(sparks,rays)
   const pops=Array.from({length:capacity},()=>({life:0}))
-  const beams=Array.from({length:tracks},()=>({life:0,start:new T.Vector3(),end:new T.Vector3()}))
-  const rand=seeded(217),dir=new T.Vector3()
+  const beams=Array.from({length:tracks},()=>({life:0,start:new G.V3(),end:new G.V3()}))
+  const rand=seeded(217),dir=new G.V3()
   let pointer=0,next=0,lastTrail=0,time=0,side=1,used=0
   function flash(at,c,r,life,speed=0){
     const m=pops[pointer++%capacity]
@@ -143,7 +142,7 @@ export function createOrdnance(scene){
     used=0;time=v.time+fade
     barrier(v,craft,eco||calm)
     const rapid=v.order?.id==='luo'&&v.order.left>0
-    pixels.value=height*camera.projectionMatrix.elements[5]*.5
+    pixels.value=height*camera.lens.m[5]*.5
     for(const e of events){
       if(e.type==='shot'||e.type==='mate'){
         const b=beams[next++%tracks],lance=e.gun==='lance',support=e.type==='mate'
@@ -152,7 +151,7 @@ export function createOrdnance(scene){
         b.width=(lance?.18:support?.075:.103)*(1.64-.64*v.depth)
         b.end.set(e.x,e.y,e.z)
         b.side=support?0:(side*=-1)
-        if(support)b.start.fromArray(e.from)
+        if(support)G.V3.FromArrayToRef(e.from,0,b.start)
         flash(e,b.colour,lance?3.5:1.8,.22)
       }else if(e.type==='burst'||e.type==='impact'){
         const big=e.big,hit=e.type==='impact'
@@ -181,7 +180,7 @@ export function createOrdnance(scene){
     }
     if(trails)lastTrail=time
     if(rapid&&craft.visible)for(const side of [-1,1]){
-      dir.set(.71,side*.36,.08).applyQuaternion(craft.quaternion).add(craft.position)
+      dir.set(.71,side*.36,.08).applyQuaternion(craft.orientation).addInPlace(craft.position)
       point(dir.x,dir.y,dir.z,.73,colours.hot,1.25)
     }
     for(const m of pops){
@@ -202,8 +201,8 @@ export function createOrdnance(scene){
       const f=(time-b.startTime)/b.life
       if(f>=1){b.life=0;continue}
       if(b.side){
-        if(seat>.5)b.start.set(b.side*.64,-.48,-1.04).applyQuaternion(camera.quaternion).add(camera.position)
-        else b.start.set(.75,b.side*.34,.06).applyQuaternion(craft.quaternion).add(craft.position)
+        if(seat>.5)b.start.set(b.side*.64,-.48,-1.04).applyQuaternion(camera.orientation).addInPlace(camera.position)
+        else b.start.set(.75,b.side*.34,.06).applyQuaternion(craft.orientation).addInPlace(craft.position)
       }
       dir.subVectors(b.end,b.start)
       const light=1-f*f

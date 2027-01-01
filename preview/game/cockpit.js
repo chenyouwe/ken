@@ -1,19 +1,35 @@
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {Parts,seeded,tau,amber,cyan} from '../machinery.js'
 // Solid canopy struts and instruments in camera space, and a local volume
 // of drifting ice particles. Dust positions stay in world space through turns.
 const DUST=230,BOX=26
-const wrap=d=>d-BOX*Math.floor(d/BOX+.5)
 export function createCockpit(scene){
-  const root=new T.Group(),r=seeded(4021)
+  const root=new G.Group(),r=seeded(4021)
   scene.add(root)
-  // Dust is the only thing close enough to show speed in empty space.
-  const seeds=Float32Array.from({length:DUST*3},()=>r()*BOX),lines=new Float32Array(DUST*6),shade=new Float32Array(DUST*6)
-  const dust=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(lines,3)).setAttribute('color',new T.BufferAttribute(shade,3)),new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending}))
-  dust.frustumCulled=false;root.add(dust)
-  for(const attr of Object.values(dust.geometry.attributes))attr.setUsage(T.DynamicDrawUsage)
+  // Positions are fixed in the sector. Wrap on the GPU around the viewer
+  // so a turn keeps the parallax and no dust buffers need streaming.
+  const seeds=new Float32Array(DUST*6),end=new Float32Array(DUST*2)
+  for(let i=0;i<DUST;i++){
+    for(let j=0;j<3;j++)seeds[i*6+j]=seeds[i*6+j+3]=r()*BOX
+    end[i*2+1]=1
+  }
+  const stream={value:new G.Vector4()}
+  const dust=new G.Segments(new G.Shape().channel('position',seeds,3).channel('tip',end,1),
+    new G.Surface({name:'drifting ice',uniforms:{stream},transparent:true,depthWrite:false,blending:G.Add,
+      vertexShader:`attribute float tip;uniform vec4 stream;varying float level;
+      void main(){
+        vec3 offset=fract((position-cameraPosition)/${BOX.toFixed(1)}+.5)-.5;
+        level=stream.w*max(.0,1.-dot(offset,offset)*4.)*(1.-tip);
+        vec3 p=cameraPosition+${BOX.toFixed(1)}*offset+stream.xyz*tip;
+        gl_Position=projection*view*vec4(p,1.);
+      }`,
+      fragmentShader:`varying float level;
+      void main(){gl_FragColor=vec4(.63,.87,1.,level);}`
+    }))
+  dust.alwaysSelectAsActiveMesh=true
+  root.add(dust)
   // Cockpit, in units of the visible half-width and half-height one unit away.
-  const frame=new T.Group(),p=new Parts(.8),bright=new Parts()
+  const frame=new G.Group(),p=new Parts(.8),bright=new Parts()
   const iron=0x2a3038,dark=0x14181d,edge=0x47515c
   for(const s of [-1,1]){
     p.strut([s*1.12,-.8,-1.02],[s*.8,1.1,-1.02],.1,iron,.08);p.strut([s*1.04,-.8,-.99],[s*.735,1.1,-.99],.018,edge,.018)
@@ -59,11 +75,11 @@ export function createCockpit(scene){
   bright.box(0,-.655,-1.019,.016,.014,.003,amber)
   const index=bright.positions.length/3
   for(const s of [-1,1])bright.quad([s*.024,-.651,-1.02],[s*.082,-.651,-1.02],[s*.082,-.659,-1.02],[s*.024,-.659,-1.02],cyan)
-  const metal=p.mesh(),lamps=bright.mesh();for(const m of [metal,lamps]){m.frustumCulled=false;m.renderOrder=20;frame.add(m)}
+  const metal=p.mesh(),lamps=bright.mesh();for(const m of [metal,lamps]){m.alwaysSelectAsActiveMesh=true;m.alphaIndex=20;frame.add(m)}
   scene.add(frame)
-  const {position,tint}=lamps.geometry.attributes
-  position.setUsage(T.DynamicDrawUsage);tint.setUsage(T.DynamicDrawUsage)
-  const v=new T.Vector3(),readings=[-1,-1]
+  const {position,tint}=lamps.shape.attributes
+  position.dynamic();tint.dynamic()
+  const v=new G.V3(),readings=[-1,-1]
   function gauge(side,quantity){
     const dial=dials[side],level=Math.round(steps*Math.min(1,quantity))
     if(readings[side]===level)return
@@ -77,7 +93,7 @@ export function createCockpit(scene){
         else tint.setXYZ(j,d*.31,d*.92,d)
       }
     }
-    tint.addUpdateRange(dial[0]*4,(dial[steps]-dial[0])*4);tint.needsUpdate=true
+    tint.needsUpdate=true
   }
   function attitude(ship){
     const a=ship.bank+ship.roll,x=Math.cos(a),y=Math.sin(a)
@@ -85,33 +101,25 @@ export function createCockpit(scene){
       const j=i*3,p=bright.positions[j],h=bright.positions[j+1]+.655
       position.setXY(i,p*x-h*y,-.655+(p*y+h*x)*.59-ship.pitch*.025)
     }
-    position.addUpdateRange(index*3,36);position.needsUpdate=true
+    position.needsUpdate=true
   }
   return {
     update(k,camera,ship,t,dt,seat,eco){
       root.visible=k>.04
       frame.visible=seat>.97
       if(!root.visible)return
-      const c=camera.position,quiet=Math.min(1,Math.hypot(ship.vx,ship.vy,ship.vz)/9)
-      const streak=.03+.025*quiet,count=eco?92:DUST
-      dust.geometry.setDrawRange(0,count*2)
-      for(let i=0;i<count;i++){
-        const j=i*3,b=i*6,x=wrap(seeds[j]-c.x),y=wrap(seeds[j+1]-c.y),z=wrap(seeds[j+2]-c.z)
-        const d2=(x*x+y*y+z*z)*4/(BOX*BOX)
-        const l=(.09+.29*quiet)*Math.max(0,1-d2)*k
-        lines[b]=c.x+x;lines[b+1]=c.y+y;lines[b+2]=c.z+z
-        lines[b+3]=lines[b]+ship.vx*streak;lines[b+4]=lines[b+1]+ship.vy*streak;lines[b+5]=lines[b+2]+ship.vz*streak
-        shade[b]=l*.63;shade[b+1]=l*.87;shade[b+2]=l
-      }
-      dust.geometry.attributes.position.needsUpdate=dust.geometry.attributes.color.needsUpdate=true
+      const speed=Math.hypot(ship.vx,ship.vy,ship.vz),quiet=Math.min(1,speed/9)
+      const streak=.03+.025*quiet
+      dust.shape.setDrawRange(0,(eco?92:DUST)*2)
+      stream.value.set(ship.vx*streak,ship.vy*streak,ship.vz*streak,(.09+.29*quiet)*k*.8)
       if(frame.visible){
-        gauge(0,Math.hypot(ship.vx,ship.vy,ship.vz)/14)
+        gauge(0,speed/14)
         gauge(1,ship.hull/100)
         attitude(ship)
-        const tall=Math.tan(camera.fov*Math.PI/360)
-        frame.position.copy(camera.position);frame.quaternion.copy(camera.quaternion);frame.scale.set(tall*camera.aspect,tall,1).multiplyScalar(.6);frame.scale.z=.6
+        const tall=Math.tan(camera.degrees*Math.PI/360)
+        frame.position.copyFrom(camera.position);frame.orientation.copyFrom(camera.orientation);frame.scaling.set(tall*camera.aspect,tall,1).scaleInPlace(.6);frame.scaling.z=.6
         // The canopy lags a touch behind the nose, which sells the turn.
-        v.set(ship.sway??0,ship.nod??0,0).multiplyScalar(.012).applyQuaternion(camera.quaternion);frame.position.add(v)
+        v.set(ship.sway??0,ship.nod??0,0).scaleInPlace(.012).applyQuaternion(camera.orientation);frame.position.addInPlace(v)
       }
     }}
 }

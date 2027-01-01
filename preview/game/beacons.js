@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {GATE,CENTRE} from './contracts.js'
 
 // A luminous solid core and a soft ribbon are shaded in the same annulus.
@@ -16,8 +16,8 @@ export function createBeacons(scene){
     }
   }
   strip(GATE,.52,80);strip(CENTRE,.064,40)
-  const geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pos,3)).setIndex(indices)
-  const geometryVS=`varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
+  const geometry=new G.Shape().setAttribute('position',new G.Stream(pos,3)).setIndex(indices)
+  const geometryVS=`varying vec2 q;void main(){q=position.xy;gl_Position=projection*worldView*vec4(position,1.);}`
   const fs=`
     varying vec2 q;uniform float radius,clock,focusGate,fade;
     void main(){
@@ -27,18 +27,18 @@ export function createBeacons(scene){
         float tick=smoothstep(.24,.26,abs(fract(a*4.+.5)-.5));
         gl_FragColor=vec4(.98,.86,.55,.55*tick*focusGate*fade);return;
       }
-      float dash=step(.42,fract(a*24.-clock*.8));
-      float d=abs(r);
-      float rim=1.-smoothstep(.035,.09,d);
+      float dash=fract(a*24.-clock*.47);
+      float d=abs(r),px=min(.11,fwidth(r)*.53);
+      float rim=1.-smoothstep(.02,.072+px,d);
       float glow=pow(max(0.,1.-d*1.97),3.);
-      float fins=step(.16,r)*step(r,.26)*dash;
-      vec3 c=mix(vec3(.19,.62,1.),vec3(.23,.98,.93),focusGate);
-      gl_FragColor=vec4(c+vec3(.48)*rim,(rim+.64*glow+fins)*(.18+focusGate*.72)*fade);
+      float fins=(1.-smoothstep(.011,.048+px,abs(r-.19)))*smoothstep(.33,.44,dash);
+      float tick=(1.-smoothstep(.012,.05,abs(fract(a*8.+.5)-.5)))*(1.-smoothstep(.09,.25,abs(r-.16)));
+      vec3 c=mix(vec3(.23,.54,1.),vec3(.16,.83,.92),focusGate);
+      gl_FragColor=vec4(c+vec3(.56)*rim,(rim+.52*glow+fins*.71+tick*.84)*(.23+focusGate*.65)*fade);
     }`
   const rings=Array.from({length:3},()=>{
-    const m=new T.Mesh(geometry,new T.ShaderMaterial({vertexShader:geometryVS,fragmentShader:fs,uniforms:{radius:{value:GATE},clock:{value:0},focusGate:{value:0},fade:{value:1}},
-      side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
-    m.material.forceSinglePass=true
+    const m=new G.Body(geometry,new G.Surface({vertexShader:geometryVS,fragmentShader:fs,uniforms:{radius:{value:GATE},clock:{value:0},focusGate:{value:0},fade:{value:1}},
+      side:G.Both,transparent:true,depthWrite:false,blending:G.Add}))
     scene.add(m);return m
   })
   return (v,k,t)=>{
@@ -49,9 +49,9 @@ export function createBeacons(scene){
       ring.visible=!!g&&age<.34
       if(!ring.visible)continue
       ring.position.set(g.x,g.y,g.z)
-      ring.rotation.set(k*Math.PI/2,0,-k*Math.atan2(g.nx,g.ny),'ZYX')
-      ring.scale.setScalar(1+age*1.9)
-      const u=ring.material.uniforms
+      ring.angles(k*Math.PI/2,0,-k*Math.atan2(g.nx,g.ny))
+      ring.scaling.setAll(1+age*1.9)
+      const u=ring.surface.uniforms
       u.clock.value=t;u.focusGate.value=Number(i<=c.progress);u.fade.value=1-age/.34
     }
   }

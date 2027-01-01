@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {Parts} from '../machinery.js'
 import {railMaterial} from './materials.js'
 import {TOWN} from './terrain.js'
@@ -7,8 +7,8 @@ const sleeper=0x5a5550,steel=0x8d949a,deck=0x6d7074,pier=0x7d8083,strip=0x14fd8f
 // Shortest route from one base rim to another. Valleys and water are bridged,
 // and where the smoothed grade runs below a ridge the ground hides it: a tunnel.
 export function route(a,b,ground){
-  const from=new T.Vector3(...a),to=new T.Vector3(...b),angle=from.angleTo(to)
-  const axis=new T.Vector3().crossVectors(from,to).normalize(),n=Math.max(8,Math.ceil((angle-2*GATE)/STEP))
+  const from=new G.V3(...a),to=new G.V3(...b),angle=from.angleTo(to)
+  const axis=new G.V3().crossVectors(from,to).normalize(),n=Math.max(8,Math.ceil((angle-2*GATE)/STEP))
   const points=Array.from({length:n+1},(_,i)=>from.clone().applyAxisAngle(axis,GATE+(angle-2*GATE)*i/n))
   const land=points.map(p=>ground(p)),last=n
   let grade=land.map((h,i)=>Math.max(h,1.0016))
@@ -17,18 +17,18 @@ export function route(a,b,ground){
     for(let j=-w;j<=w;j++)s+=grade[i+j]
     return s/(2*w+1)
   })
-  return points.map((p,i)=>({at:p.multiplyScalar(grade[i]+.0007),up:p.clone().normalize(),gap:grade[i]-land[i]}))
+  return points.map((p,i)=>({at:p.scaleInPlace(grade[i]+.0007),up:p.clone().normalize(),gap:grade[i]-land[i]}))
 }
 export function createRail(path){
-  const root=new T.Group(),p=new Parts(1),middle=path[path.length>>1].at.clone()
-  root.position.copy(middle);root.scale.setScalar(TOWN)
-  const local=path.map(({at})=>at.clone().sub(middle).divideScalar(TOWN))
+  const root=new G.Group(),p=new Parts(1),middle=path[path.length>>1].at.clone()
+  root.position.copyFrom(middle);root.scaling.setAll(TOWN)
+  const local=path.map(({at})=>at.clone().subtractInPlace(middle).scaleInPlace(1/TOWN))
   for(let i=1;i<path.length;i++){
-    const a=local[i-1],b=local[i],up=path[i].up,dir=b.clone().sub(a),len=dir.length()
-    dir.normalize();const side=new T.Vector3().crossVectors(dir,up).normalize()
+    const a=local[i-1],b=local[i],up=path[i].up,dir=b.clone().subtractInPlace(a),len=dir.length()
+    dir.normalize();const side=new G.V3().crossVectors(dir,up).normalize()
     const beam=(offset,lift,w,h,color)=>{
-      const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>side.clone().multiplyScalar(offset+x*w/2).addScaledVector(up,lift+y*h/2))
-      const f=q.map(v=>v.clone().add(a).toArray()),g=q.map(v=>v.clone().add(b).toArray())
+      const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>side.clone().scaleInPlace(offset+x*w/2).addScaledVector(up,lift+y*h/2))
+      const f=q.map(v=>v.clone().addInPlace(a).asArray()),g=q.map(v=>v.clone().addInPlace(b).asArray())
       for(let j=0;j<4;j++)p.quad(f[j],f[(j+1)%4],g[(j+1)%4],g[j],color)
     }
     const bridge=path[i].gap>.0009||path[i-1].gap>.0009
@@ -37,10 +37,10 @@ export function createRail(path){
     if(bridge){for(const s of [-1,1])beam(s*.27,.05,.02,.02,strip)}
     if(bridge&&i%3===0){
       const depth=Math.min(9,path[i].gap/TOWN+.4),foot=b.clone().addScaledVector(up,-depth)
-      p.strut(b.clone().addScaledVector(up,-.08).toArray(),foot.toArray(),.16,pier,.22)
+      p.strut(b.clone().addScaledVector(up,-.08).asArray(),foot.asArray(),.16,pier,.22)
     }
   }
-  const track=p.mesh(railMaterial);track.frustumCulled=false;root.add(track)
+  const track=p.mesh(railMaterial);track.alwaysSelectAsActiveMesh=true;root.add(track)
   const car=new Parts(1)
   car.box(0,0,.16,.62,.2,.2,0xf0f2f3);car.box(0,0,.18,.56,.206,.06,0x2232a30);car.box(0,0,.075,.6,.21,.02,0x1ffa24a);for(const k of [-1,1])car.box(0,k*.07,.265,.56,.022,.012,0x1ffe2b8)
   const body=car.mesh(railMaterial),nose=new Parts(1)
@@ -48,12 +48,12 @@ export function createRail(path){
   nose.box(.36,0,.13,.03,.09,.02,0x1fff0d8);nose.box(-.1,0,.075,.4,.21,.02,0x1ffa24a);nose.box(-.08,0,.262,.4,.05,.012,0x1ffe2b8)
   const head=nose.mesh(railMaterial)
   // Rolling stock is drawn larger than scale, so it reads from above.
-  const SIZE=1.7,train=[head.clone(),...Array.from({length:5},()=>body.clone()),head.clone()],half=(train.length-1)/2
-  train.forEach(m=>{m.frustumCulled=false;m.scale.setScalar(SIZE);root.add(m)})
-  const pose=new T.Matrix4(),x=new T.Vector3(),z=new T.Vector3(),y=new T.Vector3()
-  const vertices=track.geometry.attributes.position.count,length=local.length-1
+  const SIZE=1.7,train=[head.duplicate(),...Array.from({length:5},()=>body.duplicate()),head.duplicate()],half=(train.length-1)/2
+  train.forEach(m=>{m.alwaysSelectAsActiveMesh=true;m.scaling.setAll(SIZE);root.add(m)})
+  const x=new G.V3(),z=new G.V3(),y=new G.V3()
+  const vertices=track.shape.attributes.position.count,length=local.length-1
   return {root,update(done,progress,t){
-    track.geometry.setDrawRange(0,done?Infinity:Math.floor(vertices*progress/6)*6)
+    track.shape.setDrawRange(0,done?Infinity:Math.floor(vertices*progress/6)*6)
     train.forEach(m=>m.visible=done)
     if(!done)return
     // Run to the far platform, wait, and come back.
@@ -63,9 +63,9 @@ export function createRail(path){
     train.forEach((m,i)=>{
       const s=Math.max(0,Math.min(length-.001,centre+(half-i)*gap)),j=Math.floor(s),f=s-j
       m.position.lerpVectors(local[j],local[j+1],f)
-      z.copy(path[j].up);x.subVectors(local[j+1],local[j]).normalize();if(i===train.length-1)x.negate()
+      z.copyFrom(path[j].up);x.subVectors(local[j+1],local[j]).normalize();if(i===train.length-1)x.negateInPlace()
       y.crossVectors(z,x).normalize();x.crossVectors(y,z)
-      m.quaternion.setFromRotationMatrix(pose.makeBasis(x,y,z))
+      G.Quaternion.RotationQuaternionFromAxisToRef(x,y,z,m.orientation)
     })
-  },dispose(){track.geometry.dispose()}}
+  },dispose(){root.dispose()}}
 }

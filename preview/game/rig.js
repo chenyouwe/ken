@@ -1,49 +1,46 @@
-import * as T from 'three'
+import * as G from '../render/index.js'
 // Continuous camera from orbit to street level. The aim is a point on the
 // ground, so zooming out never loses the place the player was looking at.
 export const NEAR=.012
 export function createRig(camera,canvas,{radius,active,changed,animated,tap}){
-  const at=new T.Vector3(-.2,.08,.95).normalize(),back=new T.Vector3(0,-1,0)
-  const right=new T.Vector3(),turn=new T.Quaternion(),v=new T.Vector3(),axis=new T.Vector3()
+  const at=new G.V3(-.2,.08,.95).normalize(),back=new G.V3(0,-1,0)
+  const right=new G.V3(),turn=new G.Quaternion(),v=new G.V3(),axis=new G.V3()
   let dist=2.4,home=2.4,far=3.4,touched=false,lean=.86,flight=null,height=1
   const level=()=>back.addScaledVector(at,-back.dot(at)).normalize()
   level()
   // Look straight down from orbit and lean towards the horizon on approach.
-  const tilt=()=>lean*(1-T.MathUtils.smoothstep(dist,.09,1.3))
+  const tilt=()=>lean*(1-G.smoothstep(dist,.09,1.3))
   function aim(next){
-    turn.setFromUnitVectors(at,next)
-    back.applyQuaternion(turn);at.copy(next);level()
+    G.Quaternion.FromUnitVectorsToRef(at,next,turn)
+    back.applyQuaternion(turn);at.copyFrom(next);level()
   }
   function apply(){
     const a=tilt(),ground=radius(at)
-    camera.position.copy(at).multiplyScalar(ground+dist*Math.cos(a)).addScaledVector(back,dist*Math.sin(a))
-    v.copy(camera.position).normalize()
+    camera.position.copyFrom(at).scaleInPlace(ground+dist*Math.cos(a)).addScaledVector(back,dist*Math.sin(a))
+    v.copyFrom(camera.position).normalize()
     const floor=radius(v)+.0035
     if(camera.position.length()<floor)camera.position.setLength(floor)
-    camera.up.copy(at).multiplyScalar(Math.sin(a)).addScaledVector(back,-Math.cos(a))
-    camera.lookAt(v.copy(at).multiplyScalar(ground))
-    camera.near=T.MathUtils.clamp(dist*.08,.0007,.008)
-    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    camera.upVector.copyFrom(at).scaleInPlace(Math.sin(a)).addScaledVector(back,-Math.cos(a))
+    camera.aim(v.copyFrom(at).scaleInPlace(ground))
+    camera.minZ=G.clamp(dist*.08,.0007,.008)
+    camera.projectLens();camera.getViewMatrix(true)
   }
-  const caster=new T.Raycaster(),ball=new T.Sphere(new T.Vector3()),hit=new T.Vector3()
-  function ray(x,y){
-    caster.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),camera)
-    return caster
-  }
+  const hit=new G.V3()
+  const ray=(x,y)=>camera.ray(x,y)
   // March to the relief so a tap on a ridge does not select what lies behind.
   function pick(x,y){
-    const {ray:line}=ray(x,y)
-    ball.radius=1.045
-    if(!line.intersectSphere(ball,hit))return null
-    let near=ball.containsPoint(line.origin)?0:line.origin.distanceTo(hit),before=near
-    const end=near+.5*Math.sqrt(ball.radius)+dist*3
-    const steps=160,above=t=>{line.at(t,hit);return hit.length()-radius(v.copy(hit).normalize())}
+    const line=ray(x,y),R=1.045,along=-line.origin.dot(line.direction)
+    const d=R*R-line.origin.lengthSquared()+along*along
+    if(d<0||along+Math.sqrt(d)<0)return null
+    const near=Math.max(0,along-Math.sqrt(d)),end=near+.5*Math.sqrt(R)+dist*3
+    let before=near
+    const steps=160,above=t=>{hit.copyFrom(line.origin).addScaledVector(line.direction,t);return hit.length()-radius(v.copyFrom(hit).normalize())}
     for(let i=0;i<=steps;i++){
       const t=near+(end-near)*(i/steps)**2
       if(above(t)<0){
         let a=before,b=t
         for(let j=0;j<12;j++){const m=(a+b)/2;above(m)<0?b=m:a=m}
-        line.at(b,hit)
+        hit.copyFrom(line.origin).addScaledVector(line.direction,b)
         return hit.clone().normalize()
       }
       before=t
@@ -53,19 +50,19 @@ export function createRig(camera,canvas,{radius,active,changed,animated,tap}){
   function zoom(factor,point){
     flight=null
     touched=true
-    const next=T.MathUtils.clamp(dist*factor,NEAR,far),k=1-next/dist
-    if(point&&k>0)aim(v.copy(at).lerp(point,Math.min(1,k)).normalize().clone())
+    const next=G.clamp(dist*factor,NEAR,far),k=1-next/dist
+    if(point&&k>0)aim(v.copyFrom(at).lerp(point,Math.min(1,k)).normalize().clone())
     dist=next;changed()
   }
   function pan(dx,dy){
-    const scale=dist*2*Math.tan(camera.fov*Math.PI/360)/height
+    const scale=dist*2*Math.tan(camera.degrees*Math.PI/360)/height
     right.crossVectors(at,back)
-    axis.copy(at).addScaledVector(right,-dx*scale).addScaledVector(back,-dy*scale/Math.max(.45,Math.cos(tilt()))).normalize()
+    axis.copyFrom(at).addScaledVector(right,-dx*scale).addScaledVector(back,-dy*scale/Math.max(.45,Math.cos(tilt()))).normalize()
     aim(axis.clone());changed()
   }
   function orbit(dx,dy){
     back.applyAxisAngle(at,-dx*.006);level()
-    lean=T.MathUtils.clamp(lean-dy*.005,.05,1.3);changed()
+    lean=G.clamp(lean-dy*.005,.05,1.3);changed()
   }
   const touches=new Map()
   let moved=0,spread=null
@@ -110,7 +107,7 @@ export function createRig(camera,canvas,{radius,active,changed,animated,tap}){
     if(!active())return
     e.preventDefault()
     const pixels=e.deltaY*(e.deltaMode?30:1)
-    zoom(Math.exp(T.MathUtils.clamp(pixels,-240,240)*.0016),pixels<0?pick(e.clientX,e.clientY):null)
+    zoom(Math.exp(G.clamp(pixels,-240,240)*.0016),pixels<0?pick(e.clientX,e.clientY):null)
   },{passive:false})
   return {
     at,apply,ray,pick,zoom,
@@ -122,7 +119,7 @@ export function createRig(camera,canvas,{radius,active,changed,animated,tap}){
     get home(){return home},
     fly(target,distance){
       touched=true
-      const goal=new T.Vector3(...target).normalize()
+      const goal=new G.V3(...target).normalize()
       if(!animated()){aim(goal);dist=distance;changed();return}
       flight={from:at.clone(),goal,start:performance.now(),d:dist,distance}
       changed()
@@ -130,8 +127,8 @@ export function createRig(camera,canvas,{radius,active,changed,animated,tap}){
     advance(now){
       if(!flight)return false
       const {from,goal,start,d,distance}=flight,k=Math.min(1,Math.max(0,(now-start)/1300)),u=k*k*(3-2*k)
-      turn.setFromUnitVectors(from,goal)
-      const part=new T.Quaternion().slerp(turn,u)
+      G.Quaternion.FromUnitVectorsToRef(from,goal,turn)
+      const part=G.Quaternion.Slerp(G.Quaternion.Identity(),turn,u)
       aim(from.clone().applyQuaternion(part).normalize())
       dist=d*Math.pow(distance/d,u)
       if(k===1)flight=null

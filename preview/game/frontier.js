@@ -23,7 +23,7 @@ export function createFrontier(s,{officers,log,flat,level,refresh,fleet,dayKey,d
   const merit=()=>log.merit+MERIT.chapter*f.chapter+MERIT.research*sum(f.tech)+MERIT.module*sum(f.modules)+Math.min(MERIT.stars,f.stars)*MERIT.star+MERIT.rank*f.rank+MERIT.beast*Object.keys(s.codex).length+MERIT.sector*(s.charted-1)
 
   // ---- Story.
-  const stats={built:()=>flat(s.buildings).filter(b=>b.level).length,scouted:()=>Number(s.scouted),docks,classes:()=>Number(fleet(0)>0),flights:()=>f.flights,codex:()=>Object.keys(s.codex).length,ore:()=>f.ore,modules:()=>sum(f.modules),
+  const stats={built:()=>flat(s.buildings).filter(b=>b.level).length,spaceport:()=>Number(s.bases.some(b=>b.type==='port')),docks,classes:()=>Number(fleet(0)>0),flights:()=>f.flights,codex:()=>Object.keys(s.codex).length,ore:()=>f.ore,modules:()=>sum(f.modules),
     research:()=>sum(f.tech),wins:()=>s.wins,sieges:()=>f.sieges,stars:()=>f.stars,routes:()=>f.routes.length,charted:()=>s.charted,bosses:()=>Object.keys(f.bosses).length,people:()=>s.people,cities,cruisers:()=>fleet(2),
     carrier:()=>fleet(3),rank:()=>f.rank,rails,ring:()=>Number(f.ring)}
   const count=stat=>stat.startsWith('story:')?Number(!!f.done[stat.slice(6)]):stats[stat]()

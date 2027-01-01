@@ -1,4 +1,4 @@
-import {createColony,sites,siteOf,ships,baseTypes,cityLevels,storageKey,PORT,LIFT,SPACING} from './colony.js'
+import {createColony,sites,siteOf,ships,zones,localEffect,baseTypes,cityLevels,storageKey,PORT,LIFT,SPACING} from './colony.js'
 import {snap} from './layout.js'
 import {landmarks,isLandmark,cityTiers,around,bond,worth,soldier} from './fusion.js'
 import {packMarkers} from './markers.js'
@@ -13,7 +13,7 @@ import {trainingVoyage,trainingRoom} from './training.js'
 import {createBridge} from './bridge.js'
 import {qualities} from './frameBudget.js'
 import {createSound} from './sound.js'
-import {WORLD,angle,step} from './terrain.js'
+import {WORLD,angle} from './terrain.js'
 import {createSociety} from './society.js'
 import {createMailbox} from './mailbox.js'
 import {createAwards} from './awards.js'
@@ -35,11 +35,12 @@ export function createCampaign({civilization,createView}){
  document.body.insertAdjacentHTML('afterbegin',symbols)
  document.body.classList.add('campaign')
  const unlimited=document.documentElement.hasAttribute('data-unlimited')
- const slot=unlimited?storageKey+'.playtest':storageKey
- if(unlimited)$('#launch .launchFoot span').textContent='∞ 无限资源 · 独立测试档'
+ const scenario=unlimited&&['/sea','/coast'].includes(location.pathname)?location.pathname.slice(1):null
+ const slot=unlimited?storageKey+'.playtest'+(scenario?'.'+scenario:''):storageKey
+ if(unlimited)$('#launch .launchFoot span').textContent='∞ 无限资源 · '+(scenario?zones[scenario].name:'独立')+'测试档'
  let saved=null,persistent=true
- try{saved=JSON.parse(localStorage.getItem(slot)??(unlimited?localStorage.getItem(storageKey):null))}catch{persistent=false}
- const colony=createColony(saved,Date.now(),1+Math.floor(Math.random()*2147480000),{unlimited}),s=colony.state
+ try{saved=JSON.parse(localStorage.getItem(slot)??(unlimited&&!scenario?localStorage.getItem(storageKey):null))}catch{persistent=false}
+ const colony=createColony(saved,Date.now(),scenario?75:1+Math.floor(Math.random()*2147480000),{unlimited}),s=colony.state
  // The choice is kept apart from the colony, so the landmark city shares it.
  let hush=null;try{hush=localStorage.getItem('lux.mute')}catch{/* This visit only. */}
  const sound=createSound({on:hush===null?!s.mute:hush!=='1'})
@@ -56,7 +57,7 @@ export function createCampaign({civilization,createView}){
  $('#hud').append(notice)
  // Messages queue up, so none hides another.
  const messages=[],cheers=[]
- let cheering=false,calm=0
+ let cheering=false
  let speaking=false,speechTimer
  function speak(){
    // A new landmark has the stage to itself for a moment.
@@ -76,6 +77,8 @@ export function createCampaign({civilization,createView}){
  }
  function payouts(){
    const list=colony.takeFinished()
+   const subsidy=list.find(x=>x.type==='grant')
+   if(subsidy)announce('启航补贴　+'+amount(subsidy.gold)+' 金币')
    for(const [type,label,tab] of [['task','任务完成','tasks'],['feat','成就达成','goals']]){
      const some=list.filter(x=>x.type===type),gold=amount(some.reduce((n,x)=>n+x.gold,0))
      if(some.length)toast.push({tab,label,ready:type==='task',name:some.length>1?some.length+' 个'+(type==='task'?'任务':'成就'):some[0].name,note:type==='task'?'可领取':'+'+gold+' 金币'})
@@ -286,12 +289,13 @@ export function createCampaign({civilization,createView}){
  function directory(){
    const count=b=>{const n=colony.inside(b.id).length;return n?n+' 座建筑':'空地'}
    dialog('基地与舰队',[...(colony.battleDue()?[['警报　敌机来袭　›',()=>briefing(FIRST)]]:[]),...colony.available().map(c=>[warLabel(c),()=>briefing(c.id)]),...colony.targets().map(t=>[postLabel(t),()=>briefing(t.id)]),
-     ...s.bases.map(b=>[b.name+'　'+baseTypes[b.type].name+' · '+count(b),()=>choose({type:'base',id:b.id})]),
+     ...(colony.foundOffers().some(o=>!o.reason)?[['寻找新落点　›',locationOptions]]:[]),
+     ...s.bases.map(b=>[b.name+'　'+zones[b.zone].name+' · '+count(b),()=>choose({type:'base',id:b.id})]),
      ...(s.ships.length?[['舰队　'+s.ships.map(x=>ships[x.kind].name).join('、'),()=>show('fleet')]]:[]),
      ...(s.levels[LIFT]?[['轨道船坞　前往',()=>show('dock')]]:[]),['‹　指挥中心',command.hub]],
    (()=>{
      const up=colony.climb(),n=colony.cities(),max=colony.cityLimit(),next=cityLevels[Math.max(n,max)]
-     return '<p>文明 Lv.'+up.now+'　'+(up.kinds?'建成一种新设施升一级（'+up.have+' / 7）':'发展点 '+up.have+' / '+up.need+'，达到后升到 Lv.'+(up.now+1))+'。</p><p>城市 '+n+' / '+max+(n<max?'　可以再建一座。':next?'　Lv.'+next+' 可以建立下一座。':'　已达上限。')+'飞船基地最多一座。</p><p>点城市或基地里的空地可以直接建造，点野外平地可以建立新城市或飞船基地。</p>'
+     return '<p>文明 Lv.'+up.now+'　'+(up.kinds?'建成一种新设施升一级（'+up.have+' / 7）':'发展点 '+up.have+' / '+up.need+'，达到后升到 Lv.'+(up.now+1))+'。</p><p>城市 '+n+' / '+max+(n<max?'　可以再建一座。':next?'　Lv.'+next+' 可以建立下一座。':'　已达上限。')+'飞船基地最多一座。</p><p>点城市或基地里的空地可以直接建造，平地、海岸和水面都能建新基地。海岸利于工厂和船台，海上利于电站。</p>'
    })())
  }
  // Bulk sales leave future story ore intact. Show quantities and the
@@ -326,6 +330,7 @@ export function createCampaign({civilization,createView}){
      b.firstChild.append(image)
    })
    $('#details').insertAdjacentHTML('beforeend',codex())
+   for(const item of $('#details').querySelectorAll('[data-species]'))item.onclick=()=>catalogue(item.dataset.species)
  }
  function approach(x,job='relay',mode=Object.hasOwn(views,s.view)?s.view:'chase'){
    const no=colony.sailing(x.id),crew=colony.officers
@@ -377,14 +382,14 @@ export function createCampaign({civilization,createView}){
    }
  }
  const known=()=>Object.keys(beasts).filter(k=>s.codex[k]).length
+ function species(){return Object.keys(beasts).filter(id=>unlimited||s.codex[id])}
+ function catalogue(first='whale'){view.catalogue(species(),first)}
  function codex(){
    return sectors.slice(0,s.charted).map(x=>'<h3>星际图鉴　'+x.name+'</h3><ul class="feats">'+
-     Object.entries(beasts).filter(([,b])=>b.home===x.id).map(([id,b])=>s.codex[id]?'<li><b>'+b.name+'</b><span>已记录</span><small>'+b.text+'</small></li>':'<li><b>未知生物</b><span>首次记录 +'+amount(b.gift)+' 金币</span></li>').join('')+'</ul>').join('')
+     Object.entries(beasts).filter(([,b])=>b.home===x.id).map(([id,b])=>s.codex[id]||unlimited?'<li><b>'+b.name+'</b><button class="openSpecimen" data-species="'+id+'">'+(s.codex[id]?'已记录':'预览')+' · 3D　›</button><small>'+b.text+'</small></li>':'<li><b>未知生物</b><span>首次记录 +'+amount(b.gift)+' 金币</span></li>').join('')+'</ul>').join('')
  }
  // Why a stretch of open country cannot take a new base, if it cannot.
- function obstacle(at){
-   const found=planet.survey(at)
-   if(found.reason)return found.reason
+ function reserved(at){
    if(s.bases.some(b=>angle(b.at,at)<SPACING))return '离现有城区太近'
    const blocks=s.rails.some(r=>{
      const a=baseOf(r.a).at,b=baseOf(r.b).at,x=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...x)
@@ -410,7 +415,7 @@ export function createCampaign({civilization,createView}){
  // Fusions and city steps: move the model, then sound and name each one.
  function celebrate(){
    const news=colony.takeNews();if(!news.length)return
-   let wait=0;const chains=new Map();calm=Date.now()+7000
+   let wait=0;const chains=new Map()
    for(const e of news)if(e.type==='fuse')chains.set(e.id,[...chains.get(e.id)??[],e])
    for(const chain of chains.values()){
      const time=view.fuse(chain[0].base,chain),beat=time?1360:0
@@ -458,19 +463,25 @@ export function createCampaign({civilization,createView}){
      hit={type:'lot',base:hit.base,plot,want:hit.want??gold?.kind??(raid&&hit.base===home().id&&!turrets()?TURRET:undefined)}
    }
    if(hit?.type==='building'&&!colony.building(hit.id))hit=null
-   if(hit?.type==='ground')hit={...hit,...planet.survey(hit.at),reason:obstacle(hit.at)}
+   if(hit?.type==='ground'){
+     const site=planet.survey(hit.at)
+     hit={...hit,...site,reason:site.reason||reserved(hit.at)}
+   }
    picked=hit??(s.bases.length?null:{type:'landing'})
    const b=picked?.type==='building'&&colony.building(picked.id)
    view.spot(b?{base:b.base,x:b.x,y:b.y}:picked?.plot?{base:picked.base,...picked.plot}:null)
-   view.mark(picked?.type==='ground'?picked.at:null)
-   $('#hud').classList.remove('hidden')
+   view.mark(picked?.type==='ground'?picked:null)
+   frameOnly(false)
    draw()
  }
  // Orders from the build bar.
  function act(kind,value){
    colony.tick(Date.now())
    if(kind==='found'){
-     const b=colony.found(value,picked.at)
+     if(picked?.type!=='ground')return
+     const current=planet.survey(picked.at)
+     if(!current.build||reserved(picked.at))return choose({type:'ground',at:picked.at})
+     const b=colony.found(value,picked.at,current.zone)
      if(!b){sound.touch('deny');return draw()}
      sound.touch('place');place();announce(b.name+'　已建立')
      choose({type:'base',id:b.id})
@@ -500,7 +511,7 @@ export function createCampaign({civilization,createView}){
    close()
    screen=next
    for(const {el} of markers.values())el.hidden=true
-   $('#hud').classList.remove('hidden')
+   frameOnly(false)
    if(next==='world')view.setView(0)
    if(next==='fleet')view.setView(2)
    if(next==='dock')view.setView(1)
@@ -511,11 +522,9 @@ export function createCampaign({civilization,createView}){
  function defend(id){
    if(raid||flight||assault)return
    if(id===FIRST)colony.beginWar(FIRST,'raid',true)
-   else if(id!=='scout'){const no=colony.declare(id);if(no)return announce(no);store()}
+   else{const no=colony.declare(id);if(no)return announce(no);store()}
    if(screen!=='world')show('world')
    raid=createRaid(id,guard())
-   // The player is already looking at the city, so the scout starts close by.
-   if(id==='scout')for(const f of raid.foes){f.x*=.45;f.y*=.45}
    carry=null;view.attack({base:home().id,raid})
    view.focus(home().id,0,0,true)
    choose(null)
@@ -523,8 +532,7 @@ export function createCampaign({civilization,createView}){
  function endRaid(){
    const {id,result}=raid,win=result==='win'
    raid=null;view.attack(null)
-   if(id==='scout')announce('侦察机已击落　+'+amount(colony.repelScout())+' 金币')
-   else if(id===FIRST){colony.endWar(FIRST);if(win)s.won=true;announce(win?'敌机已被击退':'敌机突破了防线，多建几座防空炮塔再试')}
+   if(id===FIRST){colony.endWar(FIRST);if(win)s.won=true;announce(win?'敌机已被击退':'敌机突破了防线，多建几座防空炮塔再试')}
    else{const c=campaign(id);colony.conclude(id,win);announce(win?c.name+'　获胜　+'+amount(c.reward[0])+' 金币':'敌机突破了防线，升级或增建防空炮塔后可以重试')}
    store();draw()
  }
@@ -535,9 +543,6 @@ export function createCampaign({civilization,createView}){
    choose({type:'lot',base:home().id,...plot,want:TURRET})
  }
  function raidCard(){
-   const scout=raid.id==='scout',building=s.jobs.some(j=>j.type==='build'&&colony.building(j.target)?.kind===TURRET)
-   if(scout)return card('曙光城　/　空域警报','侦察机入侵',turrets()?'炮塔正在追踪目标。':building?'炮塔即将完工，完工后自动开火。':'它正在城区上空侦察。造一座防空炮塔就能把它打下来，第一座免费。',
-     turrets()||building?'':'建造炮塔',armCity,null)
    card('曙光城　/　防空',raid.id===FIRST?'敌机来袭':campaign(raid.id).name,'炮塔自动开火。点一架敌机可以集中火力，伤害提高一半。','增建炮塔',armCity,raid.shield)
  }
  // Practice is always separate from spending energy or settling a duel.
@@ -576,7 +581,7 @@ export function createCampaign({civilization,createView}){
  function board(){
    screen='space';picked=null
    for(const {el} of markers.values())el.hidden=true
-   $('#tools').hidden=true;$('#hud').classList.remove('hidden')
+   $('#tools').hidden=true;frameOnly(false)
    const v=flight.voyage
    v.view=flight.trial?'chase':Object.hasOwn(views,s.view)?s.view:'chase'
    v.depth=Number(inSpace(v.view))
@@ -672,7 +677,7 @@ export function createCampaign({civilization,createView}){
    if(kind==='sieges'||kind==='stars')return command.rivals()
    if(kind==='rank')return command.duels()
    if(kind==='ring')return command.ring()
-   if(kind==='scouted')return !turrets()&&colony.scoutDue()?armCity():choose(null)
+   if(kind==='spaceport')return portSite()
    if(kind==='docks'||kind==='facility'){
      const want=kind==='docks'?PORT:Number(id)
      if(sites[want]?.place.includes('city'))return plot(city.id,want)
@@ -688,7 +693,7 @@ export function createCampaign({civilization,createView}){
    if(plan)return approach(...plan)
    if(kind==='people')return plot(city.id,1)
    if(kind==='built')return plot(city.id)
-   if(kind==='cities'){announce('在城外选一块平地建立新城市');return portSite()}
+   if(kind==='cities')return locationOptions()
    if(kind==='rails'){if(s.bases.length<2)return announce('需要两处基地');view.focus(home().id,0,0,true);return choose({type:'dock',base:home().id})}
    if(kind==='cruisers'||kind==='carrier'){
      const need=kind==='carrier'?3:2
@@ -700,7 +705,7 @@ export function createCampaign({civilization,createView}){
    if(kind==='wins'&&colony.targets()[0])return briefing(colony.targets()[0].id)
    destinations()
  }
- const hints={modules:'矿物在出航时采集。',ore:'绿色的晶体是矿物，返航时带回。',codex:'靠近温和的生物，或击败有敌意的。',flights:'随时可以返航，带回全部收获。',research:'研究按现实时间进行，离线也会继续。',wins:'每四小时发现一处据点。',bosses:'首领睡在星区深处，靠近会惊醒。',charted:'用上一个星区的矿物开通。',people:'多建栖居舱群，人口会自己增长。',cities:'新城市需要文明等级和金币。',cruisers:'需要二级星港船台。',carrier:'需要三级星港船台。',rails:'在基地的建造栏里选「铁路」。'}
+ const hints={spaceport:'在城区以外选址，海边的船台有额外金币收入。',modules:'矿物在出航时采集。',ore:'绿色的晶体是矿物，返航时带回。',codex:'靠近温和的生物，或击败有敌意的。',flights:'随时可以返航，带回全部收获。',research:'研究按现实时间进行，离线也会继续。',wins:'每四小时发现一处据点。',bosses:'首领睡在星区深处，靠近会惊醒。',charted:'用上一个星区的矿物开通。',people:'多建栖居舱群，人口会自己增长。',cities:'新城市需要文明等级和金币。',cruisers:'需要二级星港船台。',carrier:'需要三级星港船台。',rails:'在基地的建造栏里选「铁路」。'}
  function storyCard(){
    const c=front.chapter()
    if(!c)return card('主线已完成','群星之间','对手、段位、城市和图鉴都还在继续。','指挥中心',command.hub,null)
@@ -714,28 +719,35 @@ export function createCampaign({civilization,createView}){
  // What to do next, whenever nothing is selected.
  function goalCard(){
    const now=front.chapter()
-   if(now&&now.done||now?.index===1&&s.buildings.some(b=>b.kind===TURRET))return storyCard()
-   const port=s.bases.find(b=>b.type==='port'),dock=s.levels[PORT],n=colony.inside(home().id).reduce((n,b)=>n+(b.parts?.length??1),0)
+   if(now?.done)return storyCard()
+   const port=s.bases.find(b=>b.type==='port'),dock=s.levels[PORT],n=colony.progress('built')
    if(s.ships.some(x=>x.kind===0))return storyCard()
    const steps=[n>=3,!!port,!!dock,false],i=steps.indexOf(false),need=i===1?colony.foundOffers().find(o=>o.type==='port'):i===2?colony.buildOffers(port.id).find(o=>o.kind===PORT):i===3?colony.shipOffers(s.buildings.find(b=>b.kind===PORT&&b.level).base).find(o=>o.kind===0):null
-   const job=s.jobs.some(j=>i===3?j.type==='ship':i===2&&colony.building(j.target)?.kind===PORT)
+   const job=i===0?n+s.jobs.filter(j=>j.type==='build'&&!colony.building(j.target)?.level).length>=3:
+     s.jobs.some(j=>i===3?j.type==='ship':i===2&&j.type==='build'&&colony.building(j.target)?.kind===PORT)
    const lack=need?.reason==='金币不足'?'还差 '+amount(Math.ceil(need.gold-s.gold))+' 金币，'+(colony.collectable()?'有任务奖励可以领取。':'建造和升级会达成成就。'):''
    if(lack&&!job&&colony.collectable())return card('造出第一艘飞船　'+(i+1)+' / 4',['','建立飞船基地','建造星港船台','建造逐光号'][i],lack,'领取奖励',()=>awards.open(),i*25)
    const suggested=[0,1,2].find(k=>!s.buildings.some(b=>(b.parts??[b]).some(p=>p.kind===k)))
    card('造出第一艘飞船　'+(i+1)+' / 4',['建造 3 座建筑','建立飞船基地','建造星港船台','建造逐光号'][i],
-     job?'正在施工。':lack||['已建 '+n+' 座。'+(suggested===undefined?'建筑完工后可建立飞船基地。':'推荐建造'+sites[suggested].name+'，也可自由选择。'),'在城外的平地上建立，'+amount(need?.gold??0)+' 金币。','船台是造船的地方。','造好就能飞往外太空探索。'][i],
+     job?'正在施工。':lack||['已建 '+n+' 座。'+(suggested===undefined?'建筑完工后可建立飞船基地。':'推荐建造'+sites[suggested].name+'，也可自由选择。'),'城外、海边和海上都可建，'+amount(need?.gold??0)+' 金币。','船台是造船的地方。','造好就能飞往外太空探索。'][i],
      job?'':['选择空地','选址','前往基地','建造飞船'][i],[()=>{const p=roomy(home().id);view.focus(home().id,p.x,p.y,true);choose({type:'lot',base:home().id,...p,want:suggested})},portSite,
        ()=>{view.focus(port.id,0,0,true);choose({type:'lot',base:port.id,want:PORT,...roomy(port.id)??{x:0,y:0}})},()=>{const b=s.buildings.find(b=>b.kind===PORT&&b.level).base;view.focus(b,0,0,true);choose({type:'dock',base:b})}][i],i*25,false,['剧情',command.story])
  }
- // The closest open, buildable ground outside the city.
- function portSite(){
-   const from=home().at
-   for(const far of [.2,.26,.34,.45,.6,.8])for(let i=0;i<16;i++){
-     const a=i*Math.PI/8,at=step(from,Math.cos(a)*far,Math.sin(a)*far)
-     if(planet.survey(at).build&&!obstacle(at)){view.fly(at,.16);return choose({type:'ground',at})}
-   }
-   announce('附近没有合适的平地，请在星球上另选一处')
+ function locate(zone){
+   const front=picked?.at??home()?.at
+   const at=planet.recommend(zone,front,n=>!reserved(n))
+   if(!at)return announce('未找到合适落点，可以拖动母星另选一处')
+   view.survey(at)
+   choose({type:'ground',at})
  }
+ function locationOptions(){
+   dialog('选择建设区位',[
+     ['寻找内陆　平坦陆地',()=>locate('land')],
+     ['寻找海岸　工厂和船台金币 +10%',()=>locate('coast')],
+     ['寻找海上　聚光电站能源 +10%',()=>locate('sea')]
+   ],'<p>选中后先查看地形，确认建立才会花费金币。也可以直接点选母星。避开山脊、峡谷、遗迹和已有城区。</p>')
+ }
+ function portSite(){locate('coast')}
  // ---- An assault on a base, or a drill at home.
  function storm(id){
    if(raid||flight||assault)return announce('先结束眼前的战斗')
@@ -745,7 +757,7 @@ export function createCampaign({civilization,createView}){
    siege.fresh=[];store();close()
    assault={id,siege,drill:!id,name:id?r.name:'防守演习',pick:Object.keys(siege.left).find(k=>siege.left[k]),bearing:Math.random()*6.28,told:false}
    screen='siege';picked=null;for(const {el} of markers.values())el.hidden=true
-   $('#tools').hidden=true;$('#hud').classList.remove('hidden');document.body.classList.add('storm')
+   $('#tools').hidden=true;frameOnly(false);document.body.classList.add('storm')
    sound.start();view.surface(assault);draw()
  }
  function endStorm(){
@@ -878,14 +890,18 @@ export function createCampaign({civilization,createView}){
  }
  document.addEventListener('visibilitychange',()=>{lastPulse=0;view.interrupt();bridge.release();if(document.hidden){sound.idle();store()}})
  requestAnimationFrame(pulse)
- function toggle(){ $('#hud').classList.toggle('hidden') }
+ function frameOnly(hidden){
+   $('#hud').classList.toggle('hidden',hidden)
+   view.frameOnly(hidden)
+ }
+ function toggle(){frameOnly(!$('#hud').classList.contains('hidden'))}
  for(const [name,title,fn] of [['eye','隐藏或显示',toggle],['aim','全景',()=>{if(screen==='world'){view.orbit();if(s.bases.length)choose(null)}else view.reset()}],['plus','放大',()=>view.zoom(.7)],['minus','缩小',()=>view.zoom(1.42)]]){
    const b=document.createElement('button')
    b.className='metal';b.id=name;b.ariaLabel=title;b.innerHTML=icon(name);b.onclick=fn
    $('#tools').append(b)
  }
  document.addEventListener('keydown',e=>{
-   if(!recovery&&e.key==='Escape'){close();$('#hud').classList.remove('hidden')}
+   if(!recovery&&e.key==='Escape'){close();frameOnly(false)}
  })
 function card(tag,name,description,button,action,progress,disabled=false,...extras){
    $('#plate').hidden=false;$('article').classList.remove('build')
@@ -908,7 +924,7 @@ function card(tag,name,description,button,action,progress,disabled=false,...extr
    const near=range<CITY*4&&screen==='world',count=colony.built()
    $('#caption small').textContent=s.epoch==null||screen==='space'||screen==='siege'?'':date(today(s.epoch,s.last))
    $('#caption h1').textContent=screen==='world'?(near&&here()?.name||civilization.home):({fleet:'逐光号',dock:'轨道船坞',siege:assault?.name,space:flight?.duel?.name??flight?.op?.name??sector(flight?.voyage.sector??'belt').name})[screen]
-   $('.legend').textContent=screen==='siege'?'':screen==='space'?'船体 '+Math.ceil(flight.voyage.ship.hull)+'%'+(flight.voyage.kit.guard?' · 护盾 '+Math.ceil(flight.voyage.ship.guard):''):raid?'敌机 '+remaining(raid)+' 架'+(raid.id==='scout'?'':' · 护盾 '+raid.shield+'%'):!s.bases.length?'未开发世界 · 等待选址':near&&here()?.type==='city'&&here().tier?rank(here()):count===0?'落点已确认 · 等待开工':s.bases.length>1?s.bases.length+' 处基地'+(s.rails.length?' · '+s.rails.length+' 条铁路':''):count<5?'前哨基地':'联邦都市'
+   $('.legend').textContent=screen==='siege'?'':screen==='space'?'船体 '+Math.ceil(flight.voyage.ship.hull)+'%'+(flight.voyage.kit.guard?' · 护盾 '+Math.ceil(flight.voyage.ship.guard):''):raid?'敌机 '+remaining(raid)+' 架 · 护盾 '+raid.shield+'%':!s.bases.length?'未开发世界 · 等待选址':near&&here()?.zone&&here().zone!=='land'?zones[here().zone].note:near&&here()?.type==='city'&&here().tier?rank(here()):count===0?'落点已确认 · 等待开工':s.bases.length>1?s.bases.length+' 处基地'+(s.rails.length?' · '+s.rails.length+' 条铁路':''):count<5?'前哨基地':'联邦都市'
  }
  function draw(){
    view.refresh();gild()
@@ -941,15 +957,18 @@ function card(tag,name,description,button,action,progress,disabled=false,...extr
    }else if(screen==='dock'){
      card('轨道工业　/　已开启','轨道船坞','查看升降机所在的基地。','前往基地',()=>{show('world');choose({type:'base',id:s.buildings.find(b=>b.kind===LIFT)?.base??s.bases[0].id})},null)
    }else if(picked?.type==='landing'){
-     card('曙光城　/　选址','选择落点','拖动并放大母星，点选一片平坦陆地。也可以直接使用推荐落点。','推荐落点',()=>{
-       const at=planet.landing()
-       view.fly(at,.16);choose({type:'ground',at})
-     },null)
+     card('曙光城　/　选址','选择落点','拖动母星，自由点选平地或水面。也可以直接寻找合适的港湾或海上平台。','推荐落点',()=>locate('land'),null,false,
+       ['寻找海岸',()=>locate('coast')],['寻找海上',()=>locate('sea')])
    }else if(picked?.type==='ground'){
-     const {kind,height,reason}=picked,metres=height?'海拔 '+Math.round(height*160000)+' 米':'海平面'
+     const {kind,height,reason,zone}=picked,metres=height?'海拔 '+Math.round(height*160000)+' 米':'海平面'
      const offers=reason?[]:colony.foundOffers()
-     if(offers.length)builder.open({key:'ground'+picked.at,title:kind,note:metres+'　地势平坦，可以建立新的基地',tabs:[{id:'found',name:'建立基地',offers}]},plate)
-     else card('地表　/　'+metres,kind,(reason||'基地数量已达上限')+'。',s.bases.length?null:'推荐落点',s.bases.length?null:()=>choose({type:'landing'}),null)
+     if(offers.length&&!s.bases.length)offers[0].bonus=({
+       land:'保留周边植被，沿街扩建。人口上限 +30',
+       sea:'铺设浮台、栈桥和环形防波堤。人口上限 +30',
+       coast:'沿水岸建造码头，向海面延伸街区。人口上限 +30'
+     })[zone]
+     if(offers.length)builder.open({key:'ground'+picked.at,title:kind,note:zone==='land'?metres+' · 可建设':zones[zone].note,aside:['换区位',locationOptions],tabs:[{id:'found',name:'建立基地',offers}]},plate)
+     else card('地表　/　'+metres,kind,(reason||'基地数量已达上限')+'。',reason?'换区位':null,locationOptions,null)
    }else if(picked?.type==='buildingShip'){
      const job=s.jobs.find(j=>j.type==='ship'&&j.target===picked.kind&&j.base===picked.base)
      if(!job)return choose(null)
@@ -974,7 +993,7 @@ const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('
    tabs.push({id:'ship',name:'飞船',offers:colony.shipOffers(b.id)},{id:'rail',name:'铁路',offers:colony.railOffers(b.id)})
    const shown=tabs.filter(t=>t.offers.length)
    if(!shown.length)return card(baseTypes[b.type].name,b.name,lot?'这里放不下新的建筑，换一块更宽的空地。':'目前没有可建造的飞船。',null,null,null)
-   builder.open({key:[picked.type,b.id,picked.want].join(),title:b.name,note:lot&&!picked.plot?'这里放不下建筑':b.type==='city'?rank(b):'金币 '+amount(s.gold),aside:b.type==='city'&&['地标配方',recipes],tabs:shown,prefer:lot?null:'ship'},plate)
+   builder.open({key:[picked.type,b.id,picked.want].join(),title:b.name,note:lot&&!picked.plot?'这里放不下建筑':b.type==='city'?rank(b):zones[b.zone].name+' · 飞船基地',aside:b.type==='city'&&['地标配方',recipes],tabs:shown,prefer:lot?null:'ship'},plate)
  }
  function buildingCard(){
    const b=colony.building(picked.id)
@@ -982,7 +1001,7 @@ const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('
    const site=siteOf(b.kind),p=colony.upgradeOffer(b.id),base=baseOf(b.base),town=base.type==='city'
    if(carry)return card(base.name+'　/　搬迁','把'+site.name+'搬到哪里？','点一块空地，花费 '+amount(colony.moveCost(b.id))+' 金币。'+(spots.length?'金色的位置能凑成地标。':''),'取消',()=>{carry=null;draw()},null)
    const peers=colony.inside(b.base),ties=town?around(b,peers).map(o=>[siteOf(o.kind).name,bond(b.kind,o.kind)]).filter(t=>t[1]):[]
-   const detail=site.bonus+(town?'。繁荣 '+worth(b,peers)+(ties.length?'（'+ties.map(([n,v])=>n+' '+(v>0?'+':'')+v).join('，')+'）':''):''),chain=town?colony.mergeable(b.id):[],fee=colony.moveCost(b.id)
+   const detail=localEffect(base.zone,b.kind)+(town?'。繁荣 '+worth(b,peers)+(ties.length?'（'+ties.map(([n,v])=>n+' '+(v>0?'+':'')+v).join('，')+'）':''):''),chain=town?colony.mergeable(b.id):[],fee=colony.moveCost(b.id)
    const extras=[b.kind===PORT&&b.level&&colony.shipOffers(b.base).length&&['建造飞船',()=>{picked={type:'dock',base:b.base};draw()}],
      b.kind===LIFT&&b.level&&['前往轨道船坞',()=>show('dock')],
      chain.length&&['合成　'+chainName(chain),()=>{if(colony.merge(b.id)){celebrate();payouts()}}],
@@ -1002,13 +1021,12 @@ const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('
  const earned=jobs=>{const n=jobs.reduce((n,j)=>n+(j.people??0),0);return n?'　+'+n+' 人口':''}
  const finished=jobs=>jobs.map(j=>j.type==='research'?j.name:j.type==='ship'?ships[j.target].name:j.type==='rail'?'铁路':j.name).join(' · ')
  function advance(){
-   if(!active||recovery)return
+   if(!active||recovery||document.body.classList.contains('catalogue'))return
    if(flight?.trial){if($('#drawer').hidden)spaceCard();return}
    const slots=colony.cityLimit(),now=Date.now(),completed=colony.tick(now)
    celebrate()
    if(colony.cityLimit()>slots)announce('文明 Lv.'+colony.level()+'　可以建立第 '+colony.cityLimit()+' 座城市')
    if(completed.length||now-lastSave>5000){store();lastSave=now}
-   if(!raid&&screen==='world'&&!cheering&&now>calm&&colony.scoutDue()){defend('scout');announce('警报　一架侦察机闯入城区上空')}
    // Hand the bottom card back to the next goal until the first ship flies.
    if(!s.ships.length&&completed.some(j=>j.type==='build'&&picked?.id===j.target&&!isLandmark(colony.building(j.target)?.kind)))choose(null)
    if(completed.some(j=>j.type==='ship'&&picked?.type==='buildingShip'&&picked.kind===j.target))choose(null)
@@ -1029,6 +1047,7 @@ const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('
  setInterval(advance,250)
  addEventListener('pagehide',store)
  return {view,sound,settings,hasSave:!!saved,
+   catalogue,canBrowse:()=>species().length>0,
    trial:exit=>practice(exit),
    pause(save=true){if(active&&save)store();active=false;$('#hud').hidden=true;view.title(true)},
    resume(exit){
@@ -1042,6 +1061,6 @@ const plate=()=>{$('#plate').hidden=false;const a=$('article');a.classList.add('
      const marks=colony.takeNews().filter(e=>e.type==='fuse');if(marks.length)announce('合成地标　'+marks.map(e=>landmarks[e.kind].name).join('、'))
      payouts()
      if(!assault)show(screen==='space'?'world':screen)
-     if(!s.bases.length)choose({type:'landing'})
+     if(!s.bases.length){if(scenario)locate(scenario);else choose({type:'landing'})}
    }}
 }

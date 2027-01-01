@@ -40,7 +40,7 @@ export function createCommand({colony,dialog,changed,announce,travel}){
       '<div class="tiles">'+
       tile('story','主线剧情',c?'第 '+(c.index+1)+' 章　'+c.title:'全部完成',0,c?.open&&c.done?'!':'')+
       tile('sail','出航探索',colony.fleet(0)?'星区、据点和首领':'需要逐光号')+
-      tile('rivals','进攻对手','今天满额 '+Math.max(0,FULLSIEGES-F.today().sieges)+' 次',SIEGE,back||'')+
+      tile('rivals','进攻电脑基地','今天满额 '+Math.max(0,FULLSIEGES-F.today().sieges)+' 次',SIEGE,back||'')+
       tile('duels','星舰对战',ranks[f.rank]+'　'+'★'.repeat(f.mark),DUEL)+
       tile('refit','飞船改装','累计 '+Object.values(f.modules).reduce((a,b)=>a+b,0)+' 级',REFIT)+
       tile('lab','研究所',busy?'研究中 '+busy+' 项':'空闲',LAB,F.routeOpen()?'!':'')+
@@ -156,11 +156,11 @@ export function createCommand({colony,dialog,changed,announce,travel}){
   const summary=b=>b.filter(x=>x.kind===TURRET).length+' 座炮塔　'+b.length+' 座建筑'
   function rivals(){
     f.log.forEach(l=>l.fresh=false);changed()
-    show('rivals','进攻对手',()=>'<p>攻破对手的基地，瘫痪指挥塔拿第一颗星，毁掉一半拿第二颗，全部拿第三颗。对方的建筑会自行修复。</p><ul class="feats">'+
+    show('rivals','进攻对手',()=>'<p>星际公约保护其他玩家的母星。这里是电脑模拟的基地。瘫痪指挥塔、摧毁一半、全歼各得一星。</p><ul class="feats">'+
       F.rivals().map(r=>'<li><b>'+r.name+'　Lv.'+r.level+'</b>'+btn('view:'+r.id,'查看',{cls:'take',label:'查看'+r.name+'的基地'})+'<small>'+r.town+'　'+summary(r.buildings)+'<br>最多 '+amount(r.loot*F.siegeShare())+' 金币</small></li>').join('')+'</ul>'+
       '<p>'+(F.siegeShare()===1?'今天还有 '+(FULLSIEGES-F.today().sieges)+' 次满额收获。':'今天的满额收获已用完，之后按四分之一计算。')+'累计 '+f.stars+' 颗星。</p>'+btn('squad','编队　'+F.load(F.squadron())+' / '+F.capacity())+btn('reroll','换一批对手')+(F.home().length>2?btn('drill','防守演习　用自己的基地'):'')+
       (f.log.length?'<h3>防守记录</h3><ul class="feats">'+f.log.map(l=>'<li><b>'+l.from.name+(l.held?'　被击退':'　攻破防线')+'</b>'+(l.back?btn('view:'+l.from.id,'反击',{cls:'take',label:'反击'+l.from.name}):'<span>'+(l.settled?'已反击':l.held?'+'+amount(l.gold)+' 金币':'')+'</span>')+'<small>摧毁 '+Math.round(l.share*100)+'%'+(l.toll?'　损失 '+amount(l.toll)+' 能源':'　没有损失')+'</small></li>').join('')+'</ul>':'')+
-      '<p>对手由电脑生成。'+(colony.level()>=SPITE?'进攻过别人，才会有人还手，二十小时最多一次，只损失少量能源。升级炮塔可以守住。':'')+'</p>'+btn('back','‹　指挥中心'),
+      '<p>对手由电脑生成。'+(colony.level()>=SPITE?'进攻模拟基地后，电脑才会反击，二十小时最多一次，只损失少量能源。升级炮塔可以守住。':'')+'</p>'+btn('back','‹　指挥中心'),
       {view:briefing,squad,reroll(){F.reroll();changed();again()},drill:()=>travel.drill(),back:hub})
   }
   function plan(b){

@@ -11,6 +11,8 @@ let chromium
 try{({chromium}=require('playwright-core'))}catch{
   throw new Error('This optional benchmark needs playwright-core on the Node search path and a Chrome installation.')
 }
+const slowdown=Number(process.env.RENDER_CPU_RATE??1)
+if(!Number.isFinite(slowdown)||slowdown<1||slowdown>20)throw new Error('RENDER_CPU_RATE must be between 1 and 20')
 const versions=new Map(),commit=process.argv[2]
 if(commit){
   if(!/^[a-f0-9]{7,40}$/i.test(commit))throw new Error('Supply a commit hash, such as a870988.')
@@ -27,7 +29,7 @@ function save(){
     s.buildings.push({id:s.serial++,kind,level,base:(kind===4||kind===6?port:city).id,x,y,rank:0})
   }
   s.ships.push({kind:0,base:port.id})
-  Object.assign(s,{view:'above',scouted:true,won:true,charted:4,peak:15,ores:{belt:12,frost:5}})
+  Object.assign(s,{view:'above',launchGrant:true,won:true,charted:4,peak:15,ores:{belt:12,frost:5}})
   s.voyages.any=1;s.front.chapter=5;s.front.modules={shield:3,gun:2,hull:2,engine:2}
   for(const b of s.bases)delete b.at
   return s
@@ -48,7 +50,7 @@ function instrument([key,data]){
   window.samples=[]
   requestAnimationFrame(function sample(t){
     if(calls){
-      window.samples.push([calls,Math.round(triangles),Math.round(t-last)])
+      window.samples.push([calls,Math.round(triangles),t-last])
       calls=triangles=0;last=t
     }
     requestAnimationFrame(sample)
@@ -57,6 +59,7 @@ function instrument([key,data]){
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})
 const rows=[]
 const errors=[]
+const modes=['above','chase','cockpit','turn','ecoTurn']
 async function run(version,html,seed){
   // Change only the flight seed, in memory. Fail visibly if the build
   // format changes instead of silently comparing random asteroid fields.
@@ -68,8 +71,12 @@ async function run(version,html,seed){
   const url='https://flight.invalid/'
   await page.route('**/*',route=>route.request().url()===url?route.fulfill({body,contentType:'text/html; charset=utf-8'}):route.abort())
   await page.addInitScript(instrument,[storageKey,save()])
+  if(slowdown>1){
+    const cdp=await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:slowdown})
+  }
   await page.goto(url)
-  if(!rows.length)console.log('Chrome',browser.version(),await page.evaluate(()=>{
+  if(!rows.length)console.log('Chrome',browser.version(),'CPU slowdown',slowdown,await page.evaluate(()=>{
     const gl=document.querySelector('canvas').getContext('webgl2')
     const ext=gl?.getExtension('WEBGL_debug_renderer_info')
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'GPU unavailable'
@@ -81,11 +88,23 @@ async function run(version,html,seed){
   await buttons.filter({hasText:'碎星带'}).first().click()
   if(await page.locator('[data-contract=survey]').count())await page.click('[data-contract=survey]')
   await buttons.filter({hasText:'出航'}).first().click()
-  for(const view of ['above','cockpit']){
-    if(view==='cockpit'){
-      await page.setViewportSize({width:844,height:390})
-      if(await page.locator('#headingAid').count())await page.click('#swap')
+  const chase=!!await page.locator('#headingAid').count()
+  for(const view of modes){
+    if(!chase&&['chase','turn','ecoTurn'].includes(view))continue
+    if(view==='chase'||view==='cockpit'){
+      if(view==='chase'||!chase)await page.setViewportSize({width:844,height:390})
       await page.click('#swap')
+    }
+    if(view==='turn'){
+      await page.click('#swap');await page.click('#swap')
+      await page.keyboard.press('w');await page.keyboard.press('w')
+      await page.keyboard.down('d')
+    }
+    if(view==='ecoTurn'){
+      await page.keyboard.up('d')
+      await page.click('#settings');await page.click('[data-quality=eco]');await page.click('#dismiss')
+      await page.keyboard.press('w');await page.keyboard.press('w')
+      await page.keyboard.down('d')
     }
     await page.waitForTimeout(1150)
     await page.evaluate(()=>{window.samples.length=0})
@@ -94,7 +113,10 @@ async function run(version,html,seed){
     if(errors.length)throw errors[0]
     if(!frames.length)throw new Error('No WebGL2 frames recorded')
     const q=(k,p=.5)=>frames.map(f=>f[k]).sort((a,b)=>a-b)[Math.floor(frames.length*p)]
-    rows.push({version,view,seed,frames:frames.length,calls:q(0),triangles:q(1),p95ms:q(2,.95)})
+    const fps=+(frames.length*1000/frames.reduce((sum,f)=>sum+f[2],0)).toFixed(1)
+    const speed=await page.locator('.flightTitle span').first().textContent({timeout:1500}).catch(()=>'')
+    if(['turn','ecoTurn'].includes(view)&&!(parseFloat(speed)>0))throw new Error('No movement in '+view)
+    rows.push({version,view,seed,frames:frames.length,fps,calls:q(0),triangles:q(1),p95ms:+q(2,.95).toFixed(1),maxms:+Math.max(...frames.map(f=>f[2])).toFixed(1),speed:parseFloat(speed)})
   }
   await page.close()
 }
@@ -103,9 +125,10 @@ try{
     for(const [version,html] of versions)await run(version,html,seed)
   }
   console.table(rows)
-  for(const version of versions.keys())for(const view of ['above','cockpit']){
+  for(const version of versions.keys())for(const view of modes){
     const results=rows.filter(r=>r.version===version&&r.view===view)
+    if(!results.length)continue
     const mean=k=>+(results.reduce((total,r)=>total+r[k],0)/results.length).toFixed(2)
-    console.log(version,view,{calls:mean('calls'),triangles:mean('triangles')})
+    console.log(version,view,{fps:mean('fps'),calls:mean('calls'),triangles:mean('triangles'),p95ms:mean('p95ms')})
   }
 }finally{await browser.close()}

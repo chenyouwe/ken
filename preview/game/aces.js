@@ -9,7 +9,12 @@ export function addAces(v,ships,serial){
     wing:i>0,wait:1.6+i*.5,side:i%2?1:-1,swap:2+i,burst:7+i*2,phase:i*2,awake:true,seen:0}))
 }
 export function addMates(v,mates){
-  v.mates=mates.map((m,i)=>({...m,id:'m'+i,max:m.hp,x:(i%2?1:-1)*(3+i),y:-3,z:0,lift:0,turn:Math.PI/2,wait:.6+i*.2,slot:i}))
+  // Start on the same side as the assigned station. Swapping sides on the
+  // first frame used to send both escorts straight through the chase lens.
+  v.mates=mates.map((m,i)=>{
+    const row=Math.floor(i/2),x=(i%2?-1:1)*(4.4+3.4*row),y=(v.duel?0:1.41)-2.3*row
+    return {...m,id:'m'+i,max:m.hp,x,y,z:0,vx:0,vy:0,vz:0,lift:0,turn:Math.PI/2,wait:.6+i*.2,slot:i}
+  })
 }
 // Damage meets the shield first. Returns what reached the hull.
 export function soak(f,n){
@@ -67,9 +72,19 @@ export function stepMates(v,dt,hit){
     const s=v.ship,row=Math.floor(m.slot/2)+1,side=m.slot%2?1:-1,a=s.turn
     // Open up abreast of the flagship in an arena. Keeping cruisers two
     // rows astern left their guns out of range until the fight was over.
-    const aft=v.duel?(row-1)*2.3:2.4*row,span=side*(3.4*row+(v.duel?1:0))
-    const tx=s.x-Math.cos(a)*aft-Math.sin(a)*span,ty=s.y-Math.sin(a)*aft+Math.cos(a)*span,k=1-Math.exp(-1.7*dt)
-    m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.lift+=(s.lift-m.lift)*k;m.z=m.lift*v.depth
+    const depth=v.duel?0:v.depth
+    const aft=v.duel?(row-1)*2.3:2.4*row-depth*3.84
+    const span=side*(3.4*row+(v.duel?1:depth))
+    // Lead by the smoothing time constant so escorts keep pace at cruise.
+    // Their real firing positions and the models use this same formation.
+    const rate=1.7+.47*depth,k=1-Math.exp(-rate*dt),lead=depth/rate
+    const tx=s.x+s.vx*lead-Math.cos(a)*aft-Math.sin(a)*span
+    const ty=s.y+s.vy*lead-Math.sin(a)*aft+Math.cos(a)*span
+    const previousZ=m.z
+    m.vx=(tx-m.x)*rate;m.vy=(ty-m.y)*rate
+    m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k
+    m.lift+=(s.lift+s.vz*lead-m.lift)*k;m.z=m.lift*v.depth
+    m.vz=(m.z-previousZ)/Math.max(.001,dt)
     let prey=null,closest=m.hull==='cruiser'?15:13
     for(const f of v.foes){
       if(f.hp<=0||f.hidden||f.kind!=='ace'&&f.kind!=='gun'&&!f.awake)continue

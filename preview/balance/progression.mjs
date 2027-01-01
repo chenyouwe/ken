@@ -54,9 +54,7 @@ export function simulate({seed=51,visits=3,days=32,staff=true,freight=false,deta
     for(const id of ['qi','sera','ilo','karim','luo'])crew.promote(id)
   }
   function opening(){
-    for(const kind of [0,1,2,9])if(!s.levels[kind])return place(kind)
-    // Assume a single functioning turret clears the scripted first scout.
-    if(!s.scouted){C.repelScout();return act('击落侦察机',9)}
+    for(const kind of [0,1,2])if(!s.levels[kind])return place(kind)
     if(!port())return !!(C.found('port',[.6,0,.8])&&act('新基地'))
     if(!s.levels[PORT])return place(PORT,port())
     return boat(0)

@@ -58,7 +58,19 @@ export function levelFor(kinds,points){
 // The name and effect of anything that can stand in a base.
 export const siteOf=kind=>isLandmark(kind)?{name:landmarks[kind].name,bonus:landmarks[kind].text}:sites[kind]
 export const storageKey='lux.outpost.v1'
-export const GOVERN_LEVEL=8,SCOUTED=3,SCOUTPAY=1500,FIRSTPORT=2000
+export const GOVERN_LEVEL=8,LAUNCH_GRANT=1500,FIRSTPORT=2000
+export const zones={
+  land:{name:'内陆',note:'平整地基 · 常规产出'},
+  coast:{name:'海岸',note:'滨海港湾 · 工厂和船台金币 +10%'},
+  sea:{name:'海上',note:'潮汐平台 · 聚光电站能源 +10%'}
+}
+function localBonus(zone,kind){
+  return zone==='sea'&&kind===0||zone==='coast'&&(kind===2||kind===PORT)
+}
+export function localEffect(zone,kind){
+  if(!localBonus(zone,kind))return siteOf(kind).bonus
+  return kind===0?'海上 +10% · 每天 +33 能源':kind===PORT?'海岸 +10% · 每天 +13.2 金币，可造船':'海岸 +10% · 每天 +11 金币，20 个岗位'
+}
 const MINUTE=60000,COOLDOWN=5*MINUTE
 // The prototype runs on seconds. Its protected 1 per second stands for the
 // design's protected 10 per minute, so scores read ten times the raw rate.
@@ -107,8 +119,9 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
   s.wars??={}
   s.story??={} // Campaign id to 'won' or 'abandoned'.
   s.peak??=1
-  // Cities that already held the first attack know how to defend themselves.
-  s.scouted??=!!s.won
+  // The old defence reward and the launch grant are the same entitlement.
+  s.launchGrant??=!!(s.scouted||s.won||s.front?.chapter>=2)
+  delete s.scouted
   s.codex??={}
   s.ores??={}      // Sector id to the ore carried home from it.
   s.charted??=1    // How many sectors are open, nearest first.
@@ -162,6 +175,20 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
     }
   }
   const sum=kind=>{let n=0;for(const b of s.buildings)if(b.parts){for(const p of b.parts)if(p.kind===kind)n+=p.level}else if(b.kind===kind)n+=b.level;return n}
+  // Only local production is multiplied. Jobs, capacity, merit and the
+  // extra award of a fused landmark still count ordinary building levels.
+  function production(kind){
+    let levels=0,advantaged=0
+    for(const b of s.buildings){
+      let n=0
+      if(b.parts){for(const part of b.parts)if(part.kind===kind)n+=part.level}
+      else if(b.kind===kind)n=b.level
+      if(!n)continue
+      levels+=n
+      if(localBonus(base(b.base)?.zone,kind))advantaged+=n
+    }
+    return levels+advantaged/10
+  }
   const glory=id=>glorySum(inside(id).filter(b=>b.level))
   // What landmarks add on top of their parts.
   const gift=key=>{let n=0;for(const b of s.buildings)if(b.parts)n+=(landmarks[b.kind].gives[key]??0)*b.level*copies(b,inside(b.base));return Math.round(n)}
@@ -176,9 +203,9 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
   const cities=()=>s.bases.filter(b=>b.type==='city').length
   const beds=()=>130+growthRules.city*Math.max(0,cities()-1)+growthRules.beds*sum(1)+bonus('beds')+15*front.tech('life')+gift('beds')+civic('beds')
   // Per second. Residents, trade and freight are taxed. Factories are not.
-  const gross=()=>({base:idle.base/PERDAY,taxed:(idle.head*s.people+idle.port*sum(PORT)+idle.freight*fleet(1)+idle.rail*openRails())/PERDAY,other:(idle.factory*sum(2)+gift('gold')+civic('gold'))/PERDAY})
+  const gross=()=>({base:idle.base/PERDAY,taxed:(idle.head*s.people+idle.port*production(PORT)+idle.freight*fleet(1)+idle.rail*openRails())/PERDAY,other:(idle.factory*production(2)+gift('gold')+civic('gold'))/PERDAY})
   const hands=()=>1+s.people/CROWD
-  const basePower=()=>idle.energy*hands()/PERDAY,grossPower=()=>(idle.station*sum(0)+idle.tower*sum(5)+gift('power'))*hands()/PERDAY
+  const basePower=()=>idle.energy*hands()/PERDAY,grossPower=()=>(idle.station*production(0)+idle.tower*sum(5)+gift('power'))*hands()/PERDAY
   function living(){
     return {people:s.people,beds:beds(),
       jobs:110+10*sum(0)+20*sum(2)+20*sum(PORT)+10*sum(FARM)+gift('jobs'),
@@ -468,6 +495,10 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
       s.gold+=f.gold;s.power+=f.power;s.tally.feat++
       finished.push({...f,type:'feat'})
     }
+    if(!s.launchGrant&&s.claimed.built3){
+      s.launchGrant=true;s.gold+=LAUNCH_GRANT
+      finished.push({type:'grant',gold:LAUNCH_GRANT})
+    }
   }
   const built=()=>s.levels.slice(0,MAIN).filter(Boolean).length
   const works=()=>flat(s.buildings).reduce((n,b)=>n+(b.kind<MAIN?b.level:0),0)
@@ -484,7 +515,7 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
   }
   const cityLimit=()=>cityLevels.filter(l=>l<=level()).length
   // An optional side story. It waits for the player and never blocks work.
-  const battleDue=()=>level()>=6&&!s.won&&s.scouted&&flat(s.buildings).filter(b=>b.level).length>=8
+  const battleDue=()=>level()>=6&&!s.won&&flat(s.buildings).filter(b=>b.level).length>=8
   const canGovern=()=>level()>=GOVERN_LEVEL
   const nextMinute=()=>(Math.floor(s.last/MINUTE)+1)*MINUTE
 
@@ -526,13 +557,6 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
   const available=()=>campaigns.filter(c=>status(c)==='ready')
   // Port upgrades arm the ship, and a cruiser counts as one upgrade.
   const firepower=()=>14+4*(arms()-1)
-  // One scout comes to look once there is a small town.
-  const scoutDue=()=>!s.scouted&&flat(s.buildings).filter(b=>b.level).length>=SCOUTED
-  function repelScout(){
-    if(s.scouted)return 0
-    s.scouted=true;s.gold+=SCOUTPAY
-    return SCOUTPAY
-  }
   // The first few flights each day carry a full hold.
   const flown=()=>s.voyages.key===dayKey()?s.voyages.count:0
   const fullHolds=()=>VOYAGE.full+(front.has('quantum')?2:0)
@@ -688,9 +712,9 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
     const type=base(where)?.type
     return sites.flatMap((site,kind)=>{
       const count=flat(s.buildings).filter(b=>b.kind===kind).length
-      if(!site.place.includes(type)||kind===TURRET&&(where!==s.bases[0].id||!s.scouted&&!scoutDue())||count>=(site.limit??Infinity)||level()<(site.level??0))return []
-      const rank=freeRank(kind,where),gold=kind===TURRET&&!s.scouted&&!count?0:price(kind,where,rank,0)
-      return [priced({kind,name:site.name,bonus:site.bonus,gold,rank,seconds:pay.seconds[0],settlers:arrivals({base:where,kind,rank},0)},where)]
+      if(!site.place.includes(type)||kind===TURRET&&(where!==s.bases[0].id||!s.launchGrant)||count>=(site.limit??Infinity)||level()<(site.level??0))return []
+      const rank=freeRank(kind,where),gold=price(kind,where,rank,0)
+      return [priced({kind,name:site.name,bonus:localEffect(base(where)?.zone,kind),gold,rank,seconds:pay.seconds[0],settlers:arrivals({base:where,kind,rank},0)},where)]
     })
   }
   function build(kind,where,x,y){
@@ -749,12 +773,13 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
       return offer
     })
   }
-  function found(type,at){
+  function found(type,at,zone='land'){
+    if(!Object.hasOwn(zones,zone))return null
     const offer=foundOffers().find(o=>o.type===type)
     if(!offer||offer.reason)return null
     spend(offer)
     const taken=s.bases.map(b=>b.name),name=baseTypes[type].names.find(n=>!taken.includes(n))
-    const b={id:s.serial++,type,name,at}
+    const b={id:s.serial++,type,name,at,zone}
     s.bases.push(b)
     if(s.epoch==null)dawn()
     return b
@@ -783,7 +808,7 @@ export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
   // Voyages flown before the log was kept still count.
   if(!front.state.flights&&s.voyages.any)front.state.flights=1
   refresh();review();settleTasks();renew()
-  return {unlimited,level,built,total,status,available,firepower,scoutDue,repelScout,flown,share,open,route,chart,spare,sellOre,sailing,sail,depart,land,outlook,refusal,declare,conclude,abandon,battleDue,canGovern,state:s,tick,rates,
+  return {unlimited,level,built,total,status,available,firepower,flown,share,open,route,chart,spare,sellOre,sailing,sail,depart,land,outlook,refusal,declare,conclude,abandon,battleDue,canGovern,state:s,tick,rates,
     food,larder,mood,reply,snapshot,unread:()=>s.mail.filter(l=>l.status==='open').length,
     operation,search,arms,progress,tasks,collect,collectable,takeFinished,hands,targets:()=>s.targets,
     beds,living,growth,forecast,govern,restore,beginWar,endWar,

@@ -13,6 +13,12 @@ export function trainingVoyage(id='luo',duel=false){
   const kit=staffShip(hull,guest.id,key=>guest.stat===key?guest.base:0)
   const v=createVoyage({seed:6183,power:18,kit,calm:!duel,contract:duel?null:'relay',
     duel:duel?[ace('白隼号',.85,{hull:'cruiser',size:1.1,skill:.32})]:null})
+  // Let a non-hostile whale cross above the course. Keep the flight path clear
+  // and move an existing rock, preserving the seed, crew and total loot.
+  if(!duel){
+    Object.assign(v.foes.find(f=>f.kind==='whale'),{x:.38,y:14.4,z:4.26,lift:4.26,turn:.21,phase:2.48})
+    Object.assign(v.rocks[0],{x:4.92,y:6.22,z:1.23,r:1.52,phase:1.38})
+  }
   v.view='chase';v.depth=1
   return v
 }

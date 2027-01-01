@@ -1,14 +1,13 @@
-import * as T from 'three'
+import * as G from './render/index.js'
 import {Parts,polar,glow,line,ring,seeded,tau,ice,armor,gray,iron,dark,blue,yellow,cyan,amber,azure,white} from './machinery.js'
 
 // The ring broke sixty years before the landing. A third of it is missing
 // until the story closes it, so that stretch is built as a part of its own.
 const GAP=[70,125],turnOf=i=>i*tau/156-Math.PI/2
 export function elevator(){
- const system=new T.Group(),whole=new Parts(12),mended=new Parts(12),span=new T.Group();let p=whole
- const traffic=new T.Group(),rnd=seeded(163)
- system.rotation.order='ZXY'
- system.rotation.z=.418;system.rotation.x=-1.255
+ const system=new G.Group(),whole=new Parts(12),mended=new Parts(12),span=new G.Group();let p=whole
+ const traffic=new G.Group(),rnd=seeded(163)
+ system.angles(-1.255,0,.418)
  const r=1.35
  function bar(a,d,z,w,b,h,m){p.box(...polar(r+d,a,z),b,w,h,m,a)}
  for(const [part,into,from,to] of [[whole,system,turnOf(GAP[1]),turnOf(GAP[0])+tau],[mended,span,turnOf(GAP[0]),turnOf(GAP[1])]]){
@@ -62,14 +61,14 @@ export function elevator(){
 }
 
 function halo(parent,r,w,color,opacity,from,to){
- const m=new T.Mesh(new T.RingGeometry(r-w/2,r+w/2,200,1,from,to-from),new T.MeshBasicMaterial({color,transparent:true,opacity,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}))
+ const m=new G.Body(G.annulus(r-w/2,r+w/2,200,1,from,to-from),new G.Flat({color,transparent:true,opacity,side:G.Both,depthWrite:false,blending:G.Add}))
  parent.add(m);return m
 }
 // The dock is only a few dozen pixels across in the planet view. Draw its
 // outline there and build the working machinery only on the first approach.
 export function shipyard(model){
- const root=new T.Group(),p=new Parts(1.5)
- root.scale.setScalar(.111);root.position.set(0,-1.35,.077)
+ const root=new G.Group(),p=new Parts(1.5)
+ root.scaling.setAll(.111);root.position.set(0,-1.35,.077)
  p.box(0,0,-.09,3.71,1.79,.25,iron)
  for(let j=-8;j<=8;j++)p.box(j*.214,0,.01,.2,1.64,.06,j%2?gray:dark)
  for(const s of [-1,1]){
@@ -109,12 +108,12 @@ export function shipyard(model){
    const {laser,sparks}=full
    laser.position.x=.16+.49*Math.sin(t*.73)
    sparks.rotation.x=.07*Math.sin(t*7)
-   sparks.material.opacity=.66+.33*Math.sin(t*16)
-   laser.children[0].material.opacity=1.7+.3*Math.sin(t*17)
+   sparks.surface.opacity=.66+.33*Math.sin(t*16)
+   laser.children[0].surface.opacity=1.7+.3*Math.sin(t*17)
  }}
 }
 function workingDock(model){
- const root=new T.Group(),p=new Parts(1.68),rnd=seeded(5674),shuttle=model.clone()
+ const root=new G.Group(),p=new Parts(1.68),rnd=seeded(5674),shuttle=model.duplicate()
  root.add(shuttle)
  shuttle.position.z=.48
  p.box(0,0,-.13,3.71,1.79,.23,dark)
@@ -179,7 +178,7 @@ function workingDock(model){
  const gantry=rail.mesh()
  gantry.rotation.y=Math.PI/2;gantry.position.set(-1.336,0,.38)
  root.add(gantry,p.mesh())
- const laser=new T.Group();root.add(laser)
+ const laser=new G.Group();root.add(laser)
  const effect=new Parts()
  for(let d of [-1,1]){
    const target=[0,d*.107,.636]
@@ -191,7 +190,7 @@ function workingDock(model){
  laser.add(effect.mesh())
  const particles=[]
  for(let j=0;j<90;j++) particles.push((rnd()-.45)*.23,(j%2?1:-1)*(.07+rnd()*.19),.636+rnd()**2*.22)
- const sparks=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(particles,3)),new T.PointsMaterial({color:0xffcc77,size:.014,transparent:true,opacity:.94,depthWrite:false,blending:T.AdditiveBlending}))
+ const sparks=new G.Points(new G.Shape().setAttribute('position',new G.Stream(particles,3)),new G.Flat({color:0xffcc77,size:.014,transparent:true,opacity:.94,depthWrite:false,blending:G.Add}))
  laser.add(sparks)
  laser.position.x=.11
  glow(root,[-1.34,0,.59],0x008aff,1.21,1.42)

@@ -1,14 +1,18 @@
 # 美术资源
 
-五张图均使用内置图像生成工具（ImageGen）从文字生成，未使用外部人物或现成游戏美术。实际入库的是为网页压缩的 WebP。下方保留原始英文提示词，提示词中的目标尺寸和最终交付尺寸可能不同。
+九张图均使用内置图像生成工具（ImageGen）从文字生成，未使用外部人物或现成游戏美术。实际入库的是为网页压缩的 WebP。下方保留原始英文提示词，提示词中的目标尺寸和最终交付尺寸可能不同。
 
 | 成品 | 实际像素 | 用途 |
 |---|---:|---|
 | [officers.webp](officers.webp) | 916 × 1717 | 指挥官档案、任命卡、剧情、编队、飞行技能 |
-| [nebula.webp](nebula.webp) | 1774 × 887 | 主菜单和飞行的星云背景 |
+| [nebula.webp](nebula.webp) | 1774 × 887 | 主菜单和母星远景背景 |
 | [planet.webp](planet.webp) | 1774 × 887 | 远景星球与航线预览 |
 | [rock.webp](rock.webp) | 512 × 512 | 小行星和岩面质感 |
 | [meadow.webp](meadow.webp) | 640 × 640 | 母星近地草甸和地面细节 |
+| [veil.webp](veil.webp) | 1774 × 887 | 碎星带与霜环的冷色星云 |
+| [cinder.webp](cinder.webp) | 1774 × 887 | 熔火星云与暗域的尘埃结构 |
+| [alloy.webp](alloy.webp) | 1254 × 1254 | 船体装甲、面板缝与金属粗糙度 |
+| [scutes.webp](scutes.webp) | 640 × 640 | 外星生物的鳞片、虹膜与熔岩裂纹 |
 
 ## 使用方式
 
@@ -51,4 +55,28 @@ Use case: production material texture for a near-field 3D deep-space asteroid in
 
 ```text
 Use case: production game material. Create a perfectly square, seamless, repeating aerial albedo texture of beautiful rolling meadow terrain as seen perfectly orthographically straight down from a high-flying aircraft, covering a patch of approximately 100 meters by 100 meters of flat ground. Designed as the lush temperate valley terrain under the city in a high-end sci-fi settlement game. The image is entirely a continuous carpet of grasses, small clumps of bushes and tiny low wild plants arranged in winding organic patches, fading into natural areas of exposed ochre earth and fine pale sandy gravel. A hint of tiny wildflowers. Variegated soft jade and fresh olive green grasses, fresh mint highlights and deep cool teal moss, luminous moss golden-green highlights like a lush temperate summer field. Beautiful naturalistic, realistic fine detail, clean and pleasing, with exceptional small-scale texture across the surface. No obvious centre or vignette. Terrain detail from fine grass to broad patches approx. 10%-20% width. Even diffuse illumination across the entire frame, sunless, no directional shadows. Seamless tileability essential with NO visible borders. NO trees, no large objects, no cliffs, no paths or roads, no man-made objects, no structures, no people, no vehicles, no clouds or fog or skies, no water, no symbols, letters, text, grid or UI. Render as the finished usable ground texture itself, filling the entire artboard edge to edge.
+```
+
+### veil.webp
+
+```text
+Use case: photorealistic-natural. Create a single premium 2:1 WIDE equirectangular deep interstellar sky environment panorama texture for an original realistic science fiction spacecraft simulator. Seen in space, all-sky astrophotography, pitch black midnight blue empty space punctuated by lots of EXTREMELY FINE pinprick stars. A gorgeous narrow oblique Milky Way arc, intricate photoreal East Veil Nebula wispy folding clouds across the middle. Sculptural filaments of soft silver and muted champagne dust on left, changing to a rich cyan teal emission nebula on the right. Tangled billowing ebony extinction lanes with very fine luminous edges, tiny sparkling embedded star nurseries. One concentration of incredibly detailed iridescent ivory tendrils near 55% from left, just above horizontal center. No dominant star or center focal point. Extraordinary microcontrast and depth, restrained luminance, breathtaking but physically believable. Big sinuous S bend of nebula surrounded by dark negative space, 70% black. No planets, no horizon or ground, no rocks, no foreground, no space ships or figures, no sun, no giant spiral galaxy, no lens flares, no typography or graphic elements, no watermarks, no borders. Left and right edges both deep nearly black navy fade with only pinpricks. Top and bottom dark. Pure panoramic game texture.
+```
+
+### cinder.webp
+
+```text
+Use case: photorealistic-natural. One wide seamless panoramic equirectangular 2:1 distant nebula SKY TEXTURE. Ultra-detailed astrophotography inspired by supernova remnants photographed by advanced space telescopes. Asymmetrical, vast cosmic distance. Dense pitch black star fields of incredibly tiny uneven pinpricks. From lower left to upper right, dramatic diagonal billowing cliffs of dark red, rust and carmine hydrogen dust with sculptural narrow golden and pale peach luminous filamentary edges framing the birthing stars. A haunting salmon-red occulting wave at x=39% y=47%, pockets of blue-violet star clusters, unearthly indigo dark dust across right. Many layers of subtle velvet shadow, dramatic, luxurious, physically plausible fine detail, 65 percent dark near-black negative space. No large suns. No black hole or spiral, no planets, no foreground, no ground, no horizon, no asteroids, no ships or human figures, no lens flares, no text, no border. No central object. The leftmost and rightmost 8 percent of the frame have to be almost black with some scattered stars, as for a seamlessly wrapping skybox, same for top and bottom.
+```
+
+### alloy.webp
+
+```text
+Generate a seamless square PBR basecolor TEXTURE TILE, orthographic flat top-down, high-end realistic far future exploration spacecraft skin. Full frame flush level alloy surface subdivided into asymmetric LARGE ceramic white hull panels and a few small repeating inspection hatch covers with tiny detailed hex bolts, charcoal hairline seams, few dark recessed vents and microscopic traces of grime, slight scuffs, edge wear and hairline scratches. Ceramic armor panels with clipped corners and mostly straight long borders arranged mainly along horizontal axis. Touches of engineering details like very small notches and inset latches in the metal. Subtle and restrained. 85% smooth unbroken porcelain pale grey areas. Soft perfectly diffuse ambient light, no directional cast shadow and no gradients. Neutral monochrome pale silver-white with subtle different value panels. Simple and believable industrial design. Approximately 5-8 horizontal rows of panels span entire tile, with an occasional small line of slits, not a busy pattern. Texture runs to all edges, repeatable tile. NO text, letters, numbers or stencils, no center symbol, no decals or logo, no light source, no perspective, no surrounding space, NO borders, no symmetry. Pure orthographic photographic material map.
+```
+
+### scutes.webp
+
+```text
+A pure seamless tileable material TEXTURE, square, extreme close-up of realistic pearlescent aquatic creature skin filling frame edge to edge, a monochromatic silvery gray PBR skin albedo. Broad organically varying pattern of tightly fitted small irregular rounded hexagonal scales arranged in slightly curved horizontal rows like a magnificent ocean reptile's skin. Rich wrinkles, natural subdivisions, fine network of crevices, scattered freckles, color variations, some groups of smaller and some larger smoother scales. Many scales, about 36 across. Matte even lighting, minimal shadows, subtle gloss. Medium-dark grey to pale grey tonal range. Professional video game texture atlas, flat orthographic surface. No prominent raised sharp edges. NO limbs, no face, no eye, no readable creature silhouette, no background, no type, no border or graphic elements or other objects.
 ```

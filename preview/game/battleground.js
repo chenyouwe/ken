@@ -1,11 +1,11 @@
 import {monument} from './landmarks.js'
-import * as T from 'three'
+import * as G from '../render/index.js'
 import {Parts,glow,iron,gray,amber,cyan,white} from '../machinery.js'
 import {createBase} from './city.js'
 import {TOWN} from './terrain.js'
 import {EDGE} from './layout.js'
 import {meadowTexture} from './textures.js'
-import {cityMaterial,setLight,aimShadow,light,releaseDistrict} from './materials.js'
+import {cityMaterial,setLight,aimShadow,light} from './materials.js'
 import {units,supports,RING} from './siege.js'
 // The field of an assault: a whole base on open ground, seen from above.
 // Everything is drawn in city blocks inside one group at the city's scale.
@@ -23,13 +23,13 @@ function shape(type){
   return shapes[type]=p.mesh(cityMaterial)
 }
 export function createBattleground(fleetModels){
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.004,2),field=new T.Group(),live=new T.Group()
-  scene.background=new T.Color(0x8194a0);field.scale.setScalar(TOWN);scene.add(field);field.add(live)
+  const scene=new G.Stage(),camera=new G.Lens(38,1,.004,2),field=new G.Group(),live=new G.Group()
+  scene.background=G.rgb(0x8194a0);field.scaling.setAll(TOWN);scene.add(field);field.add(live)
   const turf=!!document.getElementById('meadowMap')
-  const earth=new T.Mesh(new T.CircleGeometry(90,64),new T.ShaderMaterial({
+  const earth=new G.Body(G.disc(90,64),new G.Surface({
     uniforms:{meadow:{value:turf?meadowTexture():null},radius:{value:RING}},
     defines:turf?{MEADOW:1}:{},
-    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projection*worldView*vec4(position,1.);}',
     fragmentShader:`uniform sampler2D meadow;uniform float radius;varying vec2 p;float h(vec2 v){v=fract(v*vec2(.1031,.1130));v+=dot(v,v.yx+33.33);return fract((v.x+v.y)*v.x*43.7);}
     float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){float a=n(p*.11)*.6+n(p*.35)*.3+n(p*2.1)*.1,b=n(p*.07+9.);vec3 c=mix(vec3(.23,.29,.17),vec3(.42,.36,.24),smoothstep(.35,.7,b));c*=.72+.55*a;c+=.05*n(p*9.);
@@ -47,19 +47,17 @@ export function createBattleground(fleetModels){
     gl_FragColor=vec4(mix(c,vec3(.5,.58,.62),smoothstep(26.,85.,d)),1.);}`}))
   earth.position.z=-.03;field.add(earth)
   // The landing ring: the only place craft may arrive.
-  const ring=new T.Mesh(new T.RingGeometry(RING-.12,RING+.12,96),new T.MeshBasicMaterial({color:0x7fd6ff,transparent:true,opacity:.55,depthWrite:false}));ring.position.z=.06;field.add(ring)
-  const bar=new T.BoxGeometry(1,.05,.05),hot=new T.MeshBasicMaterial({color:0x9fe8ff}),foe=new T.MeshBasicMaterial({color:0xff8a4a}),mend=new T.MeshBasicMaterial({color:0x7dff9a}),beams=[]
-  const plain=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false})
+  const ring=new G.Body(G.annulus(RING-.12,RING+.12,96),new G.Flat({color:0x7fd6ff,transparent:true,opacity:.55,depthWrite:false}));ring.position.z=.06;field.add(ring)
+  const bar=G.block(1,.05,.05),hot=new G.Flat({color:0x9fe8ff}),foe=new G.Flat({color:0xff8a4a}),mend=new G.Flat({color:0x7dff9a}),beams=[]
+  const plain=(color,opacity=1)=>new G.Flat({color,transparent:opacity<1,opacity,depthTest:false})
   let base=null,craft=new Map(),bars=new Map(),ruins=new Map(),blasts=[],marks=[],size=[1,1],last=0
   function removeCraft(c){
-    c.g.remove(c.m) // shared airframe
-    live.remove(c.g);releaseDistrict(c.g)
+    c.g.dispose()
   }
   function clear(){
-    if(base){field.remove(base.root);base.dispose();base=null}
+    if(base){base.dispose();base.root.dispose();base=null}
     for(const c of craft.values())removeCraft(c)
-    for(const beam of beams)live.remove(beam) // shared beam geometry and materials
-    releaseDistrict(live);live.clear()
+    live.clear()
     craft.clear();bars.clear();ruins.clear();blasts=[];marks=[];beams.length=0
   }
   function reset(){
@@ -72,41 +70,41 @@ export function createBattleground(fleetModels){
     const [w,h]=size,tall=w<h;camera.aspect=w/h
     // The ring has to fit across a phone and above the command bar.
     const v=Math.tan(19*Math.PI/180),free=tall?1:1-Math.min(330,w*.42)/w,d=(RING+(tall?1:2))*Math.max(1/(v*camera.aspect*free),1/v*(tall?.7:.92))*TOWN,a=tall?1.12:.98
-    camera.position.set(0,-Math.cos(a)*d,Math.sin(a)*d);camera.up.set(0,0,1);camera.lookAt(0,0,0)
-    camera.setViewOffset(w,h,tall?0:Math.min(330,w*.42)/2,h*(tall?.075:-.03),w,h);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    camera.position.set(0,-Math.cos(a)*d,Math.sin(a)*d);camera.upVector.set(0,0,1);camera.aim(G.V3.Zero())
+    camera.offset(w,h,tall?0:Math.min(330,w*.42)/2,h*(tall?.075:-.03));camera.projectLens();camera.getViewMatrix(true)
   }
   function blast(x,y,z,color,wide,time){const s=glow(live,[x,y,z],color,wide);blasts.push({s,wide,time,age:0})}
   function update({siege:g},t){
     const dt=last?Math.min(.1,t-last):.016;last=t
-    setLight([0,0,1]);aimShadow(new T.Quaternion());light.clock.value=t
+    setLight([0,0,1]);aimShadow(new G.Quaternion());light.clock.value=t
     const down=new Set(g.targets.filter(b=>b.hp<=0).map(b=>b.id))
     base.update({buildings:g.targets.map(b=>b.look?{...b,kind:b.look}:b),jobs:[],gates:[],ships:[],now:0,aims:Object.fromEntries(g.targets.filter(b=>b.kind===9).map(b=>[b.id,b.aim]))},null,t,down)
-    ring.material.opacity=g.started?.28:.4+.25*Math.sin(t*3)
+    ring.surface.opacity=g.started?.28:.4+.25*Math.sin(t*3)
     for(const b of g.targets){
       let m=bars.get(b.id)
-      if(!m){m=new T.Group();m.add(new T.Mesh(new T.PlaneGeometry(2.3,.24),plain(0x0b0f14,.8)),new T.Mesh(new T.PlaneGeometry(2.2,.16),plain(b.heart?0xffd257:0xff7a5c)));m.children.forEach((c,i)=>c.renderOrder=20+i)
-        if(b.heart){const star=new T.Mesh(new T.CircleGeometry(.34,5),plain(0xffd257));star.position.y=.55;star.renderOrder=22;m.add(star)}
+      if(!m){m=new G.Group();m.add(new G.Body(G.sheet(2.3,.24),plain(0x0b0f14,.8)),new G.Body(G.sheet(2.2,.16),plain(b.heart?0xffd257:0xff7a5c)));m.children.forEach((c,i)=>c.alphaIndex=20+i)
+        if(b.heart){const star=new G.Body(G.disc(.34,5),plain(0xffd257));star.position.y=.55;star.alphaIndex=22;m.add(star)}
         m.position.set(b.x,b.y-.2,b.kind===5?4.6:2.7);live.add(m);bars.set(b.id,m)}
-      m.quaternion.copy(camera.quaternion);m.visible=b.hp>0&&(b.hp<b.max||b.heart)
-      const k=Math.max(.001,b.hp/b.max);m.children[1].scale.x=k;m.children[1].position.x=-1.1*(1-k)
+      m.orientation.copyFrom(camera.orientation);m.visible=b.hp>0&&(b.hp<b.max||b.heart)
+      const k=Math.max(.001,b.hp/b.max);m.children[1].scaling.x=k;m.children[1].position.x=-1.1*(1-k)
       if(b.off>g.time&&b.hp>0&&Math.sin(t*20+b.id)>.6)blast(b.x,b.y,1.8,0x7fb8ff,1.4,.18)
-      if(b.hp<=0&&!ruins.has(b.id)){const smoke=[0,1,2].map(i=>glow(live,[b.x,b.y,.6+i*.7],0x4a4038,1.8+i*.7,1.8+i*.7,.5));for(const s of smoke)s.material.blending=T.NormalBlending;ruins.set(b.id,smoke)}
+      if(b.hp<=0&&!ruins.has(b.id)){const smoke=[0,1,2].map(i=>glow(live,[b.x,b.y,.6+i*.7],0x4a4038,1.8+i*.7,1.8+i*.7,.5));for(const s of smoke)s.surface.blending=G.Over;ruins.set(b.id,smoke)}
     }
-    for(const [id,smoke] of ruins)smoke.forEach((s,i)=>{const k=(t*.35+i/3+id*.17)%1;s.position.z=.4+k*3.2;s.material.opacity=.42*(1-k)*Math.min(1,k*5)})
+    for(const [id,smoke] of ruins)smoke.forEach((s,i)=>{const k=(t*.35+i/3+id*.17)%1;s.position.z=.4+k*3.2;s.surface.opacity=.42*(1-k)*Math.min(1,k*5)})
     for(const [id,c] of craft)if(!g.units.some(u=>u.id===id)){removeCraft(c);craft.delete(id)}
     for(const u of g.units){
       if(!craft.has(u.id)){
-        const o=new T.Group(),m=shape(u.type).clone();m.scale.setScalar(SIZE[u.type]);o.add(m);glow(o,[-SIZE[u.type],0,0],0x6fd0ff,SIZE[u.type]*1.5)
-        const life=new T.Mesh(new T.PlaneGeometry(1,.12),plain(0x7dff9a));life.renderOrder=21;life.position.z=SIZE[u.type]+.4;o.add(life);live.add(o);craft.set(u.id,{g:o,m,life})
+        const o=new G.Group(),m=shape(u.type).duplicate();m.scaling.setAll(SIZE[u.type]);o.add(m);glow(o,[-SIZE[u.type],0,0],0x6fd0ff,SIZE[u.type]*1.5)
+        const life=new G.Body(G.sheet(1,.12),plain(0x7dff9a));life.alphaIndex=21;life.position.z=SIZE[u.type]+.4;o.add(life);live.add(o);craft.set(u.id,{g:o,m,life})
       }
       const c=craft.get(u.id);c.g.position.set(u.x,u.y,HIGH[u.type]+.14*Math.sin(t*2.6+u.phase));c.m.rotation.z=u.turn;c.m.rotation.x=.12*Math.sin(t*2+u.phase)
-      c.life.visible=u.hp<u.max;c.life.quaternion.copy(camera.quaternion);c.life.scale.x=Math.max(.01,u.hp/u.max)
+      c.life.visible=u.hp<u.max;c.life.orientation.copyFrom(camera.orientation);c.life.scaling.x=Math.max(.01,u.hp/u.max)
     }
     const top=o=>o.type?[o.x,o.y,HIGH[o.type]]:[o.x,o.y,o.kind===9?1.6:o.kind===5?3.6:1]
     g.shots.forEach((s,i)=>{
-      if(!beams[i]){beams[i]=new T.Mesh(bar,hot);live.add(beams[i])}
-      const m=beams[i];m.visible=s.mend||Math.sin(t*28+i*2.3)>-.15;m.material=s.mend?mend:s.foe?foe:hot
-      const a=new T.Vector3(...top(s.from)),d=new T.Vector3(...top(s.to)).sub(a);m.position.copy(a).addScaledVector(d,.5);m.scale.set(d.length(),1,1);m.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),d.normalize())
+      if(!beams[i]){beams[i]=new G.Body(bar,hot);live.add(beams[i])}
+      const m=beams[i];m.visible=s.mend||Math.sin(t*28+i*2.3)>-.15;m.surface=s.mend?mend:s.foe?foe:hot
+      const a=new G.V3(...top(s.from)),d=new G.V3(...top(s.to)).subtractInPlace(a);m.position.copyFrom(a).addScaledVector(d,.5);m.scaling.set(d.length(),1,1);G.Quaternion.FromUnitVectorsToRef(new G.V3(1,0,0),d.normalize(),m.orientation)
     })
     for(let i=g.shots.length;i<beams.length;i++)beams[i].visible=false
     for(const e of g.fresh?.splice(0)??[]){
@@ -116,12 +114,16 @@ export function createBattleground(fleetModels){
       if(e.type==='strike'){blast(e.x,e.y,1,0xcfefff,supports.strike.radius*3.4,.8);blast(e.x,e.y,5,0x9fe8ff,3,.5)}
     }
     // A circle on the ground counts down to each orbital strike.
-    while(marks.length<g.drops.length){const m=new T.Mesh(new T.RingGeometry(supports.strike.radius-.12,supports.strike.radius,48),plain(0xffd257,.9));m.renderOrder=19;live.add(m);marks.push(m)}
-    marks.forEach((m,i)=>{const d=g.drops[i];m.visible=!!d;if(d){m.position.set(d.x,d.y,.2);m.scale.setScalar(Math.max(.15,(d.at-g.time)/supports.strike.delay))}})
-    blasts=blasts.filter(b=>{b.age+=dt;const k=b.age/b.time;if(k>=1){live.remove(b.s);b.s.material.dispose();return false}b.s.scale.setScalar(b.wide*(.3+.7*k));b.s.material.opacity=1-k;return true})
+    while(marks.length<g.drops.length){const m=new G.Body(G.annulus(supports.strike.radius-.12,supports.strike.radius,48),plain(0xffd257,.9));m.alphaIndex=19;live.add(m);marks.push(m)}
+    marks.forEach((m,i)=>{const d=g.drops[i];m.visible=!!d;if(d){m.position.set(d.x,d.y,.2);m.scaling.setAll(Math.max(.15,(d.at-g.time)/supports.strike.delay))}})
+    blasts=blasts.filter(b=>{b.age+=dt;const k=b.age/b.time;if(k>=1){b.s.dispose();return false}b.s.scaling.setAll(b.wide*(.3+.7*k));b.s.surface.opacity=1-k;return true})
   }
-  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),0),point=new T.Vector3(),spot=new T.Vector2()
   return {scene,camera,reset,clear,update,resize(w,h){size=[w,h];frame()},
     // Screen point to ground, in city blocks.
-    ground(x,y){spot.set(x/size[0]*2-1,1-y/size[1]*2);ray.setFromCamera(spot,camera);return ray.ray.intersectPlane(plane,point)?{x:point.x/TOWN,y:point.y/TOWN}:null}}
+    ground(x,y){
+      const {origin,direction}=camera.ray(x,y,...size)
+      if(direction.z>=-.00001)return null
+      const t=-origin.z/direction.z
+      return {x:(origin.x+t*direction.x)/TOWN,y:(origin.y+t*direction.y)/TOWN}
+    }}
 }

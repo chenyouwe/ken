@@ -6,7 +6,7 @@ import {createSiege,stepSiege,deploy,call,resolve,autopilot,units,RING,LIMIT} fr
 import {createRival,rivalForce,might,stronghold,strongholds,challengers,storyDuels,ranks} from '../game/rivals.js'
 import {createVoyage,stepVoyage} from '../game/voyage.js'
 import {shipKit,refitCost,TOP} from '../game/refit.js'
-const rich=(level=12)=>{const c=createColony(null,0,7);c.found('city',[0,0,1]);Object.assign(c.state,{gold:1e9,power:1e9,peak:level,scouted:true});c.state.ships.push({kind:0,base:1});c.state.ores={belt:99,frost:99,ember:99,void:99};return {c,F:c.front,f:c.front.state}}
+const rich=(level=12)=>{const c=createColony(null,0,7);c.found('city',[0,0,1]);Object.assign(c.state,{gold:1e9,power:1e9,peak:level,launchGrant:true});c.state.ships.push({kind:0,base:1});c.state.ores={belt:99,frost:99,ember:99,void:99};return {c,F:c.front,f:c.front.state}}
 test('every chapter can be measured, is voiced by the cast, and never asks for a later level',()=>{
   const {F}=rich()
   assert.equal(chapters.length,30);assert.equal(new Set(chapters.map(c=>c.id)).size,30)

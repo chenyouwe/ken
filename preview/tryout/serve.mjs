@@ -4,12 +4,12 @@ import {createServer} from 'node:http'
 import {readFile,writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
-import {campaignAssets} from '../entry/assets.mjs'
+import {campaignAssets,hullAssets} from '../entry/assets.mjs'
 const root=new URL('../',import.meta.url),read=p=>readFile(new URL(p,root),'utf8')
 const [host='127.0.0.1',port='4610']=process.argv.slice(2)
 async function page(){
   const {outputFiles}=await build({entryPoints:[fileURLToPath(new URL('tryout/entry.js',root))],bundle:true,minify:true,write:false})
-  return await read('shell.html')+await campaignAssets()+await read('entry/menu.html')+await read('inspection.html')+'<script>'+outputFiles[0].text+'</script></html>'
+  return await read('shell.html')+await campaignAssets()+await hullAssets()+await read('entry/menu.html')+await read('inspection.html')+'<script>\n/*\n'+await read('BABYLON-LICENSE.txt')+'*/\n'+outputFiles[0].text+'</script></html>'
 }
 await page()
 createServer(async(q,r)=>{

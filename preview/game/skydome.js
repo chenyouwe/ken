@@ -1,158 +1,202 @@
-import * as T from 'three'
-import {glow,seeded,tau} from '../machinery.js'
-
+import * as G from '../render/index.js'
+import {seeded,tau} from '../machinery.js'
+import {lighting,lightGLSL} from './illumination.js'
 import {imageTexture} from './textures.js'
-// Use a single, embedded panorama. Sector lighting and rotation are uniforms,
-// so entering a sector doesn't compile or repaint six off-screen sky faces.
+
+// The star lives in the sky shader. Its disc and halo use the same direction
+// as highlights on the player's hull, ice, creatures and the planetary limb.
 const vertexShader=`
-varying vec3 n;
+varying vec3 local;
 void main(){
- n=position;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  local=position;
+  gl_Position=projection*worldView*vec4(position,1.);
 }`
-const backdrop=`
-varying vec3 n;
+const skyShader=lightGLSL+`
+varying vec3 local;
 uniform sampler2D pano;
-uniform float tilt,roll,flare;
-uniform vec3 skyTint,under;
+uniform float flare,zone;
+uniform vec3 skyTint,under,yaw;
 void main(){
- vec3 d=normalize(n);
- d.yz=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*d.yz;
- d.xz=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*d.xz;
- vec2 uv=vec2(fract(.635+atan(d.x,d.y)*.15915494),.5+asin(clamp(d.z,-1.,1.))*.31830989);
- vec3 dust=texture2D(pano,uv).rgb;
- float seam=smoothstep(0.,.048,min(uv.x,1.-uv.x));
- float lum=dot(dust,vec3(.25,.58,.17));
- vec3 cloud=mix(dust,vec3(lum),.56)*skyTint;
- gl_FragColor=vec4(under+cloud*mix(.0,.9,seam)+vec3(flare*.06,0.,0.),1.);
+  vec3 d=normalize(local),q=d;
+  q.yz=mat2(yaw.y,yaw.z,-yaw.z,yaw.y)*q.yz;
+  vec2 uv=vec2(fract(yaw.x+atan(q.x,q.y)*.15915494),.5+asin(clamp(q.z,-1.,1.))*.31830989);
+  vec3 dust=texture2D(pano,uv).rgb;
+  float wrap=smoothstep(.0,.034,min(uv.x,1.-uv.x));
+  vec3 fog=mix(dust,vec3(dot(dust,vec3(.32,.55,.13))),zone>2.5?.72:.19)*skyTint;
+  vec3 sky=under+fog*wrap;
+  float d2=max(0.,2.-2.*dot(d,keyDir)),r=sqrt(d2);
+  float glow=.00148/(.00195+d2);
+  float core=1.-smoothstep(.010,.012,r);
+  float streak=exp(-abs(d.z-keyDir.z)*632.)*glow;
+  float haze=.015/(.03+d2);
+  sky+=(keyLight*(.52*glow+.35*haze+1.21*streak)+core*vec3(1.6))*(zone>2.5?.23:1.);
+  sky+=vec3(.15,.018,.01)*flare;
+  gl_FragColor=vec4(sky,1.);
 }`
 const worldVertex=`
 varying vec3 normalW,eye;
 varying vec2 mapUV;
 void main(){
- mapUV=uv;
- normalW=mat3(modelMatrix)*normal;
- vec4 w=modelMatrix*vec4(position,1.);
- eye=cameraPosition-w.xyz;
- gl_Position=projectionMatrix*viewMatrix*w;
+  mapUV=uv;
+  normalW=mat3(world)*normal;
+  vec4 w=world*vec4(position,1.);
+  eye=cameraPosition-w.xyz;
+  gl_Position=projection*view*w;
 }`
-const surface=`
+// Two frequencies of one atlas supply the low relief and cloud field.
+// Moving the cloud plane independently keeps shadows anchored to its folds.
+const surface=lightGLSL+`
 uniform sampler2D topo;
 uniform float spin,zone;
 varying vec3 normalW,eye;
 varying vec2 mapUV;
+float luma(vec3 c){return dot(c,vec3(.28,.59,.13));}
 void main(){
- vec3 n=normalize(normalW),v=normalize(eye),l=normalize(vec3(.78,-.14,.63));
- float light=dot(n,l),rim=1.-max(0.,dot(n,v)),day=smoothstep(-.16,.68,light);
- vec2 uv=vec2(fract(mapUV.x+spin),mapUV.y);
- vec3 land=texture2D(topo,uv).rgb;
- float rock=dot(land,vec3(.30,.59,.11));
- vec3 surf=land,air=vec3(.16,.56,1.1),heat=vec3(0.);
- if(zone>.5&&zone<1.5){
-   float y=uv.y+.02*(rock-.5);
-   float swirls=.28*sin(133.*y)+.12*sin(403.*y)+.48*sin(44.*y)+.1*sin(855.*y);
-   surf=mix(vec3(.1,.27,.41),vec3(.76,.98,1.),.58+swirls*.28+rock*.17);
-   air=vec3(.27,.84,.99);
- }else if(zone>1.5&&zone<2.5){
-   float lava=1.-smoothstep(.025,.14,abs(rock-.42));
-   surf=mix(vec3(.13,.06,.05),vec3(.66,.22,.09),rock);
-   heat=vec3(1.,.23,.025)*pow(lava,2.)*.84;
-   air=vec3(1.,.31,.09);
- }else if(zone>2.5){
-   surf=vec3(.04,.024,.085)*rock;
-   air=vec3(.76,.34,1.);
- }
- vec3 col=surf*(.055+day*.84)*(.86+.32*max(0.,light))+heat;
- col+=air*(.28*pow(rim,2.8)+.81*pow(rim,8.))*(.19+.93*day);
- col+=vec3(.57,.84,1.)*pow(rim,19.)*day;
- gl_FragColor=vec4(col,1.);
+  vec3 n=normalize(normalW),v=normalize(eye);
+  float mu=dot(n,keyDir),rim=1.-clamp(dot(n,v),0.,1.);
+  float day=smoothstep(-.29,.24,mu);
+  float reflected=max(.0,dot(n,normalize(vec3(-.72,-.61,.65))));
+  vec2 st=vec2(fract(mapUV.x+spin),mapUV.y);
+  vec3 land=texture2D(topo,st,.45).rgb;
+  float h=luma(land);
+  vec2 uv=vec2(fract(st.x*2.-spin*.24+.17),.09+st.y*.82);
+  vec3 curl=texture2D(topo,uv,1.28).rgb;
+  float f=luma(curl);
+  vec3 terrain=land,air=vec3(.18,.57,1.25),fire=vec3(0.);
+  float water=0.;
+  if(zone<.5){
+    water=smoothstep(.06,.24,land.b-land.r);
+    float cloud=smoothstep(.41,.88,f)*.82;
+    terrain=mix(land*vec3(.86,.94,1.),vec3(.92,.97,1.),cloud);
+    float light=pow(max(.0,dot(reflect(-keyDir,n),v)),44.);
+    fire=light*(1.-cloud)*water*vec3(.79,.81,.79);
+    fire+=vec3(.96,.52,.21)*(1.-day)*smoothstep(.64,.76,f)*.19*(1.-water);
+  }else if(zone<1.5){
+    float latitude=st.y+.019*(h-.4)+.006*(f-.31);
+    float storms=.36*sin(102.*latitude)+.11*sin(378.*latitude)+.49*sin(36.*latitude)+.24*sin(19.*latitude);
+    terrain=mix(vec3(.07,.18,.34),vec3(.79,.94,1.),.39+.32*storms+.35*h);
+    terrain+=vec3(.18,.22,.21)*f;
+    terrain=mix(terrain,vec3(.71,.72,.62),.22*smoothstep(.44,.79,storms));
+    air=vec3(.20,.81,1.);
+  }else if(zone<2.5){
+    // Molten coastlines and slower, cooler ash clouds. Filter the terminator
+    // and distant lava channels to avoid a flickering horizon in motion.
+    float heat=.63*h+.37*f;
+    float fissure=abs(heat-.375);
+    float pixel=min(.09,fwidth(heat)*.63);
+    float melt=1.-smoothstep(.007,.106+pixel,fissure);
+    float cloud=smoothstep(.42,.81,f);
+    terrain=mix(vec3(.164,.078,.095),vec3(.58,.34,.23),h);
+    fire=vec3(1.12,.39,.073)*melt*melt*(.26+.66*f)*(1.-pixel*4.);
+    fire+=vec3(.48,.102,.035)*smoothstep(.11,.67,heat);
+    fire=mix(fire,vec3(.21,.102,.124),cloud*.86);
+    air=vec3(1.12,.35,.083);
+  }else{
+    float ocean=smoothstep(.09,.17,land.b-land.r);
+    terrain=mix(vec3(.074,.028,.13),vec3(.34,.24,.50),h);
+    fire=vec3(.30,.092,.70)*pow(f,4.)+vec3(.38,.21,.74)*(.04+.08*ocean);
+    air=vec3(.58,.27,1.12);
+  }
+  vec3 ambient=vec3(.084,.082,.103)+skyLight*(.15+.66*reflected);
+  vec3 col=terrain*(ambient+(.28+.63*max(0.,mu))*day*keyLight)+fire;
+  col+=air*(.015+.045*reflected)*(.6+.4*rim);
+  float terminator=1.-smoothstep(.0,.34,abs(mu));
+  col+=vec3(.94,.37,.10)*terminator*.12*step(zone,.5);
+  col+=air*(.28*pow(rim,2.8)+.84*pow(rim,8.))*(.18+.87*day);
+  col+=keyLight*pow(rim,19.)*day*.53;
+  gl_FragColor=vec4(col,1.);
 }`
-const rings=`
+const rings=lightGLSL+`
 uniform float zone;
-varying vec3 n;
+varying vec3 local;
 void main(){
- float r=length(n.xy),p=(r-1.21)/.98;
- float a=.46+.18*sin(r*62.)+.09*sin(r*350.)+.12*cos(r*149.);
- a*=smoothstep(.0,.06,p)*(1.-smoothstep(.83,1.,p))*(.12+.88*smoothstep(.011,.023,abs(p-.51)));
- vec3 c=zone>2.5?mix(vec3(1.,.66,.39),vec3(.54,.21,1.),p):mix(vec3(.78,.91,1.),vec3(.32,.54,.72),p);
- gl_FragColor=vec4(c,a*(.37+.63*smoothstep(-.7,.17,n.x)));
+  float r=length(local.xy),u=(r-1.19)/1.11;
+  float a=.41+.09*sin(r*64.)+.09*cos(r*129.);
+  a+=.085*sin(r*354.)*(1.-smoothstep(.003,.017,fwidth(r)));
+  a*=smoothstep(.0,.11,u)*(1.-smoothstep(.76,1.,u));
+  a*=.18+.82*smoothstep(.012,.032,abs(u-.58));
+  a*=.37+.63*smoothstep(.003,.015,abs(u-.26));
+  vec3 c=zone>2.5?mix(vec3(.99,.65,.41),vec3(.49,.24,1.),u):mix(vec3(.88,.97,1.),vec3(.34,.52,.67),u);
+  gl_FragColor=vec4(c,a*(.25+.75*smoothstep(-.82,.35,local.x)));
 }`
-// The planet is viewed from space. Only the thin visible limb needs
-// atmospheric shading, so put one annulus at the tangent to the sphere.
 const atmos=`
-varying vec3 n;
+varying vec3 local;
 uniform vec3 rim;
 void main(){
- float height=max(0.,length(n.xy)-.998);
- float a=exp(-height*56.)*(1.-smoothstep(.042,.096,height));
- gl_FragColor=vec4(rim,.48*a);
+  float h=max(.0,length(local.xy)-.998);
+  float a=.55*exp(-h*86.)+.12*exp(-h*22.);
+  gl_FragColor=vec4(rim,a*(1.-smoothstep(.045,.128,h)));
 }`
 const zones={
-  belt:[[.78,1.05,1.18],[.008,.02,.051],-.04,0x459bff],
-  frost:[[.84,1.4,1.62],[.012,.028,.061],.7,0x93faff],
-  ember:[[1.88,.63,.3],[.047,.012,.018],-1.3,0xff5a21],
-  void:[[.8,.4,1.4],[.012,.006,.036],-2.15,0x9860ff]
+  belt:[[.62,.85,1.04],[.011,.027,.063],.47,.10,0x439bff],
+  frost:[[.56,.91,1.21],[.012,.032,.075],.782,.044,0x8ffaff],
+  ember:[[1.44,1.14,.87],[.048,.009,.019],.51,.11,0xff5e22],
+  void:[[1.04,.51,1.67],[.025,.009,.065],.64,.18,0x9860ff]
 }
 export function createSky(scene){
-  const sky=new T.Group(),system=new T.Group()
+  const sky=new G.Group('firmament'),system=new G.Group('planet')
   scene.add(sky,system)
-  const uniforms={pano:{value:imageTexture('deepSky')},topo:{value:imageTexture('farWorld')},tilt:{value:0},roll:{value:0},flare:{value:0},
-    skyTint:{value:new T.Vector3()},under:{value:new T.Vector3()},rim:{value:new T.Color()},zone:{value:0},spin:{value:0}}
-  const dome=new T.Mesh(new T.BoxGeometry(440,440,440),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader,fragmentShader:backdrop}))
-  dome.renderOrder=-30
+  const zone={value:0},spin={value:0},flare={value:0}
+  const skyTint={value:new G.V3()},under={value:new G.V3()},yaw={value:new G.V3()},rim={value:G.rgb()}
+  const skySkin=new G.Surface({name:'stellar veil',side:G.Inside,depthWrite:false,vertexShader,fragmentShader:skyShader,
+    uniforms:{...lighting,pano:{value:imageTexture('veilMap')},skyTint,under,yaw,flare,zone}})
+  const dome=new G.Body(G.block(440,440,440),skySkin)
+  // Draw opaque surfaces first. Early depth rejection then skips the sky
+  // texture and trigonometry behind the planet, hull and asteroids.
+  dome.alphaIndex=1200
   const r=seeded(8021),pos=[],tint=[]
-  for(let i=0;i<3100;i++){
-    const z=r()*2-1,a=r()*tau,d=270*Math.sqrt(1-z*z),b=.12+r()**3*.83
+  for(let i=0;i<1900;i++){
+    const z=r()*2-1,a=r()*tau,d=270*Math.sqrt(1-z*z),b=.17+r()**4*.73
     pos.push(d*Math.cos(a),d*Math.sin(a),270*z)
-    tint.push(b*(i%7?.66:1),b*.85,b*(i%7?1:.56))
+    tint.push(b*(i%7?.68:1),b*.88,b*(i%7?1:.59))
   }
-  const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pos,3)).setAttribute('color',new T.Float32BufferAttribute(tint,3)),
-    new T.PointsMaterial({size:1.24,sizeAttenuation:false,vertexColors:true,depthWrite:false,transparent:true,blending:T.AdditiveBlending}))
-  stars.renderOrder=-25
+  const stars=new G.Points(new G.Shape().channel('position',pos,3).channel('ink',tint,3),
+    new G.Flat({size:1.35,sizeAttenuation:false,vertexColors:true,depthWrite:false,transparent:true,blending:G.Add}))
+  stars.alphaIndex=-25
   sky.add(stars,dome)
-  const sun=new T.Group();sky.add(sun)
-  glow(sun,[0,0,0],0xffebce,20,20,1.8)
-  glow(sun,[0,0,0],0x9bdfff,112,112,.49)
-  glow(sun,[0,0,0],0xaee5ff,126,1.5,.55)
-  const sphere=new T.SphereGeometry(1,48,28)
-  const world=new T.Mesh(sphere,new T.ShaderMaterial({uniforms,vertexShader:worldVertex,fragmentShader:surface}))
-  const halo=new T.Mesh(new T.RingGeometry(.985,1.098,112),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:atmos,depthWrite:false,transparent:true,blending:T.AdditiveBlending}))
-  const radial=new T.Vector3(),pole=new T.Vector3(0,0,1)
-  const band=new T.Mesh(new T.RingGeometry(1.21,2.19,120),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:rings,side:T.DoubleSide,depthWrite:false,transparent:true}))
-  band.material.forceSinglePass=true
-  system.add(world,halo,band)
-  const far=new T.Vector3(),low=new T.Vector3()
+  const topo=imageTexture('farWorld')
+  topo.wrapU=G.repeat
+  const planet=new G.Body(G.ball(1,56,28),new G.Surface({name:'hemispheres',uniforms:{...lighting,topo:{value:topo},spin,zone},
+    vertexShader:worldVertex,fragmentShader:surface}))
+  const halo=new G.Body(G.annulus(.978,1.13,128),new G.Surface({uniforms:{rim},vertexShader,fragmentShader:atmos,
+    depthWrite:false,transparent:true,blending:G.Add}))
+  const band=new G.Body(G.annulus(1.19,2.30,128),new G.Surface({uniforms:{zone},vertexShader,fragmentShader:rings,
+    side:G.Both,depthWrite:false,transparent:true}))
+  system.add(planet,halo,band)
+  const radial=new G.V3(),pole=new G.V3(0,0,1),far=new G.V3(),low=new G.V3()
+  let tilt=0,offset=0
   return {
-    settle(zone){
-      const [sky,base,roll,rim]=zones[zone]
-      uniforms.skyTint.value.set(...sky)
-      uniforms.under.value.set(...base)
-      uniforms.roll.value=roll
-      uniforms.zone.value=Object.keys(zones).indexOf(zone)
-      uniforms.rim.value.setHex(rim)
-      band.visible=zone==='frost'||zone==='void'
-      band.rotation.set(zone==='frost'?.38:-.28,.32,-.2)
-      sun.visible=zone!=='void'
+    settle(id){
+      const [tint,base,azimuth,height,edge]=zones[id]
+      skyTint.value.set(...tint)
+      under.value.set(...base)
+      offset=azimuth;tilt=height
+      zone.value=Object.keys(zones).indexOf(id)
+      skySkin.replaceMap('pano',imageTexture(zone.value<2?'veilMap':'cinderMap'))
+      rim.value.copyFrom(G.rgb(edge))
+      band.visible=id==='frost'||id==='void'
+      band.angles(id==='frost'?.10:-.43,.35,-.19)
     },
-    update(camera,k,t,flash,eco){
-      stars.geometry.setDrawRange(0,eco?1100:3100)
-      sky.position.copy(camera.position)
-      uniforms.tilt.value=(1-k)*1.11+.062
-      uniforms.flare.value=flash
-      uniforms.spin.value=.12+t*.0009
-      sun.position.set(65,182,-110+146*k)
-      const side=uniforms.zone.value===2?1:-1
-      low.set(16*side,28,-98);far.set(35*side,136,-52)
-      system.position.lerpVectors(low,far,k).addScaledVector(camera.position,.66+.27*k)
-      system.scale.setScalar((28+17*k)*(band.visible?.71:1))
-      world.rotation.x=.9+.64*k
-      world.rotation.y=.28
+    update(camera,k,t,flash,eco,catalogue=false){
+      stars.shape.setDrawRange(0,eco?760:1900)
+      sky.position.copyFrom(camera.position)
+      const a=(1.-k)*1.16+tilt
+      yaw.value.set(offset,Math.cos(a),Math.sin(a))
+      flare.value=flash
+      spin.value=.117+t*.00068
+      const side=zone.value===2?1:-1
+      low.set(18*side,28,-102)
+      if(catalogue)far.set((camera.aspect<1?44:87)*side,134,-91)
+      else far.set((camera.aspect<1?35:53)*side,134,-55)
+      system.position.lerpVectors(low,far,k).addScaledVector(camera.position,.67+.24*k)
+      system.scaling.setAll((26+22*k)*(band.visible?.77:1)*(catalogue?.73:1))
+      planet.angles(1.19+.52*k,.29,.24)
       radial.subVectors(camera.position,system.position)
-      const ratio=system.scale.x/radial.length()
+      const ratio=system.scaling.x/radial.length()
       radial.normalize()
-      halo.position.copy(radial).multiplyScalar(ratio)
-      halo.quaternion.setFromUnitVectors(pole,radial)
-      halo.scale.setScalar(Math.sqrt(Math.max(.01,1-ratio*ratio)))
+      halo.position.copyFrom(radial).scaleInPlace(ratio)
+      G.Quaternion.FromUnitVectorsToRef(pole,radial,halo.orientation)
+      halo.scaling.setAll(Math.sqrt(Math.max(.01,1-ratio*ratio)))
     }
   }
 }

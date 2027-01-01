@@ -38,7 +38,17 @@ export function createVisor(){
         pen.save();pen.translate(x,y);pen.rotate(a);pen.fillStyle=color;pen.beginPath();pen.moveTo(s,0);pen.lineTo(-s*.6,s*.75);pen.lineTo(-s*.25,0);pen.lineTo(-s*.6,-s*.75);pen.fill();pen.restore()
       }
       // Name tags stay clear of the title, the radar and the frame.
-      const name=(s,x,y,color)=>text(s,Math.max(70,Math.min(w-70,x)),Math.max(wide?100:138,y),color)
+      const names=[]
+      const name=(s,x,y,color)=>{
+        const maxX=wide?y<144?w-286:w-70:y<218?w-165:w-70
+        const tx=Math.max(66,Math.min(maxX,x))
+        let ty=Math.max(wide?104:136,y)
+        for(let pass=0;pass<3;pass++){
+          const above=names.find(a=>Math.abs(a.x-tx)<86&&Math.abs(a.y-ty)<16)
+          if(!above){names.push({x:tx,y:ty});text(s,tx,ty,color);return}
+          ty=above.y+17
+        }
+      }
       const inView=p=>p.front&&p.x>14&&p.x<w-14&&p.y>(wide?70:120)&&p.y<h*(wide?.86:.8)
       const mark=objective(v),warning=v.foes.find(f=>f.warn>0)
       // In dark space only the mission bearing survives interference.
@@ -49,7 +59,7 @@ export function createVisor(){
         if(!inView(p))arrow(p,color,true)
         else if(!mark.kind){
           const y=p.y-Math.min(90,p.unit*3.2)-12
-          text('信标 '+(mark.i+1)+'　'+d,Math.max(42,Math.min(w-42,p.x)),Math.max(wide?108:140,y),color)
+          name('信标 '+(mark.i+1)+'　'+d,p.x,y,color)
           if(chart)corners(p.x,p.y,Math.max(15,p.unit*3.2),color)
         }else if(chart)corners(p.x,p.y,20,color)
       }
