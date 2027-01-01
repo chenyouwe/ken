@@ -6,11 +6,11 @@ const ice=0x1b8f2ff,lava=0x1ff7a2a,hot=0x1ffd27a,violet=0x1b06bff
 const halo=(g,radius)=>{const m=new T.Mesh(new T.RingGeometry(radius-.15,radius,72),new T.MeshBasicMaterial({color:0x8fe9ff,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}));g.add(m);return m}
 // Progress of a recording, shared by every gentle creature.
 export function listen(ring,f){
-  ring.visible=!f.done;ring.geometry.setDrawRange(0,f.seen?Math.ceil(72*Math.min(1,f.seen/4))*6:Infinity);ring.material.opacity=f.seen?.85:.22
+  ring.visible=!f.done;ring.geometry.setDrawRange(0,f.seen?Math.ceil(72*Math.min(1,f.seen/(f.listen??4)))*6:Infinity);ring.material.opacity=f.seen?.85:.22
 }
 function wing(points,color,opacity=.5){
   const shape=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points.flat(),3))
-  const m=new T.Mesh(shape,new T.MeshBasicMaterial({color,transparent:true,opacity,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.frustumCulled=false
+  const m=new T.Mesh(shape,new T.MeshBasicMaterial({color,transparent:true,opacity,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.material.forceSinglePass=true
   return m
 }
 export const fauna={
@@ -56,7 +56,14 @@ export const fauna={
     p.hull([[-1,0,0,.1,.08],[-.3,0,0,.34,.26],[.5,0,0,.28,.24],[1.3,0,.05,.05,.05]],[0xb0542a,0xd88a3c,0xb0542a,0x7a3420])
     p.box(.95,0,.16,.12,.24,.06,hot);g.add(p.mesh())
     for(const k of [-1,1]){
-      const w=new T.Group();for(let i=0;i<5;i++)w.add(wing([[.5-i*.2,0,0],[.3-i*.5,k*(2.9-i*.3),.1],[-.1-i*.5,k*(2.6-i*.3),.1]],[0xffd27a,0xffa040,0xff7a2a,0xff5a2a,0xd8402a][i],.62))
+      const points=[],shades=[]
+      for(let i=0;i<5;i++){
+        const c=new T.Color([0xffd27a,0xffa040,0xff7a2a,0xff5a2a,0xd8402a][i])
+        points.push([.5-i*.2,0,0],[.3-i*.5,k*(2.9-i*.3),.1],[-.1-i*.5,k*(2.6-i*.3),.1])
+        for(let j=0;j<3;j++)shades.push(c.r,c.g,c.b)
+      }
+      const w=wing(points,0xffffff,.62)
+      w.geometry.setAttribute('color',new T.Float32BufferAttribute(shades,3));w.material.vertexColors=true
       g.add(w);wings.push([w,k])
     }
     for(let i=0;i<3;i++){const w=wing([[-.9,(i-1)*.12,0],[-3.4,(i-1)*.9-.12,0],[-3.4,(i-1)*.9+.12,0]],0xffa040,.6);g.add(w);plume.push(w)}
@@ -96,7 +103,7 @@ export const fauna={
       lamps.push([m,glow(g,[x,y,.1],0xffb45a,s*5,s*5,.6),s]);if(i)p.strut([0,0,-.1],[x,y,-.1],.05,amber)
     }
     g.add(p.mesh());const ring=halo(g,8)
-    return {g,play(t,f){const k=f.done?1.5:1+.6*Math.min(1,f.seen/4);lamps.forEach(([m,h,s],i)=>{const b=.8+.2*Math.sin(t*1.5+i+f.phase);m.scale.setScalar(b);h.scale.setScalar(s*4.4*b*k)});listen(ring,f)}}
+    return {g,play(t,f){const k=f.done?1.5:1+.6*Math.min(1,f.seen/(f.listen??4));lamps.forEach(([m,h,s],i)=>{const b=.8+.2*Math.sin(t*1.5+i+f.phase);m.scale.setScalar(b);h.scale.setScalar(s*4.4*b*k)});listen(ring,f)}}
   },
   eye(){
     const g=new T.Group(),p=new Parts(.5),rim=new T.Group(),ball=new T.Group()

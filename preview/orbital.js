@@ -65,10 +65,56 @@ function halo(parent,r,w,color,opacity,from,to){
  const m=new T.Mesh(new T.RingGeometry(r-w/2,r+w/2,200,1,from,to-from),new T.MeshBasicMaterial({color,transparent:true,opacity,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}))
  parent.add(m);return m
 }
+// The dock is only a few dozen pixels across in the planet view. Draw its
+// outline there and build the working machinery only on the first approach.
 export function shipyard(model){
+ const root=new T.Group(),p=new Parts(1.5)
+ root.scale.setScalar(.111);root.position.set(0,-1.35,.077)
+ p.box(0,0,-.09,3.71,1.79,.25,iron)
+ for(let j=-8;j<=8;j++)p.box(j*.214,0,.01,.2,1.64,.06,j%2?gray:dark)
+ for(const s of [-1,1]){
+   p.box(0,s*.9,.04,3.71,.28,.26,gray)
+   p.box(0,s*.73,.16,3.71,.04,.04,cyan)
+   for(let j=-4;j<=4;j++){
+     p.box(j*.418,s*.9,.18,.37,.31,.12,j%3?iron:armor)
+     p.box(j*.418,s*1.07,.13,.23,.025,.057,j%3?amber:white)
+   }
+   for(let j=-1;j<=1;j++){
+     const x=j*1.52
+     p.box(x,s*.9,.34,.24,.29,.47,dark)
+     p.box(x,s*.9,.58,.16,.25,.04,amber)
+     if(s>0){
+       p.box(x,.96,.89,.14,.13,.86,iron)
+       p.box(x,.82,1.28,.23,.61,.11,armor)
+       p.box(x,.91,1.49,.034,.04,.34,gray)
+     }
+   }
+   p.strut([-.8,s*.57,.52],[.49,s*.1,.51],.23,armor,.09)
+   p.box(-1,s*.38,.52,.34,.15,.11,cyan)
+ }
+ p.hull([[-1.1,0,.48,.31,.14],[-.55,0,.5,.45,.22],[1.31,0,.49,.04,.025]],[ice,gray,armor,dark])
+ for(let j=0;j<24;j++){
+   const at=i=>[-1.336,.96*Math.cos(i*tau/24),.38+.96*Math.sin(i*tau/24)]
+   p.strut(at(j),at(j+1),.11,j%4?gray:cyan)
+ }
+ const distant=p.mesh()
+ root.add(distant)
+ let full=null
+ return {root,update(near,t){
+   if(near&&!full){full=workingDock(model);root.add(full.root)}
+   distant.visible=!near
+   if(!full)return
+   full.root.visible=near
+   if(!near||!t)return
+   const {laser,sparks}=full
+   laser.position.x=.16+.49*Math.sin(t*.73)
+   sparks.rotation.x=.07*Math.sin(t*7)
+   sparks.material.opacity=.66+.33*Math.sin(t*16)
+   laser.children[0].material.opacity=1.7+.3*Math.sin(t*17)
+ }}
+}
+function workingDock(model){
  const root=new T.Group(),p=new Parts(1.68),rnd=seeded(5674),shuttle=model.clone()
- root.scale.setScalar(.111)
- root.position.set(0,-1.35,.077)
  root.add(shuttle)
  shuttle.position.z=.48
  p.box(0,0,-.13,3.71,1.79,.23,dark)
@@ -125,10 +171,10 @@ export function shipyard(model){
  const rail=new Parts(1.1)
  for(let j=0;j<32;j++){
    const a=j*tau/32
-   rail.arc(.963,.064,-.06,.12,a+.012,a+.18,j%4?gray:ice)
-   rail.arc(.91,.012,-.066,.13,a+.016,a+.177,j%8?cyan:amber)
-   rail.arc(1.013,.024,-.03,.06,a,a+.19,iron)
-   if(j%4===0)rail.arc(1.05,.057,-.078,.156,a,a+.114,yellow)
+   rail.arc(.963,.064,-.06,.12,a+.012,a+.18,j%4?gray:ice,3)
+   rail.arc(.91,.012,-.066,.13,a+.016,a+.177,j%8?cyan:amber,3)
+   rail.arc(1.013,.024,-.03,.06,a,a+.19,iron,3)
+   if(j%4===0)rail.arc(1.05,.057,-.078,.156,a,a+.114,yellow,3)
  }
  const gantry=rail.mesh()
  gantry.rotation.y=Math.PI/2;gantry.position.set(-1.336,0,.38)

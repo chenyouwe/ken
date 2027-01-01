@@ -1,6 +1,9 @@
 // Building plots inside a base. One cell is one block unit and every
 // building covers 3 x 3 cells with a one-cell gap, so a road always fits.
 export const EDGE=9.9
+// The orbital silhouette and street-level model share their tower positions.
+const towers=[[-.92,.88,1.25,.62],[.9,.92,.95,.7],[-.95,-.86,.72,.66],[.92,-.84,.86,.6],[0,.12,1.5,.72],[.02,1.12,.8,.5],[-1.05,.05,.55,.44],[1.08,.06,.62,.46]]
+export const housing=level=>towers.slice(0,Math.floor(4+level*1.4))
 const key=(x,y)=>x+','+y
 export const fits=(buildings,x,y)=>Math.hypot(Math.abs(x)+1.5,Math.abs(y)+1.5)<=EDGE&&
   buildings.every(b=>Math.abs(b.x-x)>=4||Math.abs(b.y-y)>=4)

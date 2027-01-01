@@ -49,6 +49,8 @@ export function createSound({on=true,Context=globalThis.AudioContext??globalThis
     skill(){tone('sine',320,980,.16,.28);tone('triangle',160,490,.1,.34)},
     shot(){const k=.94+Math.random()*.12;tone('sawtooth',1500*k,240*k,.13,.13,filter('lowpass',2600));tone('sine',420*k,120,.16,.09)},
     burst(big){rush(big?2200:1700,90,big?.55:.32,big?1.1:.42);tone('sine',big?130:190,38,big?.5:.28,big?.8:.3)},
+    brake(){rush(1050,165,.13,.28);tone('triangle',184,63,.12,.25)},
+    alarm(){tone('sine',450,430,.09,.12);tone('sine',610,590,.1,.16,undefined,.15)},
     hurt(hard){tone('triangle',210,55,.3+.25*hard,.26);rush(900,140,.25+.25*hard,.2);tone('square',94,70,.07,.16,filter('bandpass',900,2))}
   }
   // Notes of a bell, one after another.
@@ -115,10 +117,21 @@ export function createSound({on=true,Context=globalThis.AudioContext??globalThis
       const s=v.ship,t=ctx.currentTime,inside=v.view==='cockpit'
       if(!motor)run()
       quiet=false
-      const e=engine(v.over?0:Math.hypot(s.vx,s.vy,s.vz),inside),set=(p,x)=>p.setTargetAtTime(x,t,.12)
+      const speed=Math.hypot(s.vx,s.vy,s.vz),thrust=Math.abs(s.throttle??0)*10
+      const e=engine(v.over?0:speed*.68+thrust*.32,inside),set=(p,x)=>p.setTargetAtTime(x,t,.12)
       set(motor.hum.gain,v.over?0:e.hum);set(motor.wind.gain,v.over?0:e.wind);set(motor.low.frequency,e.bright);set(motor.band.frequency,500+e.bright*.6)
       for(const [o,k] of motor.pair)set(o.frequency,e.pitch*k)
-      for(const n of news)if(n.type==='shot')(sounds[n.gun]??sounds.shot)();else if(n.type==='burst')sounds.burst(n.big);else if(n.type==='launch')sounds.launch();else if(n.type==='skill')sounds.skill()
+      let fired=false
+      for(const n of news){
+        if(n.type==='shot'&&!fired){(sounds[n.gun]??sounds.shot)();fired=true}
+        if(n.type==='burst')sounds.burst(n.big)
+        if(n.type==='launch')sounds.launch()
+        if(n.type==='skill'||n.type==='order')sounds.skill()
+        if(n.type==='warning')sounds.alarm()
+        if(n.type==='brake')sounds.brake()
+        if(n.type==='evade')sounds.skill()
+        if(n.type==='break')rush(3800,230,.17,.42)
+      }
       // Steady damage, such as a black hole, knocks a few times a second.
       const lost=hull===null?0:hull-s.hull
       if(lost>.05&&t-lastHurt>.22){sounds.hurt(Math.min(1,lost/15));lastHurt=t;hull=s.hull}

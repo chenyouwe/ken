@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Parts,armor,gray,iron,dark,amber,cyan,tau} from '../machinery.js'
-import {TOWN,angle,fb} from './terrain.js'
+import {TOWN,angle,fb,dot} from './terrain.js'
 import {forest} from './materials.js'
 
 export function orient(object,at,radius,turn=0){
@@ -53,7 +53,7 @@ export function createGround(globe,material,planet){
   const marker=ringParts.mesh()
   marker.visible=false;root.add(marker)
   // Woodland is planted on a fixed lattice, so a tree never moves between visits.
-  const woods=forest(3600);root.add(woods)
+  const woods=forest(3600,true);woods.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(woods)
   const seat=new T.Object3D(),zed=new T.Vector3(0,0,1),spot=new T.Vector3(),CELL=.0034
   const chance=(a,b,c)=>{const x=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
   // Keep the line of every railway clear of trees.
@@ -63,6 +63,7 @@ export function createGround(globe,material,planet){
     woods.visible=dist<.4
     if(!woods.visible)return
     const reach=Math.min(.125,.055+dist*.35),limit=low?1100:coarse?2200:3600,lat=Math.asin(at.y),lon=Math.atan2(at.z,at.x)
+    const budget=Math.min(1,limit*CELL*CELL/(2*Math.PI*reach*reach))
     let count=0
     for(let j=Math.ceil((lat-reach)/CELL);j*CELL<lat+reach&&count<limit;j++){
       const y=j*CELL,c=Math.cos(y)
@@ -70,16 +71,17 @@ export function createGround(globe,material,planet){
       const around=Math.round(2*Math.PI*c/CELL),mid=Math.round(lon/(2*Math.PI)*around),span=Math.min(around>>1,Math.ceil(reach/CELL))
       for(let i=mid-span;i<=mid+span&&count<limit;i++){
         const id=((i%around)+around)%around
-        if(low&&(id+j)%2)continue
         const a=(id+chance(id,j,1))/around*2*Math.PI,b=y+(chance(id,j,2)-.5)*CELL
         spot.set(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a))
-        if(spot.distanceTo(at)>reach)continue
+        const d=spot.distanceToSquared(at)/(reach*reach)
+        if(d>1||chance(id,j,7)>Math.min(1,budget*2.15*(1-d)))continue
         const n=[spot.x,spot.y,spot.z]
-        if(towns.some(t=>angle(n,t.at)<.049)||onTrack(n))continue
-        const grove=fb(n[0]*46+planet.offset[0],n[1]*46+planet.offset[1],n[2]*46+planet.offset[2])
+        if(towns.some(t=>dot(n,t.at)>Math.cos(.049))||onTrack(n))continue
         const f=planet.fields(n)
-        if(f.inland<.09||f.ridge>.45||f.canyon>.1||f.rain<.005||chance(id,j,3)>.12+(f.rain+(grove-.5)*.5)*7)continue
-        const size=TOWN*(.4+.42*chance(id,j,4)),r=planet.radius(n,towns)-.0001
+        if(f.inland<.09||f.ridge>.45||f.canyon>.1||f.rain<.005)continue
+        const grove=fb(n[0]*46+planet.offset[0],n[1]*46+planet.offset[1],n[2]*46+planet.offset[2])
+        if(chance(id,j,3)>.12+(f.rain+(grove-.5)*.5)*7)continue
+        const size=TOWN*(.4+.42*chance(id,j,4)),r=planet.radius(n,towns,f.height)-.0001
         for(let k=0;k<(f.rain>.07?2:1)&&count<limit;k++){
           seat.position.copy(spot).multiplyScalar(r)
           if(k)seat.position.x+=CELL*.34,seat.position.z-=CELL*.2
@@ -107,13 +109,17 @@ export function createGround(globe,material,planet){
     }
     g.setIndex(index)
     if(mesh)mesh.geometry=g
-    else{mesh=new T.Mesh(g,material);mesh.frustumCulled=false;root.add(mesh)}
+    else{mesh=new T.Mesh(g,material);mesh.frustumCulled=false;mesh.renderOrder=-1;root.add(mesh)}
   }
   // A single patch follows the view. Its grid is densest under the aim point.
   function follow(at,dist,low){
+    // At orbital distances the globe already paints the same terrain.
+    // Keep the marker available without resampling the dense surface patch.
+    if(mesh)mesh.visible=dist<1.08
+    if(dist>=1.08){woods.visible=false;return}
     const want=Math.min(1.4,Math.max(.1,1.12*Math.acos(1/(1+dist))))
     const n=low?88:coarse?104:136
-    if(!stale&&n===size&&center.distanceTo(at)<reach*.07&&want<reach*1.2&&want>reach*.72)return
+    if(!stale&&woods.visible===(dist<.4)&&n===size&&center.distanceTo(at)<reach*.07&&want<reach*1.2&&want>reach*.72)return
     if(n!==size)allocate(n)
     stale=false;center.copy(at);reach=want
     const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),at)

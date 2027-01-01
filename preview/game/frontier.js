@@ -8,9 +8,10 @@ import {systems,guns,refitCost,shipKit,REFIT,TOP} from './refit.js'
 import {createSiege,units,supports,resolve,LIMIT} from './siege.js'
 import {createRival,stronghold,strongholds,rivalForce,might,siegeLoot,challengers,storyDuels,duelLoot,ranks,SIEGE,SPITE,FULLSIEGES,DUEL,FULLDUELS} from './rivals.js'
 import {sectors} from './sectors.js'
+import {staffShip} from './officers.js'
 export const MERIT={chapter:3,research:1,module:1,star:1,stars:30,rank:2,beast:1,sector:3}
 const HOUR=3600000,STRIKE=20*HOUR,TOLL=3000
-export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,cities,beds}){
+export function createFrontier(s,{officers,log,flat,level,refresh,fleet,dayKey,docks,rails,cities,beds}){
   const f=s.front??={chapter:0,heard:-1,choice:{},tech:{},lab:[],modules:{},gun:'pulse',routes:[],force:{},stars:0,sieges:0,faced:0,rank:0,mark:0,duels:0,done:{},bosses:{},ore:0,flights:0,ring:false,
     day:{key:null,sieges:0,duels:0},rivals:[],seed:1+(s.seed%9973),log:[],nextStrike:0}
   const today=()=>{const key=dayKey();if(f.day.key!==key)f.day={key,sieges:0,duels:0};return f.day}
@@ -19,7 +20,7 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
   const tech=id=>f.tech[id]??0
   const earn=({gold=0,power=0,people=0,ore}={})=>{s.gold+=gold;s.power+=power;if(people)s.people=Math.max(s.people,Math.min(beds(),s.people+people));if(ore)s.ores[ore[0]]=(s.ores[ore[0]]??0)+ore[1]}
   // Merit adds to building levels on the way past Lv.8.
-  const merit=()=>MERIT.chapter*f.chapter+MERIT.research*sum(f.tech)+MERIT.module*sum(f.modules)+Math.min(MERIT.stars,f.stars)*MERIT.star+MERIT.rank*f.rank+MERIT.beast*Object.keys(s.codex).length+MERIT.sector*(s.charted-1)
+  const merit=()=>log.merit+MERIT.chapter*f.chapter+MERIT.research*sum(f.tech)+MERIT.module*sum(f.modules)+Math.min(MERIT.stars,f.stars)*MERIT.star+MERIT.rank*f.rank+MERIT.beast*Object.keys(s.codex).length+MERIT.sector*(s.charted-1)
 
   // ---- Story.
   const stats={built:()=>flat(s.buildings).filter(b=>b.level).length,scouted:()=>Number(s.scouted),docks,classes:()=>Number(fleet(0)>0),flights:()=>f.flights,codex:()=>Object.keys(s.codex).length,ore:()=>f.ore,modules:()=>sum(f.modules),
@@ -39,7 +40,7 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
     const extra=c.choice?.[pick]
     if(extra)f.choice[c.id]=pick
     earn({gold:c.gold});if(extra)earn(extra[2])
-    f.chapter++;refresh()
+    f.chapter++;officers.state.tickets++;refresh()
     return {...c,extra}
   }
 
@@ -49,7 +50,9 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
   function project(id){
     const t=techs.find(x=>x.id===id),l=tech(id),busy=f.lab.find(j=>j.id===id)
     if(l>=DEPTH)return {...t,level:l,top:true,reason:'已完成'}
-    const c=researchCost(t,l),time=labTime(c.time)
+    const c=researchCost(t,l),discount=1-officers.bonus('science')/100
+    const time=Math.round(labTime(c.time)*discount)
+    c.power=Math.round(c.power*discount)
     return {...t,level:l,...c,time,busy,reason:busy?'研究中':level()<LAB?'文明 Lv.'+LAB+' 开放':f.lab.length>=lines()?'研究线占用中':s.gold<c.gold?'金币不足':s.power<c.power?'能源不足':''}
   }
   function study(id){
@@ -80,7 +83,10 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
   }
   const gunOpen=g=>(f.modules.gun??0)>=g.level||g.level===1
   function arm(id){const g=guns.find(g=>g.id===id);if(!g||!gunOpen(g))return false;f.gun=id;return true}
-  const kit=()=>shipKit({modules:f.modules,gun:f.gun,level:level(),tech:f.tech})
+  function kit(){
+    const k=shipKit({modules:f.modules,gun:f.gun,level:level(),tech:f.tech})
+    return staffShip(k,officers.state.seats.command,officers.bonus)
+  }
   // Cruisers fly beside the flagship. After the war at home Luo Yan joins too.
   const mates=power=>[...Array.from({length:fleet(2)},(_,i)=>({name:'磐石 '+(i+1),hull:'cruiser',hp:180+14*level(),power:power*.5})),
     ...(f.chapter>16?[{name:'罗岩',hull:'scout',hp:130+10*level(),power:power*.4}]:[])]
@@ -100,7 +106,7 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
   const deal=i=>createRival(level()+[-2,0,2][i],f.seed*7+f.faced++*13+i)
   function rivals(){while(f.rivals.length<3)f.rivals.push(deal(f.rivals.length));return f.rivals}
   function reroll(){f.rivals=[];return rivals()}
-  const siegeCost=()=>Math.round(300*1.2**Math.max(0,level()-9)/10)*10
+  const siegeCost=()=>Math.round(300*1.14**Math.max(0,level()-9)/10)*10
   const target=id=>strongholds[id]?stronghold(id):[...rivals(),...f.log.filter(l=>l.back).map(l=>l.from)].find(r=>r.id===id)
   const siegeBar=id=>level()<SIEGE?'文明 Lv.'+SIEGE+' 开放':!target(id)?'对手已离开':s.power<siegeCost()?'能源不足':''
   const siegeShare=()=>today().sieges<FULLSIEGES?1:.25
@@ -140,7 +146,7 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
   }
 
   // ---- Duels.
-  const duelCost=()=>Math.round(80*1.2**Math.max(0,level()-7)/10)*10
+  const duelCost=()=>Math.round(80*1.12**Math.max(0,level()-7)/10)*10
   const duelists=()=>challengers(f.rank,f.seed*3+f.duels*5+f.rank)
   const duelBar=()=>!fleet(0)?'需要逐光号':level()<DUEL?'文明 Lv.'+DUEL+' 开放':s.power<duelCost()?'能源不足':''
   const duelOf=id=>storyDuels[id]?{id,story:true,...storyDuels[id],loot:0,stars:0}:duelists().find(d=>d.id===id)
@@ -170,14 +176,18 @@ export function createFrontier(s,{flat,level,refresh,fleet,dayKey,docks,rails,ci
     s.gold-=RING.gold;s.power-=RING.power;s.ores[RING.ore[0]]-=RING.ore[1];f.ring=true
     return true
   }
-  function tick(time){
+  function learn(time){
     const out=[]
     for(const j of [...f.lab])if(j.end<=time){f.lab=f.lab.filter(x=>x!==j);f.tech[j.id]=tech(j.id)+1;out.push(techs.find(t=>t.id===j.id));}
     if(out.length)refresh()
+    return out
+  }
+  function tick(time){
+    const out=learn(time)
     strike(time)
     return out
   }
   function landed({ore=0,slain=[]}){f.ore+=ore;for(const k of slain)f.bosses[k]=(f.bosses[k]??0)+1}
   return {state:f,merit,count,chapter,advance,lines,project,study,pickRoute,routeOpen,refit,fit,gunOpen,arm,kit,mates,capacity,load,known,squadron,muster,support,rivals,reroll,siegeCost,siegeBar,siegeShare,besiege,settleSiege,home,drill,target,
-    duelCost,duelists,duelBar,duelOf,challenge,settleDuel,ringNeeds,closeRing,tick,landed,today,tech,has}
+    duelCost,duelists,duelBar,duelOf,challenge,settleDuel,ringNeeds,closeRing,tick,learn,landed,today,tech,has}
 }

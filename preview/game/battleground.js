@@ -4,7 +4,8 @@ import {Parts,glow,iron,gray,amber,cyan,white} from '../machinery.js'
 import {createBase} from './city.js'
 import {TOWN} from './terrain.js'
 import {EDGE} from './layout.js'
-import {cityMaterial,setLight,aimShadow,light} from './materials.js'
+import {meadowTexture} from './textures.js'
+import {cityMaterial,setLight,aimShadow,light,releaseDistrict} from './materials.js'
 import {units,supports,RING} from './siege.js'
 // The field of an assault: a whole base on open ground, seen from above.
 // Everything is drawn in city blocks inside one group at the city's scale.
@@ -24,21 +25,47 @@ function shape(type){
 export function createBattleground(fleetModels){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.004,2),field=new T.Group(),live=new T.Group()
   scene.background=new T.Color(0x8194a0);field.scale.setScalar(TOWN);scene.add(field);field.add(live)
-  const earth=new T.Mesh(new T.CircleGeometry(90,64),new T.ShaderMaterial({vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec2 p;float h(vec2 v){v=fract(v*vec2(.1031,.1130));v+=dot(v,v.yx+33.33);return fract((v.x+v.y)*v.x*43.7);}
+  const turf=!!document.getElementById('meadowMap')
+  const earth=new T.Mesh(new T.CircleGeometry(90,64),new T.ShaderMaterial({
+    uniforms:{meadow:{value:turf?meadowTexture():null},radius:{value:RING}},
+    defines:turf?{MEADOW:1}:{},
+    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform sampler2D meadow;uniform float radius;varying vec2 p;float h(vec2 v){v=fract(v*vec2(.1031,.1130));v+=dot(v,v.yx+33.33);return fract((v.x+v.y)*v.x*43.7);}
     float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){float a=n(p*.11)*.6+n(p*.35)*.3+n(p*2.1)*.1,b=n(p*.07+9.);vec3 c=mix(vec3(.23,.29,.17),vec3(.42,.36,.24),smoothstep(.35,.7,b));c*=.72+.55*a;c+=.05*n(p*9.);
-    gl_FragColor=vec4(mix(c,vec3(.5,.58,.62),smoothstep(26.,85.,length(p))),1.);}`}))
+    float d=length(p);
+#ifdef MEADOW
+    vec3 turfColor=texture2D(meadow,mat2(.93,-.37,.37,.93)*p*.083+vec2(.3,.5)).rgb;
+    vec3 grass=turfColor*vec3(.51,.59,.63)+vec3(.012,.079,.11);
+    c=mix(c,grass*(.65+.55*a),.74);
+#endif
+    float q=abs(d-radius);
+    c*=1.-.21*smoothstep(radius,radius+3.,d);
+    c+=vec3(.02,.26,.32)*(1.-smoothstep(.03,1.05,q));
+    float ticks=step(.86,cos(atan(p.y,p.x)*48.))*(1.-smoothstep(.39,.44,q));
+    c+=vec3(.23,.43,.5)*ticks;
+    gl_FragColor=vec4(mix(c,vec3(.5,.58,.62),smoothstep(26.,85.,d)),1.);}`}))
   earth.position.z=-.03;field.add(earth)
   // The landing ring: the only place craft may arrive.
   const ring=new T.Mesh(new T.RingGeometry(RING-.12,RING+.12,96),new T.MeshBasicMaterial({color:0x7fd6ff,transparent:true,opacity:.55,depthWrite:false}));ring.position.z=.06;field.add(ring)
   const bar=new T.BoxGeometry(1,.05,.05),hot=new T.MeshBasicMaterial({color:0x9fe8ff}),foe=new T.MeshBasicMaterial({color:0xff8a4a}),mend=new T.MeshBasicMaterial({color:0x7dff9a}),beams=[]
   const plain=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false})
-  let base=null,craft=new Map(),bars=new Map(),ruins=new Map(),blasts=[],marks=[],size=[1,1],last=0,current=null
-  function reset({siege}){
-    if(base)field.remove(base.root)
+  let base=null,craft=new Map(),bars=new Map(),ruins=new Map(),blasts=[],marks=[],size=[1,1],last=0
+  function removeCraft(c){
+    c.g.remove(c.m) // shared airframe
+    live.remove(c.g);releaseDistrict(c.g)
+  }
+  function clear(){
+    if(base){field.remove(base.root);base.dispose();base=null}
+    for(const c of craft.values())removeCraft(c)
+    for(const beam of beams)live.remove(beam) // shared beam geometry and materials
+    releaseDistrict(live);live.clear()
+    craft.clear();bars.clear();ruins.clear();blasts=[];marks=[];beams.length=0
+  }
+  function reset(){
+    clear()
     base=createBase('city',fleetModels,{model:monument});field.add(base.root)
-    live.clear();craft=new Map();bars=new Map();ruins=new Map();blasts=[];marks=[];beams.length=0;last=0;current=siege
+    last=0
     frame()
   }
   function frame(){
@@ -66,7 +93,7 @@ export function createBattleground(fleetModels){
       if(b.hp<=0&&!ruins.has(b.id)){const smoke=[0,1,2].map(i=>glow(live,[b.x,b.y,.6+i*.7],0x4a4038,1.8+i*.7,1.8+i*.7,.5));for(const s of smoke)s.material.blending=T.NormalBlending;ruins.set(b.id,smoke)}
     }
     for(const [id,smoke] of ruins)smoke.forEach((s,i)=>{const k=(t*.35+i/3+id*.17)%1;s.position.z=.4+k*3.2;s.material.opacity=.42*(1-k)*Math.min(1,k*5)})
-    for(const [id,c] of craft)if(!g.units.some(u=>u.id===id)){live.remove(c.g);craft.delete(id)}
+    for(const [id,c] of craft)if(!g.units.some(u=>u.id===id)){removeCraft(c);craft.delete(id)}
     for(const u of g.units){
       if(!craft.has(u.id)){
         const o=new T.Group(),m=shape(u.type).clone();m.scale.setScalar(SIZE[u.type]);o.add(m);glow(o,[-SIZE[u.type],0,0],0x6fd0ff,SIZE[u.type]*1.5)
@@ -94,7 +121,7 @@ export function createBattleground(fleetModels){
     blasts=blasts.filter(b=>{b.age+=dt;const k=b.age/b.time;if(k>=1){live.remove(b.s);b.s.material.dispose();return false}b.s.scale.setScalar(b.wide*(.3+.7*k));b.s.material.opacity=1-k;return true})
   }
   const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),0),point=new T.Vector3(),spot=new T.Vector2()
-  return {scene,camera,reset,update,resize(w,h){size=[w,h];frame()},
+  return {scene,camera,reset,clear,update,resize(w,h){size=[w,h];frame()},
     // Screen point to ground, in city blocks.
     ground(x,y){spot.set(x/size[0]*2-1,1-y/size[1]*2);ray.setFromCamera(spot,camera);return ray.ray.intersectPlane(plane,point)?{x:point.x/TOWN,y:point.y/TOWN}:null}}
 }

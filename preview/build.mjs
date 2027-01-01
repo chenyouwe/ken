@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import {campaignAssets} from './entry/assets.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 
 const read=path=>readFile(path,'utf8')
@@ -17,6 +18,6 @@ await bundle('model.js',`<!doctype html><html lang="zh-CN"><meta charset="utf-8"
 <p id="unsupported" hidden>请在支持 WebGL 的浏览器中打开此文件并开启硬件加速。</p>`,'model.html')
 const shell=await read('shell.html')
 const menu=await read('entry/menu.html')
-const styles=await read('entry/menu.css')+await read('entry/hud.css')
+const assets=await campaignAssets()
 await bundle('entry/app.js',shell,'panel.html')
-await bundle('entry/app.js',shell+'<style>'+styles+'</style>'+menu,'index.html')
+await bundle('entry/app.js',shell+assets+menu,'index.html')

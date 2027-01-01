@@ -9,6 +9,10 @@ import {fits} from './layout.js'
 import {landmarks,isLandmark,cityTiers,settle as fuseAll,total as glorySum,share as copies,goldenSpots} from './fusion.js'
 import {DAY as GAMEDAY,today,hour} from './calendar.js'
 import {createFrontier} from './frontier.js'
+import {createLog,freight} from './contracts.js'
+import {RING} from './story.js'
+import {createOfficers} from './officers.js'
+import {supplyPlaytest} from './testSupplies.js'
 import {letterKinds,nextLetter,offers,worst,GAP,REPEAT,OPEN,KEEP} from './letters.js'
 
 // Building kinds. place lists the bases that offer them. There is no build
@@ -30,7 +34,7 @@ export const sites = [
 export const MAIN=7,SHELTER=7,PORT=4,LIFT=6,FARM=8
 export const ships=[
   {name:'逐光号',role:'侦察舰',bonus:'飞往外太空探索，发现敌方据点',cost:3000,limit:1,port:1},
-  {name:'远帆号',role:'运输舰',bonus:'往返货运，每天 +20 金币',cost:40000,limit:1,port:1},
+  {name:'远帆号',role:'运输舰',bonus:'每天 +20 金币，可沿已开通的商路派遣采矿',cost:40000,limit:1,port:1},
   {name:'磐石级',role:'巡航舰',bonus:'火力提高一级，随行护航，进攻容量 +4',cost:150000,limit:3,port:2},
   {name:'天穹级',role:'母舰',bonus:'进攻编队容量 +8',cost:1500000,limit:1,port:3,level:21}
 ]
@@ -91,7 +95,7 @@ function migrate(s){
   s.rails=[]
   delete s.city
 }
-export function createColony(save,now=Date.now(),seed=0){
+export function createColony(save,now=Date.now(),seed=0,{unlimited=false}={}){
   const s=save??{won:false,gold:4000,power:100,jobs:[],last:now,seed,economy:3}
   // Older saves showed residents as a function of buildings. Keep those people.
   s.people??=100+(s.levels?.[1]??0)*40+(s.levels?.[3]??0)*30
@@ -109,6 +113,7 @@ export function createColony(save,now=Date.now(),seed=0){
   s.ores??={}      // Sector id to the ore carried home from it.
   s.charted??=1    // How many sectors are open, nearest first.
   s.voyages??={key:null,count:0}
+  const log=createLog(s.voyages),returned=new WeakSet()
   if(!s.mail){
     s.mail=[];s.sent={};s.effects=[];s.food=foodRules.store;s.hunger=0;s.lastMail=-9;s.exodus=0
     s.days={dry:0,full:0,idle:0,care:0,low:0,grim:0,plenty:0}
@@ -184,25 +189,33 @@ export function createColony(save,now=Date.now(),seed=0){
   // What manual governance would yield. Reading this never changes a balance.
   function forecast(tax,extra=0){
     const war=Math.min(WAR_CAP,policy.war+extra),score=assess(living(),tax,war,bonus('mood')+gift('mood')-s.hunger)
-    return {...score,war,tax,gold:income(gross(),tax,score.output),power:basePower()+grossPower()*score.output,
-      ...recovery(score.mood,war,tax)}
+    const [gold,power]=boost(income(gross(),tax,score.output),basePower()+grossPower()*score.output)
+    return {...score,war,tax,gold,power,...recovery(score.mood,war,tax)}
   }
-  // Research lifts what people make, under either kind of rule.
-  function rates(){const [gold,power]=output();return [gold*(1+.1*front.tech('trade')),power*(1+.08*front.tech('grid'))]}
-  function output(){
+  // Freight is received once in either governance mode. Apply the same
+  // rates to forecast, live accrual and the offline simulation.
+  function boost(gold,power){
+    const factor=1+officers.bonus('income')/100
+    return [(gold+log.income.gold/PERDAY)*(1+.1*front.tech('trade'))*factor,
+      (power+log.income.power/PERDAY)*(1+.08*front.tech('grid'))*factor]
+  }
+  function rates(){
     if(policy.manual){const f=forecast(policy.tax);return [f.gold,f.power]}
     const {base,taxed,other}=gross()
-    return [base+taxed+other,basePower()+grossPower()]
+    return boost(base+taxed+other,basePower()+grossPower())
   }
   const mood=()=>forecast(policy.manual?policy.tax:10).mood
   function food(){
     const farms=sum(FARM),make=foodRules.city+foodRules.town*Math.max(0,cities()-1)+foodRules.farm*farms+gift('food')
     const eat=Math.round(s.people*s.effects.reduce((n,e)=>n*(e.eat??1),1)),net=make-eat
-    return {farms,make,eat,net,stock:s.food,cap:foodRules.store+foodRules.barn*farms,left:net<0?s.food/-net:Infinity,dry:net<0&&s.food<=0}
+    // Letters can sell a fraction of the granary. Base their offers on
+    // physical capacity even when supplies are automatically replenished.
+    const cap=foodRules.store+foodRules.barn*farms
+    return {farms,make,eat,net,stock:unlimited?cap:s.food,cap,left:net<0?s.food/-net:Infinity,dry:net<0&&s.food<=0}
   }
   const starved=()=>food().dry
   // Between settlements the panel shows the store moving smoothly.
-  const larder=()=>{const f=food();return Math.max(0,Math.min(f.cap,f.stock+f.net*(s.epoch==null?0:hour(s.epoch,s.last))))}
+  const larder=()=>{if(unlimited)return Infinity;const f=food();return Math.max(0,Math.min(f.cap,f.stock+f.net*(s.epoch==null?0:hour(s.epoch,s.last))))}
   const snapshot=()=>{const l=living();return {...food(),...l,mood:mood(),days:s.days,day:today(s.epoch,s.last)}}
   // potential ignores pauses and full housing, so the panel can explain it.
   function growth(tax=policy.manual?policy.tax:10){
@@ -321,6 +334,11 @@ export function createColony(save,now=Date.now(),seed=0){
     }
     if(job.type==='ship')s.ships.push({kind:job.target,base:job.base})
     if(job.type==='rail')s.rails.find(r=>r.id===job.target).done=true
+    if(job.type==='freight'){
+      const id=job.target
+      s.ores[id]=(s.ores[id]??0)+job.ore
+      job.name='远帆号带回'+sector(id).ore.name+' ×'+job.ore
+    }
     refresh()
   }
   // ---- Landmarks. Finished neighbours that match a recipe fuse by themselves.
@@ -364,7 +382,8 @@ export function createColony(save,now=Date.now(),seed=0){
       const quiet=!growing()&&!policy.pending&&!policy.war&&!activeWar()
       const step=growing()?STEP:MINUTE,mark=(Math.floor(s.last/step)+1)*step
       const dayEnd=s.epoch==null?Infinity:s.epoch+(today(s.epoch,s.last)+1)*GAMEDAY
-      const next=Math.min(time,dayEnd,quiet?Infinity:mark,s.jobs[0]?.end??Infinity)
+      const lab=front.state.lab.reduce((end,j)=>Math.min(end,j.end),Infinity)
+      const next=Math.min(time,dayEnd,quiet?Infinity:mark,Math.max(s.last,s.jobs[0]?.end??Infinity),Math.max(s.last,lab))
       const dt=away?idle.away*Math.max(0,Math.min(next,limit)-s.last)/1000:(next-s.last)/1000,[gold,power]=rates()
       s.gold+=dt*gold;s.power+=dt*power;s.tally.power+=dt*power
       fight(next-s.last)
@@ -374,6 +393,7 @@ export function createColony(save,now=Date.now(),seed=0){
         finish(job)
         completed.push(job)
       }
+      if(next>=lab)completed.push(...front.learn(next).map(t=>({type:'research',target:t.id,name:t.name})))
       if(next===dayEnd)endDay(away,batch)
       if(next%STEP===0)settle()
       if(next%MINUTE===0)endMinute(next)
@@ -434,8 +454,8 @@ export function createColony(save,now=Date.now(),seed=0){
   // Tasks wait for the player. No index collects everything that is ready.
   function collect(index){
     let gold=0,power=0
-    for(const t of tasks())if(t.ready&&(index===undefined||t.index===index)){s.daily.tasks[t.index].paid=t.gold;gold+=t.gold;power+=t.power}
-    if(index===undefined||index==='owed'){gold+=s.owed.gold;power+=s.owed.power;s.owed={count:0,gold:0,power:0}}
+    for(const t of tasks())if(t.ready&&(index===undefined||t.index===index)){s.daily.tasks[t.index].paid=t.gold;gold+=t.gold;power+=t.power;officers.state.tickets++}
+    if(index===undefined||index==='owed'){gold+=s.owed.gold;power+=s.owed.power;officers.state.tickets+=s.owed.count;s.owed={count:0,gold:0,power:0}}
     s.gold+=gold;s.power+=power
     return {gold,power}
   }
@@ -458,7 +478,7 @@ export function createColony(save,now=Date.now(),seed=0){
   // How far the next level is, for the interface.
   function climb(){
     const now=level(),kinds=built()
-    if(now<LADDER)return {now,have:kinds,need:now,share:Math.min(1,(kinds-now+1)),kinds:true}
+    if(now<LADDER)return {now,have:kinds,need:now,share:Math.max(0,Math.min(1,kinds-now+1)),kinds:true}
     const need=pointsFor(now+1),from=pointsFor(now),have=points()
     return {now,have,need,share:Math.max(0,Math.min(1,(have-from)/(need-from))),kinds:false}
   }
@@ -517,7 +537,7 @@ export function createColony(save,now=Date.now(),seed=0){
   const flown=()=>s.voyages.key===dayKey()?s.voyages.count:0
   const fullHolds=()=>VOYAGE.full+(front.has('quantum')?2:0)
   const share=()=>flown()<fullHolds()?1:VOYAGE.later
-  const open=id=>sectors.findIndex(x=>x.id===id)<s.charted
+  const open=id=>sectors.slice(0,s.charted).some(x=>x.id===id)
   const sailing=(id='belt')=>!fleet(0)?'需要逐光号':activeWar()?'已有战役进行中':!open(id)?'航线未开通':s.power<sector(id).cost?'能源不足':''
   function sail(id='belt'){
     const no=sailing(id)
@@ -537,27 +557,64 @@ export function createColony(save,now=Date.now(),seed=0){
     s.ores[r.from.id]-=r.need;s.charted++;refresh()
     return true
   }
-  // Ore still needed for the next route is never sold.
-  const spare=id=>{const r=route();return Math.max(0,(s.ores[id]??0)-(r?.from.id===id?r.need:0))}
+  // Keep the next route and the closing ring safe during bulk sales.
+  function spare(id){
+    const r=route()
+    const reserve=id===RING.ore[0]&&!front.state.ring?RING.ore[1]:r?.from.id===id?r.need:0
+    return Math.max(0,(s.ores[id]??0)-reserve)
+  }
   function sellOre(){
+    if(unlimited)return 0
     let gold=0
     for(const x of sectors){const n=spare(x.id);gold+=n*x.ore.price;if(n)s.ores[x.id]-=n}
     s.gold+=gold
     return gold
   }
+  // A voyage by the freighter can run alongside a piloted flight. Store
+  // the quoted yield in the job so a tuning change won't alter it en route.
+  const shipment=()=>s.jobs.find(j=>j.type==='freight')
+  function freightOffer(id){
+    if(!Object.hasOwn(freight,id)||!open(id))return {reason:'航线未开通'}
+    const terms=freight[id]
+    const reason=!fleet(1)?'需要远帆号':shipment()?'远帆号在途中':!log.complete(id)?'商路未开通':
+      s.gold<terms.gold?'金币不足':s.power<terms.power?'能源不足':''
+    return {...terms,reason}
+  }
+  function dispatch(id){
+    const offer=freightOffer(id)
+    if(offer.reason)return false
+    const {gold,power,minutes,ore}=offer
+    s.gold-=gold;s.power-=power
+    s.jobs.push({type:'freight',base:s.ships.find(x=>x.kind===1).base,target:id,ore,start:s.last,end:s.last+minutes*60000})
+    return true
+  }
   // Every flight, whatever its goal, uses up one full hold.
   function depart(){
     const part=share()
-    s.voyages={count:flown()+1,key:dayKey()};front.state.flights++
+    Object.assign(s.voyages,{count:flown()+1,key:dayKey(),any:1});front.state.flights++
     return part
   }
-  function land({cargo,found,over,slain=[],sector:id='belt'}){
-    const keep=over?VOYAGE.salvage:1,gold=Math.round(cargo.gold*keep),power=Math.round(cargo.power*keep),ore=Math.floor((cargo.ore??0)*keep)
+  function land(trip){
+    if(returned.has(trip))return {gold:0,power:0,ore:0,fresh:[],gifts:0}
+    returned.add(trip)
+    const {cargo,found,over,slain=[],sector:id='belt',contract,kit}=trip
+    const keep=over?VOYAGE.salvage:1,raw=Math.floor((cargo.ore??0)*keep)
+    const extra=raw>=3&&kit?.watch<1?1:0
+    const prize=!over&&contract?.complete&&!contract.paid?contract.prize:null
+    if(prize)contract.paid=true
+    const record=prize?log.record(id,contract):{}
+    const gold=Math.round(cargo.gold*keep)+(prize?.gold??0)+(record.first?.gold??0)
+    const power=Math.round(cargo.power*keep)+(prize?.power??0)+(record.first?.power??0),ore=raw+extra+(prize?.ore??0)
     if(ore)s.ores[id]=(s.ores[id]??0)+ore
-    const fresh=found.filter(kind=>!s.codex[kind]),gifts=fresh.reduce((n,kind)=>n+beasts[kind].gift,0)
+    const fresh=[...new Set(found)].filter(kind=>!s.codex[kind]),gifts=fresh.reduce((n,kind)=>n+beasts[kind].gift,0)
     for(const kind of fresh)s.codex[kind]=1
     s.gold+=gold+gifts;s.power+=power;front.landed({ore,slain});refresh()
-    return {gold,power,ore,fresh,gifts}
+    const result={gold,power,ore,fresh,gifts,...record}
+    if(extra)result.extra=extra
+    if(prize){
+      result.prize=prize;result.ticket=officers.signal()
+    }
+    return result
   }
   // What the first declaration would do to a manually governed colony.
   function outlook(id){
@@ -621,7 +678,7 @@ export function createColony(save,now=Date.now(),seed=0){
   const queue=(type,target,where,seconds)=>s.jobs.push({type,target,base:where,start:s.last,end:s.last+seconds*1000})
   // Later cities are grander: everything in them costs more.
   const scale=where=>{const b=base(where);return b?.type==='city'?pay.city**s.bases.filter(x=>x.type==='city').indexOf(b):1}
-  const thrift=()=>1-.02*front.tech('build')-(front.has('steel')?.08:0)
+  const thrift=()=>(1-.02*front.tech('build')-(front.has('steel')?.08:0))*(1-officers.bonus('build')/100)
   const price=(kind,where,rank,level)=>Math.round(sites[kind].cost*pay.level[level]*pay.same**rank*scale(where)*thrift()/10)*10
   // How many people a finished level would bring, ignoring the bed limit.
   const arrivals=(b,level)=>s.paid[paidKey(b,level+1)]?0:b.kind===1?settlers.home:settlers.other
@@ -720,15 +777,17 @@ export function createColony(save,now=Date.now(),seed=0){
     s.rails.push(r);queue('rail',r.id,where,offer.seconds)
     return r
   }
-  const front=createFrontier(s,{flat,level,refresh:()=>refresh(),fleet,dayKey,cities,beds,docks:()=>s.levels[PORT]?1:0,rails:openRails})
+  const officers=createOfficers(s,dayKey)
+  if(unlimited)supplyPlaytest(s)
+  const front=createFrontier(s,{officers,log,flat,level,refresh:()=>refresh(),fleet,dayKey,cities,beds,docks:()=>s.levels[PORT]?1:0,rails:openRails})
   // Voyages flown before the log was kept still count.
   if(!front.state.flights&&s.voyages.any)front.state.flights=1
   refresh();review();settleTasks();renew()
-  return {level,built,total,status,available,firepower,scoutDue,repelScout,flown,share,open,route,chart,spare,sellOre,sailing,sail,depart,land,outlook,refusal,declare,conclude,abandon,battleDue,canGovern,state:s,tick,rates,
+  return {unlimited,level,built,total,status,available,firepower,scoutDue,repelScout,flown,share,open,route,chart,spare,sellOre,sailing,sail,depart,land,outlook,refusal,declare,conclude,abandon,battleDue,canGovern,state:s,tick,rates,
     food,larder,mood,reply,snapshot,unread:()=>s.mail.filter(l=>l.status==='open').length,
     operation,search,arms,progress,tasks,collect,collectable,takeFinished,hands,targets:()=>s.targets,
     beds,living,growth,forecast,govern,restore,beginWar,endWar,
     base,building,inside,fleet,buildOffers,build,upgradeOffer,upgrade,salvage,demolish,
     glory,preview,hints,mergeable,merge:id=>mergeable(id).length>0&&merge(building(id))&&(review(),true),move,moveCost,takeNews,
-    front,points,fullHolds,shipOffers,launch,cities,cityLimit,climb,foundOffers,found,railOffers,connect}
+    front,officers,log,points,fullHolds,shipment,freightOffer,dispatch,shipOffers,launch,cities,cityLimit,climb,foundOffers,found,railOffers,connect}
 }

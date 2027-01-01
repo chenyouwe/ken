@@ -1,0 +1,143 @@
+/* Bridge instruments never intercept the drag surface. */
+.campaign.flying #hud:before{background:linear-gradient(#010612ae,transparent 27%,transparent 70%,#020916a6)}
+.flying #resources,.flying #caption,.flying #mail,.flying #awards,.flying .profile{display:none}
+.flying #topbar,.flying .faction{position:static;display:contents}
+.flying #settings{position:absolute;right:calc(var(--x) + 104px);top:calc(var(--top) + 13px);z-index:3}
+.flying #instruments{position:absolute;left:var(--x);top:calc(var(--top) + 14px);width:min(176px,46vw);text-shadow:0 1px 4px #010610;color:white}
+.flightTitle,.gauge{display:flex;gap:8px;align-items:center}
+.flightTitle{justify-content:space-between;margin-bottom:9px}
+.flightTitle b{font-size:17px;letter-spacing:.06em}
+.flightTitle span{font:12px Bahnschrift,"Microsoft YaHei UI",sans-serif;color:#bceeff}
+.gauge{font-size:11px;font-variant-numeric:tabular-nums;line-height:17px}
+.gauge label{color:#cbdce8}
+.gauge b{min-width:20px;text-align:right}
+.gauge i{flex:1;display:block;overflow:hidden;height:5px;background:#8eaac544;transform:skewX(-20deg)}
+.gauge i:before{content:'';display:block;width:var(--level);height:100%;background:linear-gradient(95deg,#2ab9a2,#99ffe8)}
+.gauge.shield i:before{background:linear-gradient(95deg,#287ac4,#91e1ff)}
+.gauge.danger i:before{background:#ff805a}
+.flying #instruments .contact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;width:100%;margin-top:7px;font-size:12px;color:#ffbc9a;line-height:1.2;pointer-events:none}
+.flying .contact b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.flying .contact span{font-variant-numeric:tabular-nums}
+.flying .contact i{grid-column:span 2;height:3px;background:#ffa16c;transform-origin:left;transform:scaleX(var(--hp))}
+.flying .contact i+i{background:#75cfff;transform:scaleX(var(--guard))}
+.flying .contact.exposed,.flying .contact.exposed span{color:#ffe465}
+.campaign.flying #skills button.dodge{color:#fff4bf;border-color:#ffd477;box-shadow:0 0 17px #ffba52aa,inset 0 0 9px #ffba52aa}
+.campaign.flying #radar{position:absolute;inset:calc(var(--top) + 9px) var(--x) auto auto;width:93px;height:93px;border-radius:50%;background:#061a2c61;box-shadow:0 0 20px #01081133}
+.campaign.flying #swap{display:flex;align-items:center;justify-content:center;gap:7px;top:calc(var(--top) + 110px);right:var(--x);min-height:40px;width:93px;background:#081b30bf;border:1px solid #7eb2d252;color:#d4efff;backdrop-filter:none;border-radius:6px}
+.campaign.flying #swap:before{content:'';width:14px;height:10px;border:1.5px solid currentColor;border-radius:2px;background:radial-gradient(circle,transparent 2px,currentColor 2px 3px,transparent 3px)}
+.flying #skills,.campaign.flying.touch #skills{top:auto;bottom:calc(var(--bottom) + 105px);left:50%;right:auto;transform:translateX(-50%);gap:11px}
+.campaign.flying #skills button{display:block;width:50px;height:50px;border-radius:50%;background:radial-gradient(#08264496,#0e233cc9);border:1px solid #b2f5ff99;box-shadow:inset 0 0 0 3px #051624c7,inset 0 1px 12px #4cdcff48;letter-spacing:.05em;backdrop-filter:none;touch-action:manipulation}
+.campaign.flying #skills #brake{border-color:#ffc878ad;color:#ffda9e;background:#251911b5}
+.campaign.flying #skills #tacticalOrder{position:relative;padding:0;border:2px solid #ffd086;box-shadow:0 0 12px #ffad4659;color:#fff;isolation:isolate;opacity:1}
+.campaign.flying #skills #tacticalOrder .portrait{position:absolute;inset:0;transform:none;background:#18273c;z-index:0}
+.campaign.flying #skills #tacticalOrder b{display:block;position:absolute;bottom:0;left:0;right:0;padding:7px 0 4px;font-size:11px;background:linear-gradient(transparent,#060916d8 38%,#060916);text-shadow:0 1px 3px #050815}
+.campaign.flying #skills #tacticalOrder:disabled{border-color:#93a4b3;box-shadow:none}
+.campaign.flying #skills #tacticalOrder.spent{opacity:.56;filter:grayscale(.9)}
+.campaign.flying #skills #tacticalOrder.deployed{border-color:#73fff6;box-shadow:0 0 16px #23cbd8b0}
+.campaign.flying #skills #tacticalOrder.deployed b{font-size:18px;padding:13px 0;background:#0d4b5a83}
+@media(orientation:portrait) and (max-width:375px){.campaign.flying #skills,.campaign.flying.touch #skills{gap:8px}}
+.campaign.flying #skills button:active{background:#498c9e99;transform:scale(.95)}
+.campaign.flying #skills .cool{border-color:#607588;color:#b4c4d4}
+.campaign.flying .thumb{bottom:calc(max(25vh,186px) + var(--bottom));opacity:.72}
+.campaign.flying .thumb:before{inset:-51px;border:1px solid #9be9ff88;box-shadow:inset 0 0 0 4px #00152544;background:radial-gradient(circle,transparent 32%,#85cbdd2b 33%,transparent 36%,#05213973 71%)}
+.campaign.flying .thumb i{left:-20px;top:-20px;width:40px;height:40px;border-color:#abedffb0;background:#55c0e433}
+.campaign.flying .thumb.held{opacity:1}
+.campaign.flying .thumb.held i{background:#67ecf86b;border-color:#afffff}
+.campaign.flying .thumb:after{top:-74px;font-size:11px;color:white;text-shadow:0 1px 4px #010511}
+.campaign.flying #levers{bottom:calc(var(--bottom) + 176px);left:var(--x);right:auto;background:#07152593;border-radius:6px;backdrop-filter:none}
+.campaign.flying #levers button{height:42px}
+.campaign.flying #completion{left:50%;transform:translateX(-50%);top:calc(160px + var(--top));bottom:auto;font-size:12px;padding:7px 11px;background:#06131fcb;max-width:94vw}
+.campaign.flying #plate{margin:0;max-width:none}
+.campaign.flying footer,.campaign.flying.touch.inside footer{position:absolute;left:50%;bottom:calc(10px + var(--bottom));right:auto;transform:translateX(-50%);width:min(420px,93vw);padding:0}
+.campaign.flying footer article{pointer-events:none;padding:10px 13px;margin:0;border:1px solid #a8d3ff28;border-radius:8px;box-shadow:none;background:linear-gradient(110deg,#071321d9,#071623a8);backdrop-filter:none}
+.campaign.flying footer article .info{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.campaign.flying footer article .info>div{min-width:0;display:flex;flex-direction:column}
+.campaign.flying footer article small{font-size:11px;letter-spacing:.02em;line-height:16px;color:#b3d7d8}
+.campaign.flying footer article h2,.campaign.touch.inside.flying footer article h2{font-size:15px;display:block;margin:3px 0 0;line-height:20px}
+.campaign.flying footer article .primary{font-size:13px;height:40px;min-height:40px;min-width:64px;padding:0 12px!important;border-radius:6px;background:#102a3b9c;border:1px solid #94d5eb9c;color:#d9f5ff}
+.campaign.flying footer article .hint{margin:5px 0 0;line-height:16px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px;color:#c7d4e3}
+@media(orientation:portrait) and (max-height:700px){
+ .campaign.flying .thumb{bottom:calc(var(--bottom) + 181px)}
+ .campaign.flying #skills,.campaign.flying.touch #skills{bottom:calc(var(--bottom) + 102px)}
+ .campaign.flying #skills button{width:44px;height:44px;font-size:12px}
+ .campaign.flying #instruments{width:44vw}.flightTitle b{font-size:14px}
+}
+@media(orientation:landscape){
+ .campaign.flying #instruments{width:min(185px,22vw)}
+ .campaign.flying .thumb{bottom:calc(74px + var(--bottom))}
+ .campaign.flying #skills,.campaign.flying.touch #skills{bottom:calc(var(--bottom) + 14px)}
+ .campaign.flying #levers{left:var(--x);bottom:calc(14px + var(--bottom))}
+ .campaign.flying #swap{right:calc(var(--x) + 108px);top:calc(58px + var(--top));width:84px}
+ .campaign.flying #settings{right:calc(var(--x) + 108px);top:calc(11px + var(--top))}
+ .campaign.flying footer,.campaign.flying.touch.inside footer{top:calc(8px + var(--top));bottom:auto;width:min(374px,39vw)}
+ .campaign.flying footer article{padding:6px 11px}
+ .campaign.flying footer article .hint{font-size:11px;margin-top:3px}
+ .campaign.flying #completion,.campaign.flying.touch.inside #completion{top:auto;bottom:calc(80px + var(--bottom))}
+}
+@media(orientation:landscape) and (max-width:740px){
+ .campaign.flying #radar{width:72px;height:72px}
+ .campaign.flying #swap{top:calc(85px + var(--top));right:var(--x);width:78px;font-size:12px}
+ .campaign.flying #settings{right:calc(var(--x) + 80px)}
+ .campaign.flying footer,.campaign.flying.touch.inside footer{width:43vw}
+ .campaign.flying footer article .primary{padding:0 6px!important;min-width:52px}
+ .campaign.flying footer article h2{font-size:13px}
+ .flightTitle b{font-size:13px}.flightTitle span{font-size:10px}
+ .campaign.flying #skills button{width:44px;height:44px;font-size:12px}
+}
+@media(orientation:landscape) and (min-width:1050px){
+ .campaign.flying #radar{width:132px;height:132px}
+ .campaign.flying #settings,.campaign.flying #swap{right:calc(var(--x) + 148px)}
+ .campaign.flying #instruments{width:214px}.flightTitle b{font-size:20px}
+ .campaign.flying footer article{padding:10px 16px}
+ .campaign.flying #completion{top:calc(108px + var(--top))}
+}
+.campaign.flying :is(#headingAid,#practiceRoom){position:absolute;right:var(--x);top:calc(var(--top) + 158px);width:93px;height:40px;font-size:13px;background:#081b30bf;color:#d4efff;border-radius:6px;border:1px solid #7eb2d252;touch-action:manipulation}
+.campaign.flying #practiceRoom{background:#362616d9;color:#ffe2ad;border-color:#f8b451}
+.campaign #details .course .guests,.campaign .trainingActions{display:flex;gap:7px}
+.campaign #details .course button{display:flex;align-items:center;justify-content:center;flex:1;text-align:center;padding:6px 2px;gap:4px;margin:0;min-width:0}
+.campaign #details .guests button{flex-direction:column;background:#02091470;overflow:hidden;padding-top:0}
+.campaign #details .guests [aria-pressed=true]{background:#65442188;border-color:#ffc469;color:#ffda9e}
+.campaign .guests .portrait{width:100%;aspect-ratio:1.1;max-height:114px}
+.campaign .course small,.course #specialty{font-size:13px;line-height:1.5;color:#b3d1e4;display:block}
+.campaign .course #specialty{margin-block:12px;min-height:60px}
+.campaign .course #specialty b,.course>div>b{color:#a0f6fa;font-size:15px}
+.campaign .trainingActions{margin-bottom:10px}
+.campaign #details .course #runDuel{background:var(--goldFill);color:#251707;font-weight:700}
+@media(orientation:landscape) and (max-height:510px){
+ .campaign #details .course{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 18px;align-items:start}
+ .campaign #details .course p{font-size:13px;line-height:1.5;margin:4px 0}
+ .campaign .course #specialty{margin:0}
+ .campaign .course .guests{grid-area:1/2/3/3}
+ .campaign .course .guests button{font-size:14px}
+ .campaign .course .guests .portrait{max-height:27vh}
+ .campaign .trainingActions{grid-row:3;margin:0}
+ .campaign #details .course #runDuel,.campaign #details .course #runCourse{font-size:14px}
+}
+.campaign.flying #headingAid[aria-pressed=true]{background:#074044e0;color:#9af9ed;border-color:#68efcf}
+@media(orientation:portrait) and (max-width:360px){
+ .campaign.flying :is(#headingAid,#practiceRoom){top:calc(var(--top) + 140px);width:80px;font-size:12px}
+}
+@media(orientation:landscape){
+ .campaign.flying :is(#headingAid,#practiceRoom){top:calc(var(--top) + 108px)}
+}
+@media(orientation:landscape) and (max-width:740px){
+ .campaign.flying :is(#headingAid,#practiceRoom){top:calc(var(--top) + 85px);right:calc(var(--x) + 83px);width:78px;font-size:12px}
+}
+@media(orientation:landscape) and (min-width:1050px){
+ .campaign.flying :is(#headingAid,#practiceRoom){right:calc(var(--x) + 148px);top:calc(var(--top) + 106px);width:84px}
+}
+@media(orientation:portrait){
+ .campaign.flying #completion,.campaign.flying.touch.inside #completion{left:var(--x);top:calc(132px + var(--top));transform:none;max-width:calc(100vw - 126px - var(--x));white-space:normal}
+}
+.campaign.flying #sheet{touch-action:pan-y;overscroll-behavior:contain}
+@media(max-width:360px) and (orientation:portrait){
+ .campaign.flying #radar{width:78px;height:78px}
+ .campaign.flying #swap{top:calc(var(--top) + 94px);width:80px}
+ .campaign.flying #settings{right:calc(var(--x) + 86px)}
+ .flightTitle b{font-size:13px;letter-spacing:0}.flightTitle span{font-size:10px}
+}
+.campaign #tryFlight{display:block;width:100%;margin-top:9px;background:linear-gradient(90deg,#0b2137c2,#183854d9);border:1px solid #82deff70;border-radius:6px;color:#bfefff;font-size:15px;letter-spacing:.16em;height:44px}
+.campaign #tryFlight:hover{background:#20526fda}
+.campaign .launchActions{bottom:calc(6.1% + env(safe-area-inset-bottom))}
+@media(orientation:landscape){.campaign .launchActions{bottom:14%}}
+@media(orientation:landscape) and (max-height:490px){.campaign .launchActions{bottom:10%}.campaign #enter{height:42px}.campaign #tryFlight{height:38px}}

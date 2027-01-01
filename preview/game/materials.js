@@ -21,8 +21,13 @@ export const cityMaterial=new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:light,
   extensions:{derivatives:true},
   vertexShader:`attribute vec4 tint;varying vec4 albedo;varying vec3 world,norm,local,face;
-  void main(){albedo=tint;local=position;face=normal;vec4 w=modelMatrix*vec4(position,1.);
-   norm=normalize(mat3(modelMatrix)*normal);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  void main(){albedo=tint;local=position;face=normal;
+   mat4 basis=modelMatrix;
+#ifdef USE_INSTANCING
+   basis=modelMatrix*instanceMatrix;
+#endif
+   vec4 w=basis*vec4(position,1.);
+   norm=normalize(mat3(basis)*normal);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`uniform vec3 lamp,up;uniform float clock;varying vec4 albedo;varying vec3 world,norm,local,face;
   ${haze}${hash}
   void main(){
@@ -56,13 +61,13 @@ export const cityMaterial=new T.ShaderMaterial({
 #else
    float ground=smoothstep(0.,.75,local.z);
 #endif
-   vec3 ambient=mix(vec3(.10,.09,.125),vec3(.25,.31,.42),sky)*mix(.5,1.,ground);
-   vec3 beam=vec3(1.2,.95,.72);
+   vec3 ambient=mix(vec3(.18,.19,.235),vec3(.40,.53,.68),sky)*mix(.62,1.,ground);
+   vec3 beam=vec3(1.26,1.08,.86);
    glow_*=.8;
-   vec3 col=base*(ambient+beam*sun*.78);
+   vec3 col=base*(ambient+beam*sun*.86);
    vec3 r=reflect(-v,n);float horizon=pow(1.-abs(dot(r,up)),5.);
-   vec3 env=mix(vec3(.09,.1,.12),vec3(.36,.47,.6),smoothstep(-.1,.6,dot(r,up)))+vec3(.5,.34,.2)*horizon;
-   col+=env*gloss*(.06+.6*fres)+beam*pow(max(dot(n,normalize(lamp+v)),0.),60.)*gloss*.7;
+   vec3 env=mix(vec3(.09,.1,.12),vec3(.45,.61,.79),smoothstep(-.1,.6,dot(r,up)))+vec3(.5,.34,.2)*horizon;
+   col+=env*gloss*(.11+.65*fres)+beam*pow(max(dot(n,normalize(lamp+v)),0.),60.)*gloss*.7;
    // Light spilling up from the streets.
 #ifndef OPEN
    col+=mix(vec3(.03,.17,.21),vec3(.25,.04,.14),soft(local.xy*.55+20.))*.7*(1.-smoothstep(0.,.9,local.z))*wall;
@@ -109,29 +114,87 @@ export const glass=new T.ShaderMaterial({
   vertexShader:`varying vec3 n,w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:`uniform vec3 lamp;varying vec3 n,w;void main(){vec3 v=normalize(cameraPosition-w);float f=pow(1.-abs(dot(normalize(n),v)),2.4);
    float s=pow(max(dot(normalize(n),normalize(lamp+v)),0.),90.);gl_FragColor=vec4(vec3(.42,.68,.74)*(.35+f)+s,.12+.55*f+s);}`})
-// Trees: a tapered trunk and stacked, irregular crowns.
-function treeGeometry(){
-  const pos=[],nor=[],kind=[]
-  const cone=(z0,z1,r0,r1,k,twist)=>{for(let i=0;i<7;i++){
-    const a=(i+twist)*Math.PI*2/7,b=(i+1+twist)*Math.PI*2/7,p=(t,r,z)=>[Math.cos(t)*r,Math.sin(t)*r,z]
-    const q=[p(a,r0,z0),p(b,r0,z0),p(b,r1,z1),p(a,r1,z1)],m=(a+b)/2,slope=(r0-r1)/(z1-z0),l=Math.hypot(1,slope)
-    for(const j of [0,1,2,0,2,3]){pos.push(...q[j]);nor.push(Math.cos(m)/l,Math.sin(m)/l,slope/l);kind.push(k)}
-  }}
-  cone(0,.34,.045,.03,0,0)
-  cone(.2,.46,.12,.27,1,.1);cone(.46,.74,.27,.19,1,.1);cone(.74,1,.19,.02,1,.4)
+// A low, irregular canopy for parks. The outlying trees use one ring of
+// faces, with a short trunk. They account for most of the instances.
+function treeGeometry(far){
+  const pos=[],nor=[],kind=[],n=far?5:7
+  const tri=(a,b,c,k)=>{
+    const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+    for(const v of [a,b,c]){pos.push(v.x,v.y,v.z);nor.push(normal.x,normal.y,normal.z);kind.push(k)}
+  }
+  const ring=(i,z,r,twist)=>{
+    const a=i*2*Math.PI/n+twist,d=r*(1+.13*Math.sin(i*4.3+twist*7))
+    return new T.Vector3(Math.cos(a)*d,Math.sin(a)*d,z+.056*Math.cos(i*4.3+twist*7))
+  }
+  const foot=new T.Vector3(0,0,.19),top=new T.Vector3(.052,-.045,1.02)
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n,a=ring(i,.48,.37,0),b=ring(j,.48,.37,0)
+    tri(new T.Vector3(.064*Math.cos(i*2*Math.PI/n),.064*Math.sin(i*2*Math.PI/n),-.04),
+        new T.Vector3(.064*Math.cos(j*2*Math.PI/n),.064*Math.sin(j*2*Math.PI/n),-.04),new T.Vector3(0,0,.56),0)
+    tri(foot,b,a,1)
+    if(far){tri(a,b,top,1);continue}
+    const c=ring(i,.79,.276,.39),d=ring(j,.79,.276,.39)
+    tri(a,b,c,1);tri(b,d,c,1);tri(c,d,top,1)
+  }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('kind',new T.Float32BufferAttribute(kind,1))
   return g
 }
 const foliage=new T.ShaderMaterial({uniforms:light,
-  vertexShader:`attribute float kind;varying float k,shade;varying vec3 n,w;
-  void main(){k=kind;vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
-   shade=.6*fract(sin(dot(instanceMatrix[3].xyz,vec3(1289.,783.,3719.)))*437.)+position.z*.7;gl_Position=projectionMatrix*viewMatrix*p;}`,
-  fragmentShader:`uniform vec3 lamp,up;varying float k,shade;varying vec3 n,w;${haze}${hash}
-  void main(){vec3 leaf=mix(vec3(.07,.15,.06),vec3(.26,.36,.11),shade*.6);vec3 c=mix(vec3(.12,.09,.065),leaf*(.62+.76*soft(w.xy*2600.+w.z*1900.)),k);
-   vec3 m=normalize(n);c*=vec3(.42,.5,.56)+vec3(1.5,1.28,.95)*max(dot(m,lamp)*.7+.25,0.);gl_FragColor=vec4(distant(c,w),1.);}`})
-export function forest(count){
-  const m=new T.InstancedMesh(treeGeometry(),foliage,count)
+  vertexShader:`attribute float kind;varying vec3 tint,w;
+  uniform vec3 lamp;
+  void main(){
+    mat4 basis=modelMatrix*instanceMatrix;
+    vec4 p=basis*vec4(position,1.);
+    vec3 normalAt=normalize(mat3(basis)*normal);
+    float sun=max(0.,dot(normalAt,lamp)*.85+.15);
+    float hue=fract(sin(dot(instanceMatrix[3].xyz,vec3(1289.,783.,3719.)))*437.);
+    vec3 leaf=mix(vec3(.05,.26,.18),vec3(.31,.53,.18),hue);
+    leaf=mix(leaf,vec3(.79,.54,.18),smoothstep(.91,.985,hue));
+    leaf*=.45+.74*position.z;
+    tint=mix(vec3(.18,.13,.09),leaf,kind)*(vec3(.55,.69,.78)+vec3(1.,.85,.62)*sun);
+    w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
+  }`,
+  fragmentShader:`varying vec3 tint,w;${haze}
+  void main(){gl_FragColor=vec4(distant(tint,w),1.);}`})
+export function forest(count,far=false){
+  const m=new T.InstancedMesh(treeGeometry(far),foliage,count)
   m.frustumCulled=false;m.count=0
   return m
+}
+// One soft, projected contact patch per tree. Reuse the directional light
+// already computed for the city, including when the planet is rotated.
+const canopyShade=new T.ShaderMaterial({
+  uniforms:shadow.uniforms,transparent:true,depthWrite:false,
+  vertexShader:`uniform vec2 lean;varying vec2 q;
+  void main(){
+    q=position.xy;
+    float h=length(instanceMatrix[2].xyz);
+    vec3 base=instanceMatrix[3].xyz;
+    base.xy+=h*(q+lean*(.32+dot(q,lean)*.34));base.z+=.016;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(base,1.);
+  }`,
+  fragmentShader:`varying vec2 q;void main(){
+    gl_FragColor=vec4(.012,.05,.045,.52*(1.-smoothstep(.035,.32,dot(q,q))));
+  }`
+})
+export function treeShadows(trees){
+  const m=new T.InstancedMesh(new T.PlaneGeometry(1.18,1.18),canopyShade,trees.count)
+  m.instanceMatrix.array.set(trees.instanceMatrix.array.subarray(0,trees.count*16))
+  m.frustumCulled=false;m.renderOrder=1
+  return m
+}
+
+// Geometry is owned by the district, except for the shared Sprite quad.
+// A building may reuse the same geometry for its flattened shadow.
+const shared=new Set([cityMaterial,railMaterial,canopyShade,foliage,glass,shadow])
+export function releaseDistrict(root){
+  const geometry=new Set(),materials=new Set()
+  root.traverse(m=>{
+    if(m.isInstancedMesh)m.dispose()
+    if(m.geometry&&!m.isSprite)geometry.add(m.geometry)
+    if(m.material&&!shared.has(m.material))materials.add(m.material)
+  })
+  for(const g of geometry)g.dispose()
+  for(const mat of materials)mat.dispose()
 }

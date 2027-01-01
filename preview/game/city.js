@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Parts, seeded, glow, tau} from '../machinery.js'
-import {streets,houses,hash,EDGE as REACH} from './layout.js'
-import {cityMaterial, castShadow, hologram, glass, forest, light} from './materials.js'
+import {streets,houses,housing,hash,EDGE as REACH} from './layout.js'
+import {cityMaterial, castShadow, hologram, glass, forest, treeShadows, releaseDistrict} from './materials.js'
 
 // Z is up. Prefix 0x1 marks a light source, 0x2 a glazed facade.
 const concrete=0x6d7074,steel=0x4b525b,dark=0x1d2126,asphalt=0x24272b,pale=0x9a9c9b,rust=0x6e4a35,brass=0x8b7450
@@ -65,8 +65,7 @@ export function district(id,level){
     for(let j=0;j<6;j++)rotor.arc(.52,.035,.95+h*.25,.03,j*tau/6,j*tau/6+.7,cyan)
     glow(g,[0,0,.8+h*.35],0x3fc8e6,1.9,2.4,.8)
   }else if(id===1){ // Stacked housing joined by skybridges.
-    const plan=[[-.92,.88,1.25,.62],[.9,.92,.95,.7],[-.95,-.86,.72,.66],[.92,-.84,.86,.6],[0,.12,1.5,.72],[.02,1.12,.8,.5],[-1.05,.05,.55,.44],[1.08,.06,.62,.46]]
-    plan.slice(0,4+level*1.4|0).forEach(([x,y,k,w],i)=>tower(p,x,y,h*k,w,i+level*8+3))
+    housing(level).forEach(([x,y,k,w],i)=>tower(p,x,y,h*k,w,i+level*8+3))
     p.box(-.46,.5,h*.62,.95,.13,.12,0x2354050);p.box(.46,.5,h*.5,.95,.13,.12,0x2354050)
     for(let j=0;j<9;j++)p.box(-.9+j*.22,-1.32,.12,.16,.12,.12,j%3?rust:steel),p.box(-.9+j*.22,-1.385,.15,.1,.01,.045,neon[j%3])
     board(g,.02,-.27,h*.95,.5,.95,0xff3d8b,2)
@@ -201,7 +200,12 @@ function construction(){
 }
 const carPart=()=>{const p=new Parts();p.box(0,0,.06,.22,.1,.05,0x30353b);p.box(-.01,0,.1,.12,.085,.04,0x2232a30);p.box(.112,0,.06,.01,.08,.02,white);p.box(-.112,0,.06,.01,.08,.02,red);return p.mesh(cityMaterial)}
 const flyPart=()=>{const p=new Parts();p.box(0,0,0,.26,.11,.05,0x3a4048);p.box(.02,0,.035,.14,.08,.035,0x2232a30);p.box(.133,0,0,.012,.09,.02,white);p.box(-.133,0,0,.012,.1,.025,red);p.box(0,0,-.03,.16,.06,.01,cyan);return p.mesh(cityMaterial)}
-let carMesh,flyMesh
+function instances(mesh,count){
+  const batch=new T.InstancedMesh(mesh.geometry,cityMaterial,count)
+  batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  batch.frustumCulled=false;batch.count=0
+  return batch
+}
 const plate=()=>{
   const p=new Parts(1.6)
   p.box(0,0,0,3.2,3.2,.1,concrete);p.box(0,0,.05,3.02,3.02,.03,0x4a4d50)
@@ -224,8 +228,17 @@ export function createBase(type,fleetModels,{model=district}={}){
   root.add(rim.mesh(cityMaterial))
   // The landing craft marks a new base until its first building.
   const lander=new Parts(1)
+  lander.tube(0,0,.016,1.3,.052,steel,'z',12)
+  lander.tube(0,0,.043,1.17,.018,0x384653,'z',12)
+  lander.arc(.91,.035,.057,.012,0,tau,white,32)
+  for(let i=0;i<12;i++){
+    const a=i*tau/12,c=Math.cos(a),s=Math.sin(a)
+    lander.arc(1.225,.048,.048,.024,a-.2,a+.2,i%3?concrete:cyan,3)
+    lander.box(1.06*c,1.06*s,.057,.12,.056,.012,i%3?brass:amber,a)
+    if(i%3===0)lander.box(1.32*c,1.32*s,.09,.22,.47,.16,steel,a)
+  }
   lander.cone(0,0,.32,.62,.42,.3,pale,10);lander.cone(0,0,.62,.8,.3,.12,concrete,10);lander.tube(0,0,.25,.24,.16,steel,'z',12)
-  for(let i=0;i<4;i++){const a=tau*i/4+.78;lander.strut([.34*Math.cos(a),.34*Math.sin(a),.42],[.72*Math.cos(a),.72*Math.sin(a),.03],.05,steel);lander.tube(.72*Math.cos(a),.72*Math.sin(a),.03,.09,.03,concrete,'z',10)}
+  for(let i=0;i<4;i++){const a=tau*i/4+.78;lander.strut([.34*Math.cos(a),.34*Math.sin(a),.42],[.72*Math.cos(a),.72*Math.sin(a),.07],.05,steel);lander.tube(.72*Math.cos(a),.72*Math.sin(a),.07,.09,.03,concrete,'z',10)}
   for(let i=0;i<10;i++){const a=tau*i/10;lander.box(.4*Math.cos(a),.4*Math.sin(a),.47,.05,.05,.05,i%2?amber:cyan)}
   lander.tube(.1,.05,1.1,.012,.6,steel,'z',5);lander.box(.1,.05,1.4,.05,.05,.04,red)
   const beacon=lander.mesh(cityMaterial);castShadow(beacon);root.add(beacon)
@@ -235,12 +248,23 @@ export function createBase(type,fleetModels,{model=district}={}){
     outline.box(s*1.7+c*k*1.35,-c*1.7+s*k*1.35,.11,.7,.045,.04,cyan,a)
   }
   const cursor=outline.mesh(cityMaterial);root.add(cursor)
+  const trafficSeat=new T.Object3D(),road=instances(carPart(),22),air=instances(flyPart(),14)
+  // A plate has a 3 × 3 footprint inside a 20 × 20 grid. Instance the
+  // tiles, remembering plot IDs for hits at the edges of buildings.
+  const plates=instances(plate(),49),plotIDs=[],baseMatrix=new T.Matrix4()
+  root.add(road,air,plates)
   let plan='',cars=[],docks=[]
   function lay(buildings,gates,rise){
     const next=JSON.stringify([buildings.map(b=>[b.id,b.x,b.y]),gates,rise])
     if(next===plan)return
     plan=next
-    for(const m of [...fabric.children]){fabric.remove(m);m.traverse(o=>o.geometry?.dispose())}
+    buildings.forEach((b,i)=>{
+      plotIDs[i]=b.id;plates.setMatrixAt(i,baseMatrix.makeTranslation(b.x,b.y,0))
+    })
+    plates.count=plotIDs.length=buildings.length
+    plates.visible=buildings.length>0
+    plates.instanceMatrix.needsUpdate=true;plates.boundingSphere=null
+    releaseDistrict(fabric);fabric.clear()
     const net=streets(buildings,gates,EDGE),p=new Parts(.16)
     // Kerbs lie under the carriageway, so crossings join without seams.
     const strip=([a,b,c,d],w,z,h,color)=>p.box((a+c)/2,(b+d)/2,z,Math.abs(a-c)+w,Math.abs(b-d)+w,h,color)
@@ -280,67 +304,88 @@ export function createBase(type,fleetModels,{model=district}={}){
         const s=.42+hash(x,y,i+9)*.36;o.position.set(x+(hash(x,y,i+11)-.5)*.5,y+(hash(x,y,i+13)-.5)*.5,0);o.scale.set(s,s,s);o.rotation.z=i+x;o.updateMatrix();trees.setMatrixAt(n++,o.matrix)
       }
     }
-    trees.count=n;fabric.add(trees)
+    trees.count=n
+    if(n)fabric.add(trees,treeShadows(trees))
     // Traffic follows real street segments.
-    cars.forEach(c=>root.remove(c.m))
-    carMesh??=carPart();flyMesh??=flyPart()
-    cars=net.edges.filter((_,i)=>i%3===0).slice(0,22).map(([a,b,c,d],i)=>({m:carMesh.clone(),a,b,c,d,phase:hash(a,b,i)}))
-    if(!port)cars.push(...Array.from({length:Math.min(14,buildings.length*2)},(_,i)=>({m:flyMesh.clone(),fly:i,phase:hash(i,3)*30})))
-    cars.forEach(c=>root.add(c.m))
+    cars=net.edges.filter((_,i)=>i%3===0).slice(0,22).map(([a,b,c,d],i)=>({a,b,c,d,phase:hash(a,b,i)}))
+    road.count=cars.length;air.count=port?0:Math.min(14,buildings.length*2)
+    for(let i=0;i<air.count;i++)cars.push({fly:i,phase:hash(i,3)*30})
   }
   function pick(ray){
-    const hit=ray.intersectObjects([...lots.values()].map(l=>l.group),true).find(h=>h.object.visible)
+    const hit=ray.intersectObjects([...lots.values()].map(l=>l.group).concat(plates),true).find(h=>h.object.visible)
+    if(hit?.object===plates)return plotIDs[hit.instanceId]
     for(let o=hit?.object;o;o=o.parent)if(o.userData.building)return o.userData.building
     return 0
   }
   // down lists wrecked buildings, which only happens on a battleground.
-  function update({buildings,jobs,gates,ships,now,aims,rise=0},spot,t,down){
+  function update({buildings,jobs,gates,ships,now,aims,rise=0,moving=true},spot,t,down){
     lay(buildings,gates,rise)
     beacon.visible=!buildings.length
     cursor.visible=!!spot
     if(spot){cursor.position.set(spot.x,spot.y,.02*Math.sin(t*4)+.02)}
-    for(const [id,lot] of lots)if(!buildings.some(b=>b.id===id)){root.remove(lot.group);lots.delete(id)}
+    for(const [id,lot] of lots)if(!buildings.some(b=>b.id===id)){root.remove(lot.group);releaseDistrict(lot.group);lots.delete(id)}
     for(const b of buildings){
       let lot=lots.get(b.id)
-      if(lot&&lot.kind!==b.kind){root.remove(lot.group);lot=null} // It became a landmark.
+      if(lot&&lot.kind!==b.kind){root.remove(lot.group);releaseDistrict(lot.group);lot=null} // It became a landmark.
       if(!lot){
-        lot={kind:b.kind,group:new T.Group(),models:[],crane:construction()}
+        lot={kind:b.kind,group:new T.Group()}
         lot.group.position.set(b.x,b.y,0);lot.group.userData.building=b.id
-        lot.group.add(plate(),lot.crane);root.add(lot.group);lots.set(b.id,lot)
+        root.add(lot.group);lots.set(b.id,lot)
       }
       lot.group.position.set(b.x,b.y,0) // Buildings can be moved.
       const job=jobs.find(j=>j.type==='build'&&j.target===b.id),lv=b.level+Number(!!job)
       const k=job?T.MathUtils.clamp((now-job.start)/(job.end-job.start),0,1):1
-      lot.crane.visible=!!job
+      if(job&&!lot.crane){lot.crane=construction();lot.group.add(lot.crane)}
       if(job)lot.crane.userData.work(t,k)
+      else if(lot.crane){lot.group.remove(lot.crane);releaseDistrict(lot.crane);lot.crane=null}
       if(!lv)continue
-      if(!lot.models[lv]){lot.models[lv]=model(b.kind,lv);lot.group.add(lot.models[lv])}
-      lot.models.forEach((m,n)=>m.visible=n===lv)
-      const m=lot.models[lv]
+      if(lot.level!==lv){
+        if(lot.model){lot.group.remove(lot.model);releaseDistrict(lot.model)}
+        lot.model=model(b.kind,lv);lot.level=lv;lot.group.add(lot.model)
+      }
+      const m=lot.model
       if(down?.has(b.id)){m.visible=false;if(!lot.ruin){lot.ruin=rubble(b.id);lot.group.add(lot.ruin)}}
       m.position.z=-(1-k)*(b.level?.68:1.7)
       // Gun heads follow their target and otherwise sweep the sky slowly.
       if(m.userData.rotor)m.userData.rotor.rotation.z=b.kind===9?aims?.[b.id]??.7*Math.sin(t*.3+b.id):t*.5
     }
-    for(const c of cars){
-      if(c.fly!==undefined){
-        const r=3+c.fly%4*1.7,s=(c.fly%2?1:-1),a=s*t*.5/Math.sqrt(r)+c.phase
-        c.m.position.set(r*Math.cos(a),r*Math.sin(a),1.9+c.fly%5*.5);c.m.rotation.z=a+s*Math.PI/2
-        continue
+    road.visible=moving&&road.count>0;air.visible=moving&&air.count>0
+    if(moving){
+      let ground=0
+      for(const c of cars){
+        if(c.fly!==undefined){
+          const r=3+c.fly%4*1.7,s=c.fly%2?1:-1,a=s*t*.5/Math.sqrt(r)+c.phase
+          trafficSeat.position.set(r*Math.cos(a),r*Math.sin(a),1.9+c.fly%5*.5);trafficSeat.rotation.z=a+s*Math.PI/2
+          trafficSeat.updateMatrix();air.setMatrixAt(c.fly,trafficSeat.matrix)
+        }else{
+          const u=(t*.45+c.phase)%2,k=u<1?u:2-u,dx=c.c-c.a,dy=c.d-c.b,s=u<1?1:-1
+          trafficSeat.position.set(c.a+dx*k+dy*s*.15,c.b+dy*k-dx*s*.15,.02);trafficSeat.rotation.z=Math.atan2(dy*s,dx*s)
+          trafficSeat.updateMatrix();road.setMatrixAt(ground++,trafficSeat.matrix)
+        }
       }
-      const u=(t*.45+c.phase)%2,k=u<1?u:2-u,dx=c.c-c.a,dy=c.d-c.b,s=u<1?1:-1
-      c.m.position.set(c.a+dx*k+dy*s*.15,c.b+dy*k-dx*s*.15,.02);c.m.rotation.z=Math.atan2(dy*s,dx*s)
+      if(road.visible)road.instanceMatrix.needsUpdate=true
+      if(air.visible)air.instanceMatrix.needsUpdate=true
     }
-    // The first ship rests on a dock. The others hover in place.
+    // Idle ships follow an elliptical holding pattern above the port.
     const pads=buildings.filter(b=>b.kind===4&&b.level),building=jobs.filter(j=>j.type==='ship')
     const wanted=[...ships.map(k=>({k,p:1})),...building.map(j=>({k:j.target,p:Math.max(.03,(now-j.start)/(j.end-j.start))}))]
     while(docks.length>wanted.length)root.remove(docks.pop().m)
     wanted.forEach(({k,p},i)=>{
       if(docks[i]?.k!==k){if(docks[i])root.remove(docks[i].m);docks[i]={k,m:craft(fleetModels[k])};root.add(docks[i].m)}
       const m=docks[i].m,pad=p<1?pads[(ships.length+i)%pads.length]:i<pads.length?pads[i]:null
-      if(pad){m.position.set(pad.x-.1,pad.y,.24+.38*Math.min(1,p));m.rotation.z=0;m.scale.set(.72*Math.max(.08,p),.72,.72)}
-      else{const a=i*1.7;m.position.set(7*Math.cos(a),6*Math.sin(a),2.6+i*.4);m.rotation.z=0;m.scale.setScalar(.4)}
+      if(pad){m.position.set(pad.x-.1,pad.y,.24+.38*Math.min(1,p));m.rotation.set(0,0,0);m.scale.set(.72*Math.max(.08,p),.72,.72)}
+      else{
+        const a=i*2.4+t*.147,c=Math.cos(a),s=Math.sin(a)
+        m.position.set(7*c,6*s,2.6+i*.4+.14*Math.sin(a*2))
+        m.rotation.set(-.12,-.043*Math.cos(a*2),Math.atan2(6*c,-7*s),'ZYX')
+        m.scale.setScalar(.4)
+      }
     })
   }
-  return {root,pick,update}
+  function dispose(){
+    for(const dock of docks)root.remove(dock.m)
+    releaseDistrict(root)
+    root.clear();lots.clear();docks=[];cars=[]
+  }
+  return {root,pick,update,dispose}
 }

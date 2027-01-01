@@ -118,9 +118,8 @@ body.campaign{--ink:#0c0f13;--glass:#0d1116c7;--line:#dfe7ee26;--text:#e9ecee;--
 .offers em{display:block;font-style:normal;color:#ff9a86;margin-bottom:2px}
 .offers button:disabled{opacity:1}.offers button:disabled .photo,.offers button:disabled b,.offers button:disabled .gain{opacity:.5}
 .offers button:disabled .bill{color:var(--dim)}
-.campaign .marker button{height:32px;width:auto;position:relative;left:0;top:0;padding:0 13px 0 10px;gap:8px;display:inline-flex;border:1px solid #ffffff52;border-radius:3px;background:var(--glass);color:#fff;font-size:13px;white-space:nowrap}
+.campaign .marker button{height:36px;width:96px;position:relative;left:0;top:0;justify-content:center;padding:0 5px;gap:6px;display:inline-flex;border:1px solid #ffffff52;border-radius:3px;background:var(--glass);color:#fff;font-size:13px;white-space:nowrap}
 .campaign .marker i{width:7px;height:7px;background:var(--signal);border-radius:50%}
-.campaign .marker.left button{transform:translateX(-100%)}
 .campaign .loc.pointOnly button{display:inline-flex}
 .campaign .copy h3{font-size:14px;font-weight:600;margin:18px 0 2px}
 .campaign .ledger i{font-style:normal;color:var(--signal);font-weight:500}
@@ -168,7 +167,7 @@ body.campaign{--ink:#0c0f13;--glass:#0d1116c7;--line:#dfe7ee26;--text:#e9ecee;--
 .inside #stick:after{content:'移动'}.inside #aimstick:after{content:'机头'}.thumb.held:after{opacity:0}
 @media(orientation:landscape){
  .thumb{bottom:calc(92px + var(--bottom))}
- #stick{left:calc(var(--x) + 78px + env(safe-area-inset-left))}#aimstick{right:calc(var(--x) + 78px + env(safe-area-inset-right))}
+ #stick{left:calc(var(--x) + 78px)}#aimstick{right:calc(var(--x) + 78px)}
  .touch #radar{left:auto;bottom:auto;right:var(--x);top:calc(66px + var(--top));width:104px;height:104px}
  .campaign.touch #swap{right:calc(var(--x) + 116px)}
 }

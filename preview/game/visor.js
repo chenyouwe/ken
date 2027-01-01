@@ -1,5 +1,6 @@
 import {beasts,heat,VENT,WELL,CEILING,FIELD,COCKPIT} from './voyage.js'
 import {sector} from './sectors.js'
+import {objective} from './contracts.js'
 // Aiming marks drawn over the first-person view.
 const tone={danger:'#ff7a5c',boss:'#ff4a3a',calm:'#8fc4ff',ore:'#7dff9a',gold:'#f0b35a',power:'#86cfdc',lock:'#ffd27a',line:'#dfe7ee'}
 export function createVisor(){
@@ -17,7 +18,8 @@ export function createVisor(){
     show(on){layer.hidden=!on;hull=100;hurt=0},
     // sight maps a point in space to the screen, or to a direction off it.
     draw(v,sight,now){
-      const w=innerWidth,h=innerHeight,dpr=Math.min(2,devicePixelRatio)
+      const w=innerWidth,h=innerHeight,chart=v.view==='above'
+      const dpr=Math.min(1.65,devicePixelRatio,Math.sqrt(1040000/(w*h)))
       if(layer.width!==Math.round(w*dpr)||layer.height!==Math.round(h*dpr)){layer.width=Math.round(w*dpr);layer.height=Math.round(h*dpr)}
       pen.setTransform(dpr,0,0,dpr,0,0);pen.clearRect(0,0,w,h)
       const dt=Math.min(.1,(now-last)/1000);last=now
@@ -36,8 +38,41 @@ export function createVisor(){
         pen.save();pen.translate(x,y);pen.rotate(a);pen.fillStyle=color;pen.beginPath();pen.moveTo(s,0);pen.lineTo(-s*.6,s*.75);pen.lineTo(-s*.25,0);pen.lineTo(-s*.6,-s*.75);pen.fill();pen.restore()
       }
       // Name tags stay clear of the title, the radar and the frame.
-      const name=(s,x,y,color)=>text(s,Math.max(70,Math.min(w-70,x)),Math.max(wide?96:215,y),color)
+      const name=(s,x,y,color)=>text(s,Math.max(70,Math.min(w-70,x)),Math.max(wide?100:138,y),color)
       const inView=p=>p.front&&p.x>14&&p.x<w-14&&p.y>(wide?70:120)&&p.y<h*(wide?.86:.8)
+      const mark=objective(v),warning=v.foes.find(f=>f.warn>0)
+      // In dark space only the mission bearing survives interference.
+      // The exact location and distance still require getting in radar range.
+      if(mark?.kind&&away(mark)>=reach)arrow(sight.at(mark),'#6bfff2',true)
+      if(mark&&(!mark.kind||away(mark)<reach)){
+        const p=sight.at(mark),color='#6bfff2',d=Math.round(away(mark))
+        if(!inView(p))arrow(p,color,true)
+        else if(!mark.kind){
+          const y=p.y-Math.min(90,p.unit*3.2)-12
+          text('信标 '+(mark.i+1)+'　'+d,Math.max(42,Math.min(w-42,p.x)),Math.max(wide?108:140,y),color)
+          if(chart)corners(p.x,p.y,Math.max(15,p.unit*3.2),color)
+        }else if(chart)corners(p.x,p.y,20,color)
+      }
+      if(warning){
+        const rush=!beasts[warning.kind].shot
+        const label=rush?'冲撞预警 · 横向闪避':warning.hp<=warning.max*.5?'双重弹幕 · 连续闪避':'弹幕预警 · 拉开距离'
+        text(label,mid.x,Math.max(wide?106:160,mid.y-59),'#ffab7a','center',14)
+        if(rush&&warning.aim){
+          const a=sight.at(warning),b=sight.at(warning.aim)
+          if(a.front&&b.front){
+            pen.strokeStyle='#ff693a99';pen.lineWidth=4;pen.beginPath();pen.moveTo(a.x,a.y);pen.lineTo(b.x,b.y);pen.stroke()
+          }
+        }
+      }
+      if(v.counter>0)text('闪避反击  +25%  '+v.counter.toFixed(1)+'s',mid.x,mid.y+42,'#85fff2','center',13)
+      if(chart){
+        if(v.duel)for(const f of v.foes){
+          const p=sight.at(f)
+          if(!inView(p))arrow(p,tone.danger,true)
+          else if(f.open>0)text('破盾',p.x,p.y-23,tone.lock)
+        }
+        return
+      }
       let ore=null,calm=null,cash=null
       for(const g of v.gems){
         const d=away(g);if(d>Math.min(reach,34))continue
@@ -55,7 +90,7 @@ export function createVisor(){
           if(!f.done&&(!calm||d<calm.d))calm={p,d}
           if(seen&&!f.done){
             name(b.name+' '+Math.round(d),p.x,p.y-Math.min(90,p.unit*b.size*.7)-10,tone.calm)
-            if(f.seen>0){pen.strokeStyle=tone.calm;pen.lineWidth=3;pen.beginPath();pen.arc(mid.x,mid.y,42,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,f.seen/4));pen.stroke()}
+            if(f.seen>0){pen.strokeStyle=tone.calm;pen.lineWidth=3;pen.beginPath();pen.arc(mid.x,mid.y,42,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,f.seen/(4*(v.kit.watch??1))));pen.stroke()}
           }
           continue
         }
@@ -72,25 +107,62 @@ export function createVisor(){
       for(const s of v.bolts){const p=sight.at(s);if(!inView(p)&&away(s)<9)near.push([p,tone.lock,false])}
       for(const m of v.missiles)if(m.foe){const p=sight.at(m),d=away(m);if(inView(p)){const s=Math.max(6,60/Math.max(3,d));pen.strokeStyle=tone.boss;pen.lineWidth=2;pen.beginPath();pen.moveTo(p.x-s,p.y-s);pen.lineTo(p.x+s,p.y+s);pen.moveTo(p.x+s,p.y-s);pen.lineTo(p.x-s,p.y+s);pen.stroke()}else near.push([p,tone.boss,d<10])}
       if(v.station&&!v.cleared&&!v.foes.some(f=>f.kind==='gun'&&inView(sight.at(f))))near.push([sight.at(v.station),tone.danger,true])
-      if(ore&&!inView(ore.p))arrow(ore.p,tone.ore,false);else if(!ore&&cash&&!inView(cash.p))arrow(cash.p,tone.gold,false)
-      if(calm&&!inView(calm.p))arrow(calm.p,tone.calm,false)
+      if(!mark){
+        if(ore&&!inView(ore.p))arrow(ore.p,tone.ore,false);else if(!ore&&cash&&!inView(cash.p))arrow(cash.p,tone.gold,false)
+        if(calm&&!inView(calm.p))arrow(calm.p,tone.calm,false)
+      }
       near.forEach(a=>arrow(...a))
       for(const k of v.wells){const d=Math.hypot(k.x-ship.x,k.y-ship.y,ship.z);if(d<reach){const p=sight.at({...k,z:0});if(inView(p))text('黑洞 '+Math.round(d),p.x,p.y-Math.min(120,p.unit*WELL.core)-10,'#c9a4ff')}}
+      // The flight-path marker follows momentum, not the gun axis. Show
+      // it only when sliding and keep it away from the fixed reticle.
+      const velocity=ship.vx**2+ship.vy**2+ship.vz**2
+      if(velocity>6&&v.depth>.9){
+        const step=14/Math.sqrt(velocity)
+        const path=sight.at({x:ship.x+ship.vx*step,y:ship.y+ship.vy*step,z:ship.z+ship.vz*step})
+        if(inView(path)&&Math.hypot(path.x-mid.x,path.y-mid.y)>22){
+          const x=path.x,y=path.y
+          pen.beginPath();pen.arc(x,y,5,0,Math.PI*2)
+          pen.moveTo(x-13,y);pen.lineTo(x-5,y);pen.moveTo(x+5,y);pen.lineTo(x+13,y)
+          pen.moveTo(x,y-10);pen.lineTo(x,y-5)
+          pen.strokeStyle='#03232e99';pen.lineWidth=3;pen.stroke()
+          pen.strokeStyle='#92fbe7';pen.lineWidth=1.3;pen.stroke()
+        }
+      }
       // Crosshair and gun cone.
       const cone=Math.min(sight.cone(COCKPIT.cone),w*.46)
-      pen.strokeStyle=tone.line;pen.globalAlpha=.2;pen.lineWidth=1;pen.beginPath();pen.arc(mid.x,mid.y,cone,0,7);pen.stroke()
+      pen.strokeStyle=tone.line;pen.globalAlpha=.23;pen.lineWidth=1;pen.beginPath()
+      for(let i=0;i<4;i++){const a=Math.PI*.5*i;pen.moveTo(mid.x+cone*Math.cos(a-.14),mid.y+cone*Math.sin(a-.14));pen.arc(mid.x,mid.y,cone,a-.14,a+.14)}
+      pen.stroke()
       pen.globalAlpha=.9;pen.strokeStyle=v.target?tone.lock:tone.line;pen.lineWidth=1.5;pen.beginPath()
       for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){pen.moveTo(mid.x+a*7,mid.y+b*7);pen.lineTo(mid.x+a*15,mid.y+b*15)}
       pen.stroke();pen.fillStyle=pen.strokeStyle;pen.beginPath();pen.arc(mid.x,mid.y,1.6,0,7);pen.fill()
       // Height above and below the middle of the sector.
-      const hx=wide?w*.2:22,hy=mid.y,hs=Math.min(90,h*.12)
+      // Short landscape screens need the altitude scale between the
+      // hostile hull meter and the left thumb. Label it on the side.
+      const short=wide&&h<460
+      const hx=wide?w*.2:22,hy=short?Math.max(146,mid.y):mid.y,hs=Math.min(90,h*(short?.08:.12))
       pen.globalAlpha=.55;pen.strokeStyle=tone.line;pen.lineWidth=1;pen.beginPath();pen.moveTo(hx,hy-hs);pen.lineTo(hx,hy+hs)
       for(let i=-2;i<=2;i++){pen.moveTo(hx,hy+i*hs/2);pen.lineTo(hx+(i?5:9),hy+i*hs/2)}
       pen.stroke();pen.globalAlpha=1;const y=hy-ship.lift/CEILING*hs
-      pen.fillStyle=tone.power;pen.beginPath();pen.moveTo(hx+4,y);pen.lineTo(hx+12,y-5);pen.lineTo(hx+12,y+5);pen.fill();text('高度',hx-6,hy-hs-8,'#aeb8c0','left',11)
+      pen.fillStyle=tone.power;pen.beginPath();pen.moveTo(hx+4,y);pen.lineTo(hx+12,y-5);pen.lineTo(hx+12,y+5);pen.fill();text('高度',hx-6,short?hy+4:hy-hs-8,'#c1d1df',short?'right':'left',11)
       const out=Math.hypot(ship.x,ship.y)>FIELD-2.5||Math.abs(ship.lift)>CEILING-.6
       const vent=v.vents.some(e=>heat(e,v.time)>VENT.warn&&Math.hypot(e.x-ship.x,e.y-ship.y)<VENT.radius+1)
       const homing=v.missiles.some(m=>m.foe&&m.ship&&away(m)<16)
-      if(homing)text('导弹锁定',mid.x,mid.y-62,tone.boss,'center',15);else if(vent)text('热柱即将喷发',mid.x,mid.y-62,tone.boss,'center',15);else if(out)text('星区边界，请转向',mid.x,mid.y-62,tone.lock,'center',14)
+      if(warning)return
+      if(velocity>25&&!homing&&!vent){
+        for(const o of v.rocks){
+          const x=o.x-ship.x,y=o.y-ship.y,z=o.z-ship.z
+          const hit=(x*ship.vx+y*ship.vy+z*ship.vz)/velocity
+          if(hit<=0||hit>1.1||x*x+y*y+z*z-hit*hit*velocity>(o.r*1.22+.9)**2)continue
+          const p=sight.at(o)
+          if(inView(p))corners(p.x,p.y,Math.min(90,p.unit*o.r*1.2),tone.danger)
+          text('航线有障碍 · 制动',mid.x,Math.max(wide?108:160,mid.y-62),tone.danger,'center',14)
+          return
+        }
+      }
+      const warningY=Math.max(wide?108:160,mid.y-62)
+      if(homing)text('导弹锁定',mid.x,warningY,tone.boss,'center',15)
+      else if(vent)text('热柱即将喷发',mid.x,warningY,tone.boss,'center',15)
+      else if(out)text('星区边界，请转向',mid.x,warningY,tone.lock,'center',14)
     }}
 }

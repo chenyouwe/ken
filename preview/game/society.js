@@ -79,9 +79,9 @@ export function createSociety({colony,dialog,store}){
   }
   function food(){
     const f=colony.food()
-    dialog('食物',[],rows([['粮仓',amount(colony.larder())+' / '+amount(f.cap)],['每天产量',f.make],['每天消耗',f.eat],['每天盈亏',(f.net>=0?'+':'−')+Math.abs(f.net)],
-      ...(f.net<0?[['存粮大约可用',f.dry?'已用完':Math.ceil(f.left)+' 天']]:[])])+
-      '<p>'+(f.dry?'居民正在自己种菜，口粮能保证八成半以上。人口照样增长，只是慢一些。':f.net<0?'人口增长快过了收成。添几座立体农场，粮仓就会重新装满。':'收成够吃，多余的粮食存进粮仓。')+'每级立体农场每天增加 60 食物。</p>')
+    dialog('食物',[],rows([['粮仓',colony.unlimited?'∞　无限补给':amount(colony.larder())+' / '+amount(f.cap)],['每天产量',f.make],['每天消耗',f.eat],['每天盈亏',(f.net>=0?'+':'−')+Math.abs(f.net)],
+      ...(!colony.unlimited&&f.net<0?[['存粮大约可用',f.dry?'已用完':Math.ceil(f.left)+' 天']]:[])])+
+      '<p>'+(colony.unlimited?'测试期间食物无限供应。':f.dry?'居民正在自己种菜，口粮能保证八成半以上。人口照样增长，只是慢一些。':f.net<0?'人口增长快过了收成。添几座立体农场，粮仓就会重新装满。':'收成够吃，多余的粮食存进粮仓。')+'每级立体农场每天增加 60 食物。</p>')
   }
   return {people,food}
 }

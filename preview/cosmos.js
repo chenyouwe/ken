@@ -1,6 +1,7 @@
 import * as T from 'three'
-import {glow,line} from './machinery.js'
+import {glow} from './machinery.js'
 import {field,noise as random} from './game/terrain.js'
+import {meadowTexture} from './game/textures.js'
 import {haze,light} from './game/materials.js'
 
 const noiseMap=new T.DataTexture(field,256,256,T.RGBAFormat)
@@ -42,6 +43,9 @@ attribute vec4 biome;attribute float altitude;
 // exact values per vertex, so this only colours the view from orbit.
 const terrain=`
 uniform float spin,near;
+#ifdef MEADOW
+uniform sampler2D meadowMap;
+#endif
 uniform vec3 offset,sunward,lampNear;uniform vec4 levels;
 varying vec3 p,relief;varying vec4 land;varying float tall;
 ${haze}
@@ -75,8 +79,11 @@ void main(){
  float mid=fb(g*46.+offset),fine=near>0.?mix(.5,tex(g*1900.)*.6+tex(g*4700.)*.4,near):.5;
  vec3 slope=normalize(relief);
  float flatness=dot(slope,n),craggy=f.z*smoothstep(.0035,.009,h);
+ float rough=craggy*1.15+smoothstep(.05,.2,1.-flatness)*.35;
+ if(rough>.001){
  vec3 chip=vec3(tex(g*330.),tex(g*330.+7.),tex(g*330.+15.))+.6*vec3(tex(g*910.),tex(g*910.+5.),tex(g*910.+11.))-.8;
- slope=normalize(slope+chip*(craggy*1.15+smoothstep(.05,.2,1.-flatness)*.35)*(.25+.75*near));
+ slope=normalize(slope+chip*rough*(.25+.75*near));
+ }
  float steep=1.-clamp(dot(slope,n)*.5+flatness*.5,0.,1.);
  // Vegetation, dry plateau, exposed rock and snow.
  float wood=smoothstep(.03,.12,f.y+(mid-.5)*.16);
@@ -87,7 +94,21 @@ void main(){
  vec3 clay=mix(vec3(.43,.235,.135),vec3(.67,.47,.30),smoothstep(.25,.75,band)*.55+fine*.45);
  vec3 sand=mix(vec3(.53,.38,.24),vec3(.70,.55,.38),mid*.6+fine*.5);
  vec3 dry=mix(sand,clay,smoothstep(.006,.04,steep)+f.w*.7);
- vec3 soil=mix(dry,green,smoothstep(-.025,.02,f.y+(mid-.5)*.05));
+ float moisture=smoothstep(-.025,.02,f.y+(mid-.5)*.05);
+ vec3 soil=mix(dry,green,moisture);
+#ifdef MEADOW
+ // Planet-space triplanar sampling keeps the turf anchored across camera moves,
+ // including settlements near the poles and the longitude seam.
+ if(near>.35){
+   vec3 uvw=g*19.4,weights=g*g;
+   weights=weights*weights*weights;weights/=dot(weights,vec3(1.));
+   vec3 turf=texture2D(meadowMap,uvw.yz).rgb*weights.x+texture2D(meadowMap,uvw.xz).rgb*weights.y+texture2D(meadowMap,uvw.xy).rgb*weights.z;
+   float mineral=dot(turf,vec3(.45,.45,.1))-.428;
+   vec3 field=vec3(.015,.093,.10)+turf*vec3(.64,.71,.75);
+   field*=.94+mid*.24-wood*.25;
+   soil=mix(soil,mix(dry+mineral*.72,field,moisture),.86*smoothstep(.35,.93,near));
+ }
+#endif
  vec3 rock=mix(vec3(.17,.155,.145),vec3(.50,.455,.41),fine*.7+mid*.5)*(.8+.4*tex(g*vec3(420.,420.,420.)+mid*3.));
  soil=mix(soil,rock,clamp(f.z*smoothstep(.006,.0105,h+(mid-.5)*.012+steep*.02)+smoothstep(.12,.28,steep)*(1.-f.w),0.,1.));
  float cap=smoothstep(.0135,.0175,h+(mid-.5)*.02+(fine-.5)*.003)*f.z+smoothstep(.86,.93,abs(n.y)+(mid-.5)*.12);
@@ -97,13 +118,16 @@ void main(){
  // Water: shelf, deep ocean, moving ripples and a line of surf.
  float depth=clamp(-f.x/1.5,0.,1.);
  vec3 water=mix(vec3(.10,.40,.42),vec3(.012,.085,.17),smoothstep(0.,.55,depth));
+ vec3 aim=normalize(mix(l+n*1.5,lampNear,near));
+ if(f.x<.006){
  vec3 ripple=vec3(tex(g*2600.+t*.6),tex(g*2600.+vec3(9.,t*.7,4.)),tex(g*3100.-t*.5))-.5;
  vec3 wn=normalize(n+ripple*.16*near);
- vec3 lamp=normalize(mix(l,lampNear,near)),aim=normalize(mix(l+n*1.5,lampNear,near));
+ vec3 lamp=normalize(mix(l,lampNear,near));
  float fres=pow(1.-max(dot(wn,v),0.),4.);
  water=mix(water,vec3(.36,.48,.58),fres*.6*near)+vec3(1.,.88,.7)*pow(max(dot(reflect(-lamp,wn),v),0.),mix(38.,110.,near))*mix(.55,.9,near);
  float surf=smoothstep(-.045,-.008,f.x+.012*sin(t*1.1+mid*30.))*near;
  water=mix(water,vec3(.8,.88,.88),surf*.55);
+ }
  float shore=smoothstep(-.006,.006,f.x);
  float lit=max(dot(slope,aim),0.);
  vec3 bright=mix(vec3(.10,.12,.16)+vec3(1.12,1.04,.95)*day*clamp(lit/max(dot(n,aim),.25),.25,1.45),vec3(.33,.40,.48)+vec3(1.28,1.05,.82)*lit,near);
@@ -123,14 +147,73 @@ void main(){
  float power=pow(smoothstep(.0,.495,k),3.)*(.63+.45*dot(n,normalize(vec3(-.72,.7,.24))));
  gl_FragColor=vec4(mix(vec3(.13,.38,.72),vec3(.36,.47,.57),near),mix(power*.8,min(1.,power*1.5),near));
 }`
+// A small convoy follows two inclined circular orbits. The tail samples
+// earlier positions on the same orbit and is occluded by the planet.
+function orbitalTraffic(){
+ const root=new T.Group(),segments=9
+ const paths=[[-.89,-.47,.32],[.96,.28,.4],[-.8,-.63,.45],[-.78,-.69,.42],[.9,.33,-.52],[.26,.86,.62]].map(([x,y,z],i)=>{
+   const a=new T.Vector3(x,y,z).normalize()
+   const b=new T.Vector3(.36,i===1||i>3?-.44:.41,.95).projectOnPlane(a).normalize()
+   const radius=1.105+.026*i
+   return {a:a.multiplyScalar(radius),b:b.multiplyScalar(radius),rate:.121/Math.pow(radius,1.5)}
+ })
+ const buffer=n=>new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage)
+ const trail=buffer(2*segments*paths.length),stars=buffer(paths.length),color=[]
+ for(const _ of paths)for(let i=0;i<segments;i++)for(const d of [0,1]){
+   const alpha=(1-(i+d)/segments)**2
+   color.push(alpha*.19,alpha*.7,alpha)
+ }
+ const tail=new T.BufferGeometry().setAttribute('position',trail).setAttribute('color',new T.Float32BufferAttribute(color,3))
+ const lines=new T.LineSegments(tail,new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ const pixel={value:1}
+ const points=new T.Points(new T.BufferGeometry().setAttribute('position',stars),new T.ShaderMaterial({
+   uniforms:{pixel},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:`uniform float pixel;
+   void main(){
+     vec4 p=modelViewMatrix*vec4(position,1.);
+     gl_PointSize=clamp(pixel*.078/max(-p.z,.1),4.,36.);
+     gl_Position=projectionMatrix*p;
+   }`,
+   fragmentShader:`void main(){
+     float d=distance(gl_PointCoord,vec2(.5))*2.;
+     gl_FragColor=vec4(vec3(.24,.72,1.)+vec3(1.-smoothstep(.0,.26,d)),pow(max(0.,1.-d),2.));
+   }`
+ }))
+ lines.frustumCulled=points.frustumCulled=false
+ root.add(lines,points)
+ const p=new T.Vector3()
+ root.move=(time,count,height)=>{
+   const size=Math.min(paths.length,count)
+   pixel.value=height
+   points.geometry.setDrawRange(0,size);tail.setDrawRange(0,size*segments*2)
+   for(let i=0;i<size;i++){
+     const {a,b,rate}=paths[i],first=i*segments*2
+     for(let j=0;j<=segments;j++){
+       const t=(time-j*.14)*rate
+       p.copy(a).multiplyScalar(Math.cos(t)).addScaledVector(b,Math.sin(t))
+       if(!j)stars.setXYZ(i,p.x,p.y,p.z)
+       if(j)trail.setXYZ(first+j*2-1,p.x,p.y,p.z)
+       if(j<segments)trail.setXYZ(first+j*2,p.x,p.y,p.z)
+     }
+   }
+   trail.needsUpdate=stars.needsUpdate=true
+ }
+ return root
+}
+
 export function cosmos(scene){
  let globe=new T.Group()
  scene.add(globe)
- const ball=new T.SphereGeometry(1,104,76)
+ const ball=new T.SphereGeometry(1,88,60)
  const sphere=(fs,options={})=>new T.Mesh(ball,new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:noise+fs,extensions:{derivatives:true},...options}))
  const world=sphere(terrain)
  const soil=world.material.clone();soil.uniforms=uniforms;soil.defines={GROUND:1}
+ if(document.getElementById('meadowMap')){
+   soil.uniforms={...uniforms,meadowMap:{value:meadowTexture()}}
+   soil.defines.MEADOW=1
+ }
  const air=sphere(atmosphere,{side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+ air.geometry=new T.SphereGeometry(1,52,32)
  air.scale.setScalar(1.14)
  world.scale.setScalar(.9996)
  globe.add(world,air)
@@ -140,6 +223,7 @@ export function cosmos(scene){
  vec3 col=vec3(.53,.69,.91)*(sun+.044)*rock*1.5+vec3(.018,.052,.134);
  col+=vec3(.31,.56,.86)*sun*pow(1.-max(n.z,0.),3.);
  gl_FragColor=vec4(col,1.);}`)
+ moon.geometry=new T.SphereGeometry(1,32,20)
  moon.position.set(.848,1.031,-.475);moon.scale.setScalar(.136);globe.add(moon)
  const starfield=new T.Group()
  scene.add(starfield)
@@ -158,14 +242,7 @@ export function cosmos(scene){
  const corona=new T.Group();globe.add(corona)
  const flare=[-.746,.694,.015]
  for(const [col,w,h,o] of [[0x9fb8d8,1.1,1.1,.55],[0xffe2bd,.46,.46,1.1],[0xffffff,.15,.15,1.9],[0xbcd2ee,1.5,.012,.5]])glow(corona,flare,col,w,h,o)
- const streaks=new T.Group();globe.add(streaks)
- for(let i=0;i<3;i++){
-   const p=new T.Vector3(-.84,-.58,.3).normalize().multiplyScalar(1.12)
-   p.x+=i*.043;p.y-=i*.074
-   const q=p.clone().add(new T.Vector3(-.16,-.089,-.14))
-   line(streaks,[p.toArray(),q.toArray()],0x50cfff,.77)
-   glow(streaks,p.toArray(),0x63cfff,.081,.064,2.5)
- }
+ const streaks=orbitalTraffic();globe.add(streaks)
  return {globe,starfield,surface:soil,uniforms,streaks,corona,spin:uniforms.spin,time:uniforms.t}
 }
 

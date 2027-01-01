@@ -1,0 +1,100 @@
+/* The atlas has 916:1717 cells in a 3 x 3 grid. Crop with a small
+   overlap so fractional pixels never sample a neighbouring portrait. */
+.portrait{position:relative;overflow:hidden;display:block;flex:none;isolation:isolate;background:#14263a}
+/* The small square portraits need extra room above the eyes. Keep the
+   taller collection cards centred lower to include the uniform. */
+.guests .portrait,.manifest .portrait,.talk .portrait,#tacticalOrder .portrait,#roster .portrait{--portraitTop:23%}
+.portrait::before{content:'';position:absolute;top:var(--portraitTop,37%);left:50%;width:103%;aspect-ratio:916/1717;background-size:300% 300%;background-position:var(--u) var(--v);transform:translate(-50%,calc(-1 * var(--portraitTop,37%)))}
+.campaign #dockBar{display:flex;align-items:stretch;gap:7px;margin:0 var(--x) 8px;max-width:none}
+.campaign #dockBar button{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;min-width:0;padding:0 12px;min-height:44px;background:linear-gradient(160deg,#1b3246f5,#081321ee);color:#ecf7ff;border:1px solid #99c9e347;border-radius:7px;font-size:14px;position:relative}
+.campaign #dockBar #dispatch{width:auto;max-width:none;flex:1}
+.campaign #dockBar #roster{padding-left:5px}
+.campaign #roster .portrait{width:32px;height:32px;border-radius:4px}
+.campaign #roster .count{top:-5px;right:-4px;background:#ffd18b;color:#301e06}
+.campaign #dockBar #sail{color:#8deafe;border-color:#5bd6f883;min-width:21%;background:linear-gradient(125deg,#124863f5,#0e243cf5)}
+.campaign #details .page .officerBanner{display:flex;gap:0;align-items:center;min-height:76px;background:linear-gradient(115deg,#26394ec9,#111f31);border:1px solid #9fd6fe44;overflow:hidden;padding:0 14px 0 0;margin-bottom:10px}
+.officerBanner .portrait{width:14%;height:78px;clip-path:polygon(15% 0,100% 0,85% 100%,0 100%);margin-left:-2%}
+.officerBanner span{flex:1;padding-left:12px}
+.officerBanner b{display:block;font-size:16px;letter-spacing:.12em}
+.officerBanner small{display:block;padding-top:5px;color:#ffe0a4;letter-spacing:0}
+.officerBanner>i:last-child{font:24px sans-serif;color:var(--data)}
+.talk p{min-height:66px;display:flow-root}
+.talk .portrait{width:56px;height:66px;border:1px solid #98c9e350;float:left;border-radius:6px;margin:0 12px 4px 0}
+.talk p span{overflow:hidden}
+.manifest>div{display:flex;gap:9px;align-items:center;border-top:1px solid var(--line);padding:6px 0;font-size:12px}
+.manifest .portrait{width:31px;height:34px;border-radius:4px}
+.manifest b{white-space:nowrap;color:white}
+.manifest span{flex:1;color:var(--data)}
+.campaign #details .personnel{--rare:#83e4ff;color:#edf8ff;font-size:14px}
+.personnel .SR{--rare:#d3adff}.personnel .SSR{--rare:#ffcb75}
+.campaign #details .personnel button{display:block;width:auto;padding:10px;margin:0;text-align:center;border-radius:7px;min-height:40px}
+.campaign #details .personnel .bright{background:linear-gradient(114deg,#ffe2a2,#f3ae56);color:#241606;border-color:#fff3cb77;font-weight:700}
+.campaign #details .personnel .fill{width:100%;min-height:46px;margin:8px 0}
+.campaign #details .personnel .subtle{display:inline-block;background:none;border:none;padding:6px 1px;color:var(--data);font-size:13px}
+.personnel .right{float:right}
+.purse,.crewLinks,.personTabs,.sign{display:flex;align-items:center;justify-content:space-between}
+.purse{border-block:1px solid var(--line);margin-bottom:10px;padding:0 3px;font-size:13px;color:var(--dim)}
+.purse b{font-size:17px;margin-left:5px;color:#ffda97;font-variant-numeric:tabular-nums}
+.campaign #details .personTabs button{flex:1;font-weight:600;border:none;border-bottom:2px solid var(--line);background:none;color:var(--dim);border-radius:0;margin-bottom:14px}
+.campaign #details .personTabs .current{border-color:#87e6ff;color:#e5fbff}
+.crewGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.campaign #details .crewGrid button{position:relative;aspect-ratio:.72;width:100%;overflow:hidden;padding:0;border:1px solid #92b7e238}
+.campaign #details .crewGrid .person{border-bottom:2px solid var(--rare);text-shadow:0 1px 4px #04080f}
+.person .portrait{position:absolute;inset:0}
+.person.unknown .portrait{filter:grayscale(.68) brightness(.72)}
+.person>div{position:absolute;bottom:0;left:0;right:0;padding:26px 2px 6px;background:linear-gradient(transparent,#030710bf 51%,#050b19f5);line-height:1.28}
+.person b,.bio b{font-size:15px;letter-spacing:.05em;color:#fff;display:block}
+.person small{color:#d6d9e0;font-size:10px;letter-spacing:0}
+.person .grade,.bio .grade{font-size:12px;font-weight:bold;color:var(--rare);line-height:20px;letter-spacing:.03em}
+.person .grade{position:absolute;left:0;top:0;background:#060d1bcd;padding:1px 8px 1px 6px;border-radius:0 0 9px 0}
+.person em{position:absolute;right:0;top:3px;font-size:10px;color:white;background:#052031d9;font-style:normal;padding:2px 5px;border-radius:4px 0 0 4px}
+.pips{display:block;font-size:12px;color:var(--rare);letter-spacing:1px}
+.pips i{color:#ffffff40;font-style:normal}
+.campaign #details .crewGrid .empty{color:#bbd9e5;background:linear-gradient(150deg,#25465e55,#0a14246b);border:1px dashed #6899ad8c}
+.campaign #details .empty .portrait{position:absolute;inset:0;opacity:.54;filter:saturate(.53)}
+.campaign #details .empty div{position:absolute;inset:auto 0 0;padding:30px 0 10px;background:linear-gradient(transparent,#071221cf 52%,#091622)}
+.campaign #details .empty b{color:#e6f6ff;font-weight:600}
+.empty small{display:block;margin-top:4px;font-size:10px;color:var(--dim)}
+.talents{list-style:none;margin:10px 0;padding:0;color:#c1d3e1;font-size:13px}
+.talents li{display:grid;grid-template-columns:60px 1fr;padding:6px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.talents b{color:white}
+.sign{gap:10px;margin:15px 0 8px}
+.campaign #details .sign button{flex:1;font-weight:600;font-size:16px;min-height:60px}
+.sign small{display:block;font-size:11px;opacity:.78;margin-top:3px}
+.guarantee{text-align:center;font-size:12px;color:#acbfce}
+.guarantee b{color:#ffd48b}
+.bio{display:flex;align-items:center;gap:18px}
+.bio .portrait{width:42%;aspect-ratio:.7;border-radius:6px;border-bottom:3px solid var(--rare)}
+.campaign #details .bio h3{font-size:26px;margin:4px 0}
+.bio .grade,.bio .pips{font-size:16px}
+.ability{display:grid;gap:5px;padding:12px 15px 16px;border-left:2px solid #82dfff;background:#609ac714;line-height:1.6;margin:14px 0}
+.ability small{color:var(--dim)}
+.ability small:not(:first-child){margin-top:7px}
+.ability span,.onDuty{color:#91eaff}
+.onDuty{text-align:center;line-height:38px}
+.winnings{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:12px}
+.winnings .reveal{grid-column:span 2;text-align:center}
+.winnings .reveal:nth-child(4){grid-column:2/span 2}
+.reveal>small{font-size:11px;color:#c2d3e0;display:block;margin-top:4px;letter-spacing:0}
+.winnings.single{display:block;margin:0 auto;width:min(60%,27vh)}
+.wonSkill{text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ .campaign:not(.eco) .reveal{animation:crew-arrive .42s cubic-bezier(.21,.73,.22,1) backwards;animation-delay:calc(var(--order) * .115s)}
+ .campaign:not(.eco) .won:after{position:absolute;content:'';inset:0;background:linear-gradient(106deg,transparent 30%,#ecfeff77,transparent 70%);transform:translateX(110%);animation:crew-light .55s ease-out backwards;animation-delay:calc(var(--order) * .115s + .13s)}
+}
+@keyframes crew-arrive{from{opacity:0;transform:translateY(20px) perspective(360px) rotateY(48deg)}}
+@keyframes crew-light{from{transform:translateX(-110%)}}
+@media(orientation:landscape){
+ .campaign #dockBar{margin-inline:0}
+ .campaign #sheet:has(.personnel){width:min(600px,94vw)}
+ .campaign #sheet:has(.personnel) .crewGrid:not(.winnings){grid-template-columns:repeat(3,1fr)}
+ .campaign #details .crewGrid .person,.campaign #details .crewGrid .empty{max-height:210px}
+ .campaign #details .crewGrid .won{max-height:none}
+ .bio .portrait{max-width:148px}
+ .winnings.single{width:min(180px,40vh)}
+}
+@media(max-width:365px),(orientation:landscape) and (max-width:750px){
+ .campaign #dockBar{gap:5px}.campaign #dockBar button{font-size:12px;padding-inline:7px}
+ .campaign #dockBar #sail{min-width:17%}.crewGrid{gap:5px}.person .grade{padding-inline:4px}
+ .person em{font-size:9px;padding-inline:2px}.guarantee{font-size:11px}
+}

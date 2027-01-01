@@ -1,5 +1,5 @@
 // Menu is only responsible for presentation and intent. The app owns navigation.
-export function mountMenu(element, civilization, {start, settings}) {
+export function mountMenu(element, civilization, {start, settings, trial}) {
   element.style.setProperty('--accent', civilization.accent)
   element.querySelector('[data-crest]').innerHTML = civilization.emblem
   for (const field of element.querySelectorAll('[data-field]')) {
@@ -7,6 +7,7 @@ export function mountMenu(element, civilization, {start, settings}) {
   }
   const enter = element.querySelector('#enter')
   enter.onclick = start
+  element.querySelector('#tryFlight').onclick = trial
   element.querySelector('#preferences').onclick = settings
   return {
     show(resuming) {

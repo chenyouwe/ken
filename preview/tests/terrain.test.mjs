@@ -20,6 +20,19 @@ test('every seed offers the same land share, five dry relics and a buildable lan
     assert.ok(p.survey(p.landing()).build,'landing '+seed)
   }
 })
+test('migration keeps the established landing and separates bases missing their coordinates',()=>{
+  const p=createPlanet(75),original=p.landing()
+  const bases=[{}, {at:original}, {at:points.find(n=>!p.height(n))},{},{},{}]
+  p.restoreBases(bases,.15,true)
+  assert.equal(bases[1].at,original)
+  for(const b of bases){
+    assert.ok(p.survey(b.at).build)
+    for(const other of bases)if(other!==b)assert.ok(angle(b.at,other.at)>=.15)
+  }
+  const kept=structuredClone(bases)
+  p.restoreBases(bases,.15,false)
+  assert.deepEqual(bases,kept)
+})
 test('water cannot be settled and the city terrace is level',()=>{
   const p=createPlanet(5)
   assert.equal(p.survey(points.find(n=>!p.height(n))).build,false)
