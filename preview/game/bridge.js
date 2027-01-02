@@ -2,7 +2,12 @@ import {createVisor} from './visor.js'
 import {FIELD,VENT,WELL,heat,beasts} from './voyage.js'
 import {sector} from './sectors.js'
 import {FEEL,lean} from './feel.js'
+import {inSpace,nextView,views} from './pilot.js'
+import {objective} from './contracts.js'
 import {skills} from './refit.js'
+import {officer} from './officers.js'
+import {tactics,available} from './tactics.js'
+import {portrait} from './personnel.js'
 // Steering and radar for a flight. From above, hold anywhere to fly that way,
 // or use the arrow keys or WASD. In the cockpit the held point pulls the nose
 // towards it, and speed is set separately. Fingers get sticks that appear
@@ -33,18 +38,60 @@ function thumbstick(id){
   }
   return self
 }
-export function createBridge({canvas,view,active,toggle,upright}){
+export function createBridge({canvas,view,active,toggle,upright,guideChanged}){
   const visor=createVisor(),levers=document.createElement('div'),swap=document.createElement('button')
-  let inside=false,gear=1,touch=matchMedia('(pointer: coarse)').matches
+  let inside=false,gear=2,touch=matchMedia('(pointer: coarse)').matches
   const sticks={move:thumbstick('stick'),aim:thumbstick('aimstick')}
   levers.id='levers';levers.hidden=true;levers.setAttribute('role','group');levers.ariaLabel='航速'
   levers.append(...speeds.map(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>shift(i);return b}))
   swap.id='swap';swap.hidden=true;swap.onclick=()=>toggle()
+  const guide=document.createElement('button')
+  let guided=false
+  guide.id='headingAid';guide.hidden=true;guide.title='航向辅助 · G'
+  function assist(on){
+    guided=on
+    guide.setAttribute('aria-pressed',String(on))
+    guide.textContent=on?'辅助已开':'航向辅助'
+  }
+  guide.onclick=()=>{if(!guide.hidden&&active()){assist(!guided);guideChanged?.()}}
+  const readout=document.createElement('div')
+  readout.id='instruments';readout.hidden=true
+  readout.innerHTML='<div class="flightTitle"><b></b><span></span></div><div class="gauge"><label>船体</label><i></i><b></b></div><div class="gauge shield"><label>护盾</label><i></i><b></b></div>'
+  const threat=document.createElement('div')
+  threat.className='contact';threat.hidden=true
+  threat.innerHTML='<b></b><span></span><i></i><i></i>'
+  readout.append(threat)
+  const speed=readout.querySelector('span'),title=readout.querySelector('b'),hull=readout.children[1],shield=readout.children[2]
+  const value=(element,text)=>{if(element.textContent!==text)element.textContent=text}
+  const meter=(el,n,max)=>{
+    el.style.setProperty('--level',Math.ceil(Math.min(1,n/max)*100)+'%')
+    value(el.lastChild,String(Math.ceil(n)))
+  }
+  let braking=false,lastRadar=0,lastStats=0
+  const stop=document.createElement('button')
+  stop.id='brake';stop.title='脉冲制动 · 空格';stop.innerHTML='<b>制动</b>'
+  function brake(){shift(2);braking=true}
+  // A browser will often suppress a synthetic click when a thumb is
+  // already dragging the canvas. Handle the second touch immediately.
+  // Cancelling this touchstart also suppresses its compatibility click.
+  function trigger(button,act){
+    button.addEventListener('touchstart',e=>{
+      if(e.cancelable)e.preventDefault()
+      if(active()&&!button.disabled)act()
+    },{passive:false})
+    button.onclick=()=>{if(active()&&!button.disabled)act()}
+  }
+  trigger(stop,brake)
   // Skills of the refitted ship. A press waits for the next step of the flight.
-  const panel=document.createElement('div');let queued=null
+  const panel=document.createElement('div'),queued=[]
+  const queue=id=>{if(!queued.includes(id))queued.push(id)}
   panel.id='skills';panel.hidden=true;panel.setAttribute('role','group');panel.ariaLabel='飞船技能'
-  panel.append(...skills.map((x,i)=>{const b=document.createElement('button');b.innerHTML='<b>'+x.name+'</b><i></i>';b.dataset.id=x.id;b.title=(i+1)+'　'+x.text;b.onclick=()=>{queued=x.id;canvas.focus?.()};return b}))
-  document.querySelector('#hud').append(panel,sticks.move.el,sticks.aim.el,levers,swap)
+  panel.append(...skills.map((x,i)=>{const b=document.createElement('button');b.innerHTML='<b>'+x.name+'</b><i></i>';b.dataset.id=x.id;b.title=(i+1)+'　'+x.text;trigger(b,()=>queue(x.id));return b}))
+  const order=document.createElement('button')
+  order.id='tacticalOrder';order.hidden=true
+  trigger(order,()=>queue('order'))
+  panel.append(order,stop)
+  document.querySelector('#hud').append(readout,panel,sticks.move.el,sticks.aim.el,levers,swap,guide)
   function shift(i){gear=Math.max(0,Math.min(2,i));[...levers.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===gear))}
   shift(1)
   function touching(on){
@@ -61,7 +108,7 @@ export function createBridge({canvas,view,active,toggle,upright}){
       if(inside)await screen.orientation.lock('landscape');else wide(false)}catch{}
     setTimeout(()=>{if(inside&&innerWidth<innerHeight)upright()},700)
   }
-  function letGo(){held.clear();finger=null;sticks.move.free();sticks.aim.free()}
+  function letGo(){braking=false;queued.length=0;held.clear();finger=null;sticks.move.free();sticks.aim.free()}
   const held=new Set(),radar=document.createElement('canvas'),pen=radar.getContext('2d'),SIZE=192
   let finger=null
   radar.id='radar';radar.width=radar.height=SIZE;radar.hidden=true;radar.setAttribute('aria-hidden','true')
@@ -96,19 +143,44 @@ export function createBridge({canvas,view,active,toggle,upright}){
   matchMedia('(orientation: landscape)').addEventListener('change',letGo)
   addEventListener('keydown',e=>{if(!active())return
     if(e.code==='KeyV'&&!e.repeat)return toggle()
-    if(/^Digit[123]$/.test(e.code)){queued=skills[e.code[5]-1].id;return}
+    if(e.code==='KeyG'&&!e.repeat)return guide.click()
+    if(touch&&(keys[e.code]||e.code==='KeyQ'||e.code==='KeyE'))touching(false)
+    if(e.code==='Space'){e.preventDefault();return brake()}
+    if(e.code==='Digit4'&&!e.repeat){if(!order.hidden)order.click();return}
+    if(/^Digit[123]$/.test(e.code)){if(!e.repeat)queue(skills[e.code[5]-1].id);return}
     if(inside&&(e.code==='KeyW'||e.code==='KeyS')){if(!e.repeat)shift(gear+(e.code==='KeyW'?-1:1));return}
     if(keys[e.code]||inside&&(e.code==='KeyQ'||e.code==='KeyE')){held.add(e.code);e.preventDefault()}})
   addEventListener('keyup',e=>held.delete(e.code))
   addEventListener('blur',letGo)
   return {
     get touch(){return touch},
-    show(on,known=[]){radar.hidden=swap.hidden=!on;queued=null;panel.hidden=!on||!known.length;[...panel.children].forEach(b=>b.hidden=!known.includes(b.dataset.id));if(!on)this.view('above');letGo();touching(touch)},
-    view(name){
-      inside=name==='cockpit';visor.show(inside);shift(1);letGo();touching(touch);wide(inside)
-      swap.textContent=inside?'俯视':'第一人称';swap.ariaLabel='切换到'+swap.textContent+'视角'
+    get guided(){return guided&&!guide.hidden},
+    release:letGo,
+    show(on,known=[],name='',id){
+      document.body.classList.toggle('flying',on)
+      readout.hidden=radar.hidden=swap.hidden=panel.hidden=!on
+      assist(false);guide.hidden=true
+      title.textContent=name;queued.length=0;lastRadar=lastStats=0;threat.hidden=true;shift(2)
+      for(const b of panel.children)b.hidden=b!==stop&&!known.includes(b.dataset.id)
+      if(on&&id&&tactics[id]){
+        const member=officer(id),skill=tactics[id]
+        order.hidden=false;order.disabled=id==='karim'
+        order.innerHTML=portrait(member)+'<b>'+skill.name+'</b>'
+        order.classList.remove('spent','deployed')
+        order.title='4　'+member.name+' · '+skill.title+'　'+skill.detail
+        order.ariaLabel=order.title+'每航次一次'
+      }
+      if(!on)this.view('above')
+      letGo();touching(touch)
     },
-    input(){const o=this.steer();if(queued){o.skill=queued;queued=null}return o},
+    view(name){
+      inside=inSpace(name)
+      visor.show(!radar.hidden)
+      letGo();touching(touch);wide(name==='cockpit')
+      swap.textContent=views[nextView(name)]
+      swap.ariaLabel='当前'+views[name]+'视角，切换到'+swap.textContent
+    },
+    input(){const o=this.steer();if(this.guided)o.guide=true;if(braking){o.brake=true;braking=false}if(queued.length)o.skill=queued.shift();return o},
     steer(){
       const throttle=speeds[gear][1]
       let x=0,y=0,strafe=(held.has('KeyE')?1:0)-(held.has('KeyQ')?1:0)
@@ -133,8 +205,45 @@ export function createBridge({canvas,view,active,toggle,upright}){
       return {x:dx*k,y:dy*k}
     },
     draw(v,now){
-      if(inside)visor.draw(v,view.sight(),now)
-      for(const b of panel.children)if(!b.hidden){const left=v.ready[b.dataset.id],w=skills.find(x=>x.id===b.dataset.id).wait;b.classList.toggle('cool',left>0);b.lastChild.style.transform='scaleY('+(left/w).toFixed(2)+')'}
+      visor.draw(v,view.sight(),now)
+      const final=v.over||v.duel&&v.cleared
+      if(final||now-lastStats>=65){
+        const s=v.ship
+        guide.hidden=v.over||!inside||!v.contract||v.contract.complete||v.contract.id==='hunt'
+        lastStats=now
+        value(speed,Math.hypot(s.vx,s.vy,s.vz).toFixed(1)+' 航速')
+        meter(hull,s.hull,100);hull.classList.toggle('danger',s.hull<30)
+        shield.hidden=!v.kit.guard&&!s.guard
+        if(!shield.hidden)meter(shield,s.guard,Math.max(s.guard,v.kit.guard))
+        const boss=v.foes.find(f=>beasts[f.kind]?.boss&&f.awake)
+        const mark=boss??v.foes.find(f=>f.id===v.target&&(f.kind==='gun'||f.kind==='ace'))??(v.duel?v.foes[0]:null)
+        threat.hidden=!mark
+        if(mark){
+          const hp=Math.max(0,mark.hp/mark.max),guard=mark.full?mark.guard/mark.full:0
+          value(threat.children[0],mark.title??beasts[mark.kind]?.name??(mark.main?'据点主炮':'据点副炮'))
+          value(threat.children[1],mark.open>0?'破盾 ＋25%':mark.warn>0?'蓄力中':Math.ceil(hp*100)+'%')
+          threat.style.setProperty('--hp',hp)
+          threat.style.setProperty('--guard',guard)
+          threat.classList.toggle('exposed',mark.open>0)
+        }
+        const closeMissile=v.missiles.some(m=>m.foe&&m.ship&&Math.hypot(m.x-s.x,m.y-s.y,m.z-s.z)<7)
+        if(v.order&&!order.hidden){
+          const o=v.order
+          order.disabled=!available(v)
+          order.classList.toggle('spent',o.spent&&o.left<=0)
+          order.classList.toggle('deployed',o.left>0)
+          value(order.lastChild,o.left>0?Math.ceil(o.left)+'s':o.spent?'已用':tactics[o.id].name)
+        }
+        for(const b of panel.children)if(!b.hidden&&b!==stop&&b!==order){
+          const left=v.ready[b.dataset.id],skill=skills.find(x=>x.id===b.dataset.id)
+          value(b.firstChild,left>0?Math.ceil(left)+'s':skill.name)
+          b.classList.toggle('cool',left>0)
+          b.classList.toggle('dodge',skill.id==='dash'&&!left&&!!(boss?.charge||closeMissile))
+          b.lastChild.style.transform='scaleY('+(left/skill.wait).toFixed(2)+')'
+        }
+      }
+      if(!final&&now-lastRadar<48)return
+      lastRadar=now
       const c=SIZE/2,u=(c-8)/FIELD,dot=(o,color,r)=>{pen.fillStyle=color;pen.beginPath();pen.arc(c+o.x*u,c-o.y*u,r,0,7);pen.fill()
         // A stem shows how far above or below the ship something is.
         if(inside&&o.lift!==undefined&&r<9){const rise=(o.lift-v.ship.lift)*u*.9;if(Math.abs(rise)>3){pen.save();pen.translate(c+o.x*u,c-o.y*u);pen.rotate(Math.PI/2-v.ship.turn);pen.strokeStyle=color;pen.lineWidth=1.2;pen.beginPath();pen.moveTo(0,0);pen.lineTo(0,-rise);pen.stroke();pen.restore()}}}
@@ -154,6 +263,11 @@ export function createBridge({canvas,view,active,toggle,upright}){
       for(const m of v.mates)if(m.hp>0)dot(m,'#8fe9ff',3.6)
       for(const m of v.missiles)if(m.foe)dot(m,'#ff5a3a',2.4)
       for(const f of v.foes)if(near(f)&&!f.hidden){const b=beasts[f.kind];dot(f,b?.calm?(f.done?'#4d6f8f':'#7fb8ff'):b?.boss?'#ff3b2a':f.kind==='gun'||f.kind==='ace'?'#ff7a4a':f.kind==='jelly'?'#b08cff':'#ff6fb5',b?.calm?6:b?.boss?7:f.kind==='gun'||f.kind==='ace'?5:3.4)}
+      const goal=objective(v)
+      if(goal&&(!goal.kind||near(goal))){
+        pen.strokeStyle='#5ffff4';pen.lineWidth=2.5
+        pen.beginPath();pen.arc(c+goal.x*u,c-goal.y*u,9,0,7);pen.stroke()
+      }
       pen.save();pen.translate(c+s.x*u,c-s.y*u);pen.rotate(-s.turn);pen.fillStyle='#fff';pen.beginPath();pen.moveTo(9,0);pen.lineTo(-6,6);pen.lineTo(-6,-6);pen.fill();pen.restore()
     }}
 }

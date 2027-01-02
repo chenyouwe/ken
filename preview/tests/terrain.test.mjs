@@ -20,16 +20,32 @@ test('every seed offers the same land share, five dry relics and a buildable lan
     assert.ok(p.survey(p.landing()).build,'landing '+seed)
   }
 })
-test('water cannot be settled and the city terrace is level',()=>{
-  const p=createPlanet(5)
-  assert.equal(p.survey(points.find(n=>!p.height(n))).build,false)
-  const town=p.settle(p.landing())
-  for(const [x,y] of [[.03,0],[0,-.03],[.02,.02]]){
-    const n=step(town.at,x,y)
-    assert.ok(Math.abs(p.radius(n,[town])*Math.cos(angle(n,town.at))-town.radius)<1e-9)
+test('migration keeps the established landing and separates bases missing their coordinates',()=>{
+  const p=createPlanet(75),original=p.landing()
+  const bases=[{}, {at:original}, {at:points.find(n=>!p.height(n))},{},{},{}]
+  p.restoreBases(bases,.15,true)
+  assert.equal(bases[1].at,original)
+  for(const b of bases){
+    assert.ok(p.survey(b.at).build)
+    for(const other of bases)if(other!==b)assert.ok(angle(b.at,other.at)>=.15)
   }
-  const far=step(town.at,.2,0)
-  assert.equal(p.radius(far,[town]),1+p.height(far))
+  const kept=structuredClone(bases)
+  p.restoreBases(bases,.15,false)
+  assert.deepEqual(bases,kept)
+})
+test('land, shore and open water all support level, buildable terraces',()=>{
+  const p=createPlanet(5)
+  for(const zone of ['land','coast','sea']){
+    const town=p.settle(p.recommend(zone))
+    assert.equal(town.zone,zone)
+    assert.ok(p.survey(town.at).build)
+    for(const [x,y] of [[.03,0],[0,-.03],[.02,.02]]){
+      const n=step(town.at,x,y)
+      assert.ok(Math.abs(p.radius(n,[town])*Math.cos(angle(n,town.at))-town.radius)<1e-9)
+    }
+    const far=step(town.at,.2,0)
+    assert.equal(p.radius(far,[town]),1+p.height(far))
+  }
 })
 test('basins, greenery, canyons, ranges and open water all exist, and most land is gentle',()=>{
   for(const seed of [0,3,42,5550123]){

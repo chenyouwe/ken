@@ -1,0 +1,268 @@
+/* Federation colours, launched-world navigation and briefing panels. */
+body.campaign{--glass:#091726e8;--line:#afdbff36;--text:#f1f8ff;--dim:#a5bed2;--signal:#ffbf65;--data:#8fe6fa;--readout:#b9d7ec;--panelFill:linear-gradient(126deg,#10243af5,#071221f7 74%);--radius:8px;--goldFill:linear-gradient(111deg,#ffe0a2 0%,#ffc165 54%,#f1a134 100%)}
+.campaign .frameReport{color:var(--data);font-size:14px}
+.campaign .frameReport summary{cursor:pointer;padding:10px 0}
+.campaign #details .frameReport p{font-size:13px;font-variant-numeric:tabular-nums;line-height:1.65;margin:3px 0 10px}
+#graphicsPause{position:fixed;inset:0;margin:auto;z-index:100;background:#0c2035;padding:24px 32px;color:var(--text);text-align:center;border-radius:15px;border:1px solid #88cffe66;box-shadow:0 8px 40px #0009}
+#graphicsPause::backdrop{background:#020916a8}
+#graphicsPause b{display:block;font-size:19px}
+#graphicsPause button{margin:20px auto 0;min-width:146px;min-height:44px}
+#graphicsPause p{margin:10px 0 0;color:var(--dim)}
+.campaign #launch{background:linear-gradient(#030917b3,transparent 30%,transparent 64%,#020613ed 95%)!important}
+.campaign .launchTop{letter-spacing:.13em}
+.campaign .launchTop svg:not(button svg){width:33px;height:33px}
+.campaign .wordmark h1{font-weight:800;letter-spacing:.15em;margin-right:-.15em;background-image:linear-gradient(#ffffff 17%,#d8f2ff 52%,#a8c7df 92%);filter:drop-shadow(0 4px 17px #208cff80)}
+.campaign .wordmark div{color:#a4ddf6;text-shadow:0 1px 6px #001026}
+.campaign .wordmark div:before,.campaign .wordmark div:after{display:block;width:8%;background:linear-gradient(90deg,transparent,#96dcf5)}
+.campaign .wordmark div:after{transform:rotate(180deg)}
+.campaign #enter,.campaign .primary:not(:disabled),.campaign #details .page .main:not(:disabled),.campaign #details .take:not(:disabled),.campaign #details #depart:not(:disabled){color:#251707;background:var(--goldFill);border-radius:6px;border:0;font-weight:700;box-shadow:inset 0 1px #ffefbc96,0 3px 15px #040b175e}
+.campaign #enter{letter-spacing:.19em;height:52px;font-size:18px}
+.campaign .launchFoot{font-size:11px;color:#9db7cf;bottom:calc(1.7% + var(--bottom))}
+.campaign .destination{color:#cae0f3}
+.campaign .metal,.campaign #tools{border-radius:7px}
+.campaign .metal:not(#dismiss){background:linear-gradient(135deg,#142b40db,#071321ed)}
+.campaign:not(.flying) #hud:before{background:linear-gradient(180deg,#020c18e3,transparent 32%,transparent 63%,#020917c9)}
+.campaign #resources{border:1px solid var(--line);border-radius:6px;background:linear-gradient(100deg,#112d47c9,#0d2032bb);margin-top:9px}
+.campaign #resources button{min-height:36px}
+.campaign #resources button:nth-child(2) svg{color:#ffce79}
+.campaign #resources button:nth-child(3) svg{color:#76e5ff}
+.campaign #resources button:nth-child(4) svg{color:#98edb2}
+.campaign #caption .legend,.campaign #caption small{text-shadow:0 1px 5px #000,0 1px 10px #010d1e}
+.campaign #caption h1{letter-spacing:.08em;text-shadow:0 3px 16px #000,0 0 3px #031023}
+.campaign .meter{height:3px;border-radius:2px}
+.campaign #drawer{background:#010712a8}
+.campaign #sheet{background:radial-gradient(ellipse at 0 0,#193550,#0d1a2b 52%,#08111e 94%);border:1px solid #8bcfff42;border-radius:15px 15px 0 0;padding:0 18px calc(16px + var(--bottom));scrollbar-width:thin;scrollbar-color:#75b4d44f transparent;max-height:calc(94dvh - var(--top));overscroll-behavior:contain;touch-action:pan-y}
+.campaign #sheet>.row{position:sticky;top:0;z-index:3;background:linear-gradient(120deg,#17314b 0%,#0a1728 96%);padding:11px 18px;margin:0 -18px 8px;border-bottom:1px solid var(--line)}
+.campaign #sheet>.row h2:before{content:'';display:inline-block;width:3px;height:.93em;vertical-align:-.07em;margin-right:10px;background:#84e1fc;box-shadow:0 0 12px #56c5ff99}
+.campaign #details{margin-top:12px}
+.campaign #details button{border-radius:6px;background:#90c8ff0d;min-height:42px}
+.campaign #details button:not(:disabled):hover{border-color:#b1e6ff91}
+.campaign #details p,.campaign .ledger span,.campaign th:first-child{color:#c6d6e6}
+.campaign #details .page .tile{background:linear-gradient(120deg,#243e5c9e,#1429438a);border-color:#a3d2ff29}
+.campaign #details .page .tile.on{border-color:#ffcf80aa;background:#bc804128}
+.campaign #details .tiles .tile{min-height:74px;position:relative;overflow:hidden;padding:11px 10px}
+.campaign #details .tiles .tile:not(:disabled):after{content:'›';position:absolute;right:10px;top:7px;color:var(--data);font:20px Arial}
+.campaign #details .tile small{line-height:1.45;display:block}
+.campaign #details .page button.chip,.campaign #details .page .link{min-height:34px}
+.campaign #details .copy{margin-bottom:4px}
+.campaign #details .feats li{border-color:#79bfff29}
+.campaign:not(.flying) article{background:var(--panelFill);border-color:#85cff94a;border-radius:10px;box-shadow:0 8px 30px #01040b4a}
+.campaign:not(.flying) article .info small{color:#a3d8f4}
+.campaign .hint{color:#bed0de}
+.campaign .progress{height:3px;border-radius:3px}
+.campaign .progress i{background:linear-gradient(90deg,#47b4e9,#9af6ff)}
+.campaign #completion{border-radius:6px}
+.campaign .offers .photo{background:radial-gradient(ellipse at 40% 85%,#466686 0%,#142940 70%)}
+.campaign .offers button{background:#132940a1;border-radius:7px}
+.campaign .offers button.golden{background:#4d361f8c}
+.campaign .offers .gain{color:#c2d3e1}
+.campaign .offers button:disabled .photo{opacity:.66}
+.campaign .offers .bill{font-weight:600}
+.campaign .count{background:#f5674c}
+.campaign .build .tabs button,.campaign .extra,.campaign .aside{min-height:33px}
+.campaign.eco #hud *,.campaign.eco #hud *::before,.campaign.flying #hud *{-webkit-backdrop-filter:none;backdrop-filter:none}
+.sailStats{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#b0c9df;font-size:13px;margin:16px 0 8px}
+.sailStats b{color:#a1f6ff;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.campaign #details .sectorButton{position:relative;display:flex;align-items:center;gap:16px;isolation:isolate;overflow:hidden;text-align:left;padding:12px 14px;background:linear-gradient(115deg,#193a52c2,#0b1a2daa 80%);border-color:#72d3ee48;--tint:#50bbff}
+.sectorButton:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,var(--tint),transparent 53%);opacity:.19}
+.campaign #details .sectorButton.frost{--tint:#a8fff9}.campaign #details .sectorButton.ember{--tint:#ff7146}.campaign #details .sectorButton.void{--tint:#b488f9}
+.campaign #details .sectorButton i{width:40px;height:40px;position:relative;flex:none;display:block;border-radius:50%;box-shadow:-1px -1px 1px #fff,0 0 18px var(--tint);background:#12233c}
+.sectorButton img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.sectorButton i:after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 29% 24%,#fff5,transparent 38%,#041025c4 66%,#010312 75%);box-shadow:inset 0 0 4px var(--tint)}
+.sectorButton.frost img{filter:saturate(.72) brightness(1.7);object-position:88% center}
+.sectorButton.ember img{filter:sepia(1) hue-rotate(323deg) saturate(5) brightness(1.25);object-position:20% center}
+.sectorButton.void img{filter:hue-rotate(81deg) brightness(.5) saturate(1.65)}
+.sectorButton.frost i:before,.sectorButton.void i:before{content:'';position:absolute;inset:32% -34%;border:3px solid #badbff7a;border-radius:100%;z-index:1;transform:rotate(-21deg);clip-path:polygon(0 0,18% 0,18% 48%,82% 48%,82% 0,100% 0,100% 100%,0 100%)}
+.sectorButton.void i:before{border-color:#e6b4fc9c;transform:rotate(24deg)}
+.sectorButton span{flex:1;display:flex;flex-direction:column;gap:3px;font-size:15px}
+.sectorButton small{color:#b1cedf;font-size:12px}.sectorButton em{font-size:13px;font-style:normal;color:#a8edff}
+.campaign #details .modes button.passed{position:relative}
+.campaign #details .modes button.passed:after{content:'';width:6px;height:3px;position:absolute;top:4px;right:4px;border:solid #9ff6c3;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.tradeLine{margin-top:10px;color:#99bdce;font-size:12px;text-align:center}
+.laneReward{border-left:2px solid #86efdb;padding:11px;background:#19405355;margin:8px 0}
+.laneReward b{color:#9bffdc;font-size:14px}
+.laneReward small{font-size:12px;color:#cde1ea;line-height:1.55;margin-top:3px;display:block}
+.modes{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.campaign #details .modes button{flex:1;display:flex;justify-content:center;align-items:center;text-align:center;padding:8px 1px;font-size:13px;margin:0;color:#aec2d3;white-space:nowrap}
+.campaign #details .modes [aria-pressed=true]{background:#1e576d94;color:#adf4ff;border-color:#65ddff9e;box-shadow:inset 0 -2px #6be1ff42}
+.campaign #details #depart{font-size:16px;margin:10px 0 0;padding:13px;text-align:center}
+.planStats,.planLinks{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.planStats{border-block:1px solid var(--line);padding:9px 0;font-size:13px;color:#cee6f6}
+.planStats b,.flightPlan h3 small,.campaign #details button[data-action]{color:#89e3f8}
+.flightPlan h3 small{float:right;font-size:12px}
+#missionDesc{margin:9px 0 12px;padding:13px;background:#0612228f;border-left:2px solid #80e5fc;line-height:1.45}
+.campaign #details #missionDesc p{font-size:13px;line-height:1.55;margin:4px 0 6px}
+#missionDesc span{color:#ffd08a;font-size:12px}
+#missionDesc small{display:block;margin-top:5px;color:#9feaff}
+.campaign #details .planLinks button{font-size:13px;display:block;width:auto;padding:10px 1px;margin:0;background:none;border:0}
+.campaign #details .flightPlan h3{margin-top:14px}
+.campaign #details .manifest{padding-top:5px}
+@media(max-width:360px){
+ .campaign:not(.flying) #topbar{padding-inline:11px}
+ .campaign .faction{gap:5px}.campaign .profile{gap:6px}
+ .campaign .meter{width:115px}.campaign .title b{font-size:14px}
+ .campaign #resources button{font-size:12px;gap:3px}
+ .campaign:not(.flying) article .info h2{font-size:17px}
+ .campaign #details .modes button{font-size:12px}
+ .campaign #details .sectorButton{padding:10px;gap:14px}.sectorButton small{font-size:11px}
+ .sectorButton em{font-size:12px}.campaign #details .sectorButton i{width:32px;height:32px}
+ .campaign #details .tiles .tile{padding:9px}
+ .campaign #details .tiles .tile small{font-size:11px}
+ .campaign #details .tiles .tile:not(:disabled):after{display:none}
+ .campaign #sheet{padding-inline:12px}.campaign #sheet>.row{margin-inline:-12px;padding-inline:12px}
+}
+@media(orientation:landscape){
+ .campaign{--x:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+ .campaign #launch{background:linear-gradient(90deg,#020916eb 3%,#040e2099 29%,transparent 68%)!important}
+ .campaign #resources{margin-top:0}
+ .campaign #sheet{border-radius:13px;max-height:calc(95dvh - var(--top) - var(--bottom))}
+ .campaign .wordmark h1{letter-spacing:.13em}
+ .campaign #dockBar{margin-inline:0}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .campaign #enter{height:42px}.campaign .wordmark{top:20%}
+ .campaign:not(.flying) footer{bottom:calc(2% + var(--bottom));padding:0}
+ .campaign:not(.flying) #dockBar{margin-bottom:4px}
+ .campaign:not(.flying) #dockBar button{min-height:36px}
+ .campaign:not(.flying) article.build{padding-block:7px;margin-bottom:0}
+ .campaign .build header{padding-bottom:4px}
+ .campaign .offers .photo{height:48px}.offers img{width:84px;height:53px}
+ .campaign .offers button{flex-basis:131px}
+ .campaign .offers b{padding-top:3px}
+ .campaign .offers .gain{padding-block:2px 5px;font-size:11px}
+ .campaign .offers .bill{padding-bottom:4px;font-size:11px}
+}
+@media(orientation:portrait) and (max-height:735px){
+ .campaign .launchActions{bottom:calc(6% + var(--bottom))}
+ .campaign #enter{height:45px}.campaign #tryFlight{height:39px}
+ .campaign .destination{margin-bottom:7px}
+ .campaign:not(.flying) article.build{padding-block:9px}
+ .campaign .offers .photo{height:54px}.offers img{height:54px;width:87px}
+ .campaign .offers .gain{font-size:11px}
+}
+/* Reserve the top row for economy controls on short landscape phones.
+   The build list may scroll vertically, independently of its card rail. */
+@media(orientation:landscape) and (max-height:500px){
+ .campaign:not(.flying):not(.storm) footer{display:flex;flex-direction:column;max-height:calc(98dvh - var(--top) - var(--bottom) - 59px)}
+ .campaign:not(.flying):not(.storm) #dockBar{flex:none}
+ .campaign:not(.flying):not(.storm) #plate{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .campaign:not(.flying) .offers{touch-action:pan-x pan-y}
+ .campaign:not(.flying) article{margin-bottom:0}
+ .campaign:not(.flying) .info h2{font-size:17px}
+ .campaign:not(.flying) .hint{font-size:12px;line-height:1.4;margin:6px 0}
+ .campaign:not(.flying) .primary{padding-inline:12px!important}
+ .campaign #sheet>.row{padding-block:4px;margin-bottom:5px}
+ .campaign #details{margin-top:6px}
+ .campaign #sheet:has(.personnel){width:min(790px,94vw);padding-bottom:8px}
+ .campaign #details .personnel:has(.crewActions){
+  display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:6px 16px;
+  grid-template-areas:"tabs funds" "line options";align-items:start
+ }
+ .personnel .crewActions{grid-area:options}
+ .personnel .personTabs{grid-area:tabs}
+ .personnel .purse{grid-area:funds;margin:0;gap:4px;font-size:12px}
+ .personnel .purse b{font-size:14px;margin-left:2px}
+ .personnel .talents{margin:0;font-size:12px}
+ .personnel .talents li{padding:3px 0;grid-template-columns:44px 1fr;line-height:1.42}
+ .campaign #details .personTabs button{margin:0}
+ .campaign #details .personnel .sign{margin:6px 0}
+ .campaign #details .personnel .sign button{padding:4px;min-height:44px;font-size:14px}
+ .campaign #details .sign small{font-size:11px;margin-top:1px}
+ .campaign #details .crewActions p{font-size:13px;margin:6px 0}
+ .campaign #details .crewGrid:not(.winnings){grid-area:line}
+ .campaign #details .crewGrid:not(.winnings) button{max-height:min(176px,46vh);min-width:0}
+ .campaign #details .crewGrid.winnings:not(.single){grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0}
+ .campaign .crewGrid.winnings:not(.single) .reveal{grid-column:auto}
+ .campaign #details .crewGrid.winnings:not(.single) button{max-height:min(150px,44vh)}
+ .campaign #details .bio .portrait{max-width:min(120px,30vh)}
+ .campaign #details .bio h3{font-size:20px}
+ .campaign #details .ability{margin:9px 0;padding:8px 12px}
+ .campaign #details .person b{font-size:13px}
+ .campaign #details .person>div{padding-bottom:4px;line-height:1.17}
+ .campaign #details .pips{font-size:11px}
+}
+@media(orientation:landscape) and (max-width:760px){
+ .campaign:not(.flying) #topbar{gap:8px;padding-top:calc(8px + var(--top))}
+ .campaign:not(.flying) .profile{margin:0;gap:5px}
+ .campaign:not(.flying) .faction{gap:5px}
+ .campaign:not(.flying) .meter{width:108px}
+ .campaign:not(.flying) .title{gap:5px}
+ .campaign:not(.flying) #sigil svg{width:24px;height:24px}
+ .campaign:not(.flying) .title b{font-size:14px}
+ .campaign:not(.flying) #resources{min-width:0;flex:1;max-width:365px;grid-template-columns:1.34fr repeat(3,minmax(0,1fr))}
+ .campaign:not(.flying) #resources button{min-width:0;gap:3px;font-size:12px;white-space:nowrap;padding:0 2px}
+ .campaign:not(.flying) #resources svg{width:13px}
+ .campaign:not(.flying) #dockBar button{letter-spacing:0;white-space:nowrap;padding-inline:5px}
+ .campaign:not(.flying) #dockBar #roster .portrait{height:26px;width:26px}
+ .campaign:not(.flying) #caption{top:calc(77px + var(--top))}
+ .campaign:not(.flying) #toast{max-width:48vw;left:26%;top:calc(49px + var(--top));padding-inline:10px;font-size:11px;min-height:26px}
+ .campaign:not(.flying):not(.storm) article:not(.build){padding:11px}
+ .campaign:not(.flying) .info small{font-size:11px}
+ .campaign:not(.flying) .primary{font-size:13px;padding-inline:9px!important}
+ .campaign .build header{gap:6px;padding:0 9px;margin-bottom:2px;align-items:center}
+ .campaign .build h2{font-size:15px}
+ .campaign .build .note{font-size:11px}
+ .campaign .build .aside{padding:2px 0;font-size:12px}
+ .campaign .build .tabs{padding:0 9px;margin-bottom:5px}
+ .campaign .build .tabs button{padding-block:5px;font-size:12px}
+ .campaign .offers{padding:0 8px 2px;gap:5px}
+ .campaign .offers button{flex-basis:min(124px,calc(50% - 3px))}
+ .campaign .offers b,.campaign .offers .gain,.campaign .offers .bill{padding-inline:6px}
+ .campaign .offers .photo{height:39px}
+ .campaign .offers img{height:42px}
+}
+@media(orientation:landscape) and (max-width:630px){
+ .campaign:not(.flying) #sigil{display:none}
+ .campaign:not(.flying) #topbar .metal{width:36px;height:36px}
+ .campaign:not(.flying) .meter{width:94px}
+ .campaign:not(.flying) #resources button{font-size:11px}
+ .campaign:not(.flying) #resources svg{width:12px}
+ .campaign:not(.flying) #dockBar #dispatch{font-size:11px}
+ .campaign #details .personnel .subtle{font-size:12px}
+}
+@media(orientation:portrait) and (max-height:720px){
+ .campaign:not(.flying):not(.storm) #tools{display:grid;grid-template-columns:repeat(2,38px);top:calc(115px + var(--top))}
+ .campaign:not(.flying):not(.storm) #tools .metal{width:38px;height:38px}
+ .campaign:not(.flying):not(.storm) #tools .metal:nth-child(even){border-left:1px solid var(--line)}
+ .campaign:not(.flying):not(.storm) #tools .metal:nth-child(2){border-top:0}
+ .campaign:not(.flying):not(.storm) #hud.hidden #tools{grid-template-columns:auto;top:calc(10px + var(--top))}
+ .campaign:not(.flying) #caption{top:calc(122px + var(--top))}
+ .campaign:not(.flying) #caption h1{font-size:22px;margin:0}
+ .campaign:not(.flying) #completion{top:calc(198px + var(--top));font-size:12px;padding:7px 11px;max-width:94vw;white-space:normal}
+ .campaign:not(.flying) #toast{top:calc(97px + var(--top));min-height:24px;font-size:11px}
+ .campaign:not(.flying):not(.storm) footer{display:flex;flex-direction:column;max-height:calc(100dvh - var(--top) - 236px)}
+ .campaign:not(.flying):not(.storm) #dockBar{flex:none}
+ .campaign:not(.flying):not(.storm) #plate{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .campaign:not(.flying) .offers{touch-action:pan-x pan-y;gap:6px;padding-inline:9px}
+ .campaign .offers button{flex-basis:min(138px,calc(50% - 4px))}
+ .campaign .offers b{padding-top:5px}
+ .campaign .offers .bill{padding-bottom:5px}
+ .campaign .build header{padding-inline:9px;margin-bottom:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .campaign *{transition:none!important;scroll-behavior:auto!important}
+}
+.campaign #hud.hidden #tools{inset:calc(10px + var(--top)) var(--x) auto auto;width:auto;max-height:none}
+.campaign #hud.hidden #eye{opacity:.58}
+.campaign .build header h2{flex:none}
+.campaign .build header .note{line-height:1.45}
+.campaign .extra + .extra{margin-left:20px}
+/* Give the first and only offer a complete, readable row. */
+.campaign .landingChoice button{
+  display:grid;grid-template-columns:minmax(84px,34%) 1fr;grid-template-rows:auto 1fr auto;
+  flex-basis:100%;min-width:0;background:linear-gradient(105deg,#17334c,#0a1c2e);
+}
+.campaign .landingChoice .photo{grid-row:1/4;height:auto;min-height:95px;align-self:stretch}
+.campaign .landingChoice img{width:100%;height:auto;max-height:93px;object-fit:contain}
+.campaign .landingChoice b{padding:9px 12px 0;font-size:16px;color:#ecf7ff}
+.campaign .landingChoice .gain{padding:3px 12px 6px;font-size:12px;color:#bed2e2}
+.campaign .landingChoice .bill{
+  justify-self:start;margin:0 10px 10px;padding:6px 12px;background:linear-gradient(110deg,#ffe5a4,#ffae3c);
+  border-radius:5px;color:#241704;font-size:13px;line-height:1.25
+}
+@media (max-height:425px){
+  .campaign .landingChoice .photo{min-height:74px}
+  .campaign .landingChoice b{padding:5px 8px 0;font-size:14px}
+  .campaign .landingChoice .gain{font-size:11px;padding:2px 8px 4px}
+  .campaign .landingChoice .bill{font-size:12px;margin:0 8px 6px;padding:5px 8px}
+}

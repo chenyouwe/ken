@@ -26,8 +26,9 @@ pair(WORKS,POWER,9);pair(WORKS,WORKS,4);pair(WORKS,FARM,-5);pair(WORKS,DOME,-3);
 const aura={[GARDEN]:k=>k===HOME?10:0,[MARKET]:()=>6,[VALLEY]:k=>k===HOME||k===FARM?10:0,[ESTATE]:k=>k===WORKS?12:k===POWER?6:k===HOME?-6:0,
   [FUSION]:()=>14,[SKYPORT]:k=>isLandmark(k)?24:0,[ACADEMY]:k=>k===HOME||isLandmark(k)?16:0,[HEART]:()=>30}
 export const bond=(a,b)=>(pairs[a*100+b]??0)+(aura[a]?.(b)??0)+(aura[b]?.(a)??0)
-// Every city climbs these steps and never falls back.
-export const cityTiers=[{name:'前哨',need:0,beds:0,gold:0},{name:'城镇',need:140,beds:40,gold:20},{name:'都市',need:680,beds:120,gold:60},{name:'星际都会',need:1500,beds:250,gold:150}]
+// Every city climbs these steps and never falls back. Its level is the step
+// plus one. plots caps the standing buildings, edge is the radius in cells.
+export const cityTiers=[{name:'前哨',need:0,beds:0,gold:0,plots:13,edge:9.9},{name:'城镇',need:140,beds:40,gold:20,plots:17,edge:11},{name:'都市',need:420,beds:120,gold:60,plots:21,edge:12.3},{name:'星际都会',need:900,beds:250,gold:150,plots:25,edge:13.6},{name:'环球都会',need:1600,beds:400,gold:260,plots:30,edge:14.6}]
 
 // Plots are free, so neighbours need not line up exactly: side by side with
 // at most one cell of road between them and most of the front shared.
@@ -70,12 +71,13 @@ export function settle(others,b){
   return {list,chain}
 }
 // Free spots where one more building completes a landmark, best first.
-export function goldenSpots(list,kinds){
+export function goldenSpots(list,kinds,edge){
   const found=[]
-  if(list.length<2)return found
-  for(let x=-9;x<=9;x++)for(let y=-9;y<=9;y++){
+  if(list.length<2||!kinds.length)return found
+  const far=Math.floor(edge??9)
+  for(let x=-far;x<=far;x++)for(let y=-far;y<=far;y++){
     const near=list.filter(o=>beside(o,{x,y}))
-    if(!near.length||!fits(list,x,y))continue
+    if(!near.length||!fits(list,x,y,edge))continue
     let best=null
     const straight=near.filter(o=>o.x===x||o.y===y).length*.1
     for(const kind of kinds){

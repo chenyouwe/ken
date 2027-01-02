@@ -1,16 +1,21 @@
+// EDGE is the radius of a new base. Cities reach farther as they rise, so
+// every function here takes the edge it should respect.
 // Building plots inside a base. One cell is one block unit and every
 // building covers 3 x 3 cells with a one-cell gap, so a road always fits.
 export const EDGE=9.9
+// The orbital silhouette and street-level model share their tower positions.
+const towers=[[-.92,.88,1.25,.62],[.9,.92,.95,.7],[-.95,-.86,.72,.66],[.92,-.84,.86,.6],[0,.12,1.5,.72],[.02,1.12,.8,.5],[-1.05,.05,.55,.44],[1.08,.06,.62,.46]]
+export const housing=level=>towers.slice(0,Math.floor(4+level*1.4))
 const key=(x,y)=>x+','+y
-export const fits=(buildings,x,y)=>Math.hypot(Math.abs(x)+1.5,Math.abs(y)+1.5)<=EDGE&&
+export const fits=(buildings,x,y,edge=EDGE)=>Math.hypot(Math.abs(x)+1.5,Math.abs(y)+1.5)<=edge&&
   buildings.every(b=>Math.abs(b.x-x)>=4||Math.abs(b.y-y)>=4)
 // Snap a tap to the closest free plot, or return null if nothing fits nearby.
-export function snap(buildings,x,y,reach=2.6){
+export function snap(buildings,x,y,reach=2.6,edge=EDGE){
   let best=null,near=reach
   for(let i=Math.floor(x-reach);i<=x+reach+1;i++)for(let j=Math.floor(y-reach);j<=y+reach+1;j++){
     // Lining up with a neighbour wins over the nearest cell.
     const far=Math.hypot(i-x,j-y),d=far-(buildings.some(b=>b.x===i&&Math.abs(b.y-j)===4||b.y===j&&Math.abs(b.x-i)===4)?1:0)
-    if(far<reach&&d<near&&fits(buildings,i,j)){near=d;best={x:i,y:j}}
+    if(far<reach&&d<near&&fits(buildings,i,j,edge)){near=d;best={x:i,y:j}}
   }
   return best
 }

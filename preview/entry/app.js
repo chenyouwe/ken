@@ -16,10 +16,16 @@ function boot(civilization) {
       menu.hide()
       game.resume(showMenu)
     },
-    settings: game.settings
+    trial() {
+      menu.hide()
+      game.trial(showMenu)
+    },
+    settings: game.settings,
+    catalogue: game.catalogue,
+    canBrowse: game.canBrowse
   })
-  function showMenu() {
-    game.pause()
+  function showMenu(save = true) {
+    game.pause(save)
     menu.show(started)
   }
   showMenu()

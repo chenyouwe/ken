@@ -85,8 +85,7 @@ test('attacks on the city are optional and never block building',()=>{
   for(const [k,x,y] of [[0,0,0],[1,4,0],[2,-4,0],[3,0,4],[5,0,-4]]){assert.ok(c.build(k,city,x,y));finish(c)}
   assert.equal(c.level(),6);assert.equal(c.battleDue(),false)
   for(const [x,y] of [[4,4],[-4,4],[4,-4]]){assert.ok(c.build(1,city,x,y));finish(c)}
-  assert.equal(c.battleDue(),false,'the scout comes first')
-  c.repelScout();assert.ok(c.battleDue());assert.ok(c.build(0,city,-4,-4))
+  assert.ok(c.battleDue());assert.ok(c.build(0,city,-4,-4))
   c.state.won=true;assert.equal(c.battleDue(),false)
 })
 test('older saves keep their city, cap their hoard, and finish long jobs at once',()=>{

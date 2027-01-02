@@ -1,29 +1,30 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createColony} from '../game/colony.js'
-import {chapters,cast,chapterGold} from '../game/story.js'
+import {chapters,cast,lines,chapterGold} from '../game/story.js'
 import {createSiege,stepSiege,deploy,call,resolve,autopilot,units,RING,LIMIT} from '../game/siege.js'
 import {createRival,rivalForce,might,stronghold,strongholds,challengers,storyDuels,ranks} from '../game/rivals.js'
 import {createVoyage,stepVoyage} from '../game/voyage.js'
 import {shipKit,refitCost,TOP} from '../game/refit.js'
-const rich=(level=12)=>{const c=createColony(null,0,7);c.found('city',[0,0,1]);Object.assign(c.state,{gold:1e9,power:1e9,peak:level,scouted:true});c.state.ships.push({kind:0,base:1});c.state.ores={belt:99,frost:99,ember:99,void:99};return {c,F:c.front,f:c.front.state}}
-test('every chapter can be measured, is voiced by the cast, and never asks for a later level',()=>{
+const rich=(level=12)=>{const c=createColony(null,0,7);c.found('city',[0,0,1]);Object.assign(c.state,{gold:1e9,power:1e9,peak:level,launchGrant:true});c.state.ships.push({kind:0,base:1});c.state.ores={belt:99,frost:99,ember:99,void:99};return {c,F:c.front,f:c.front.state}}
+test('every quest can be measured, is voiced by the cast, and has a reachable trigger',()=>{
   const {F}=rich()
   assert.equal(chapters.length,30);assert.equal(new Set(chapters.map(c=>c.id)).size,30)
   chapters.forEach((c,i)=>{
     for(const [stat,n] of c.goals){assert.equal(typeof F.count(stat),'number',stat);assert.ok(n>0)}
     for(const [who,text] of [...c.open,...c.close])assert.ok(cast[who]&&text,c.id)
     if(i)assert.ok(c.level>=chapters[i-1].level&&chapterGold(i)>=chapterGold(i-1))
+    assert.ok(lines[c.line]);assert.ok((c.when??[]).every(([stat,n,name])=>Number.isFinite(F.count(stat))&&n>0&&name))
+    assert.ok((c.after??[]).every(id=>chapters.findIndex(x=>x.id===id)>=0&&chapters.findIndex(x=>x.id===id)<i))
     if(c.duel)assert.ok(storyDuels[c.duel]);if(c.siege)assert.ok(strongholds[c.siege])
   })
   assert.equal(chapters.at(-1).level,30)
 })
-test('a chapter pays once, waits for its goals, and remembers the choice',()=>{
-  const {c,F,f}=rich(7);assert.equal(F.advance(),null)
-  f.chapter=7;assert.equal(F.chapter().title,'一样的涂装');assert.equal(F.advance(),null)
-  const d=F.challenge('luoyan');assert.equal(d.ships.length,1);F.settleDuel(d,false);assert.ok(!F.chapter().done)
+test('a quest pays once, waits for its goals, and remembers the choice',()=>{
+  const {c,F,f}=rich(7);const q=()=>F.quest('luoyan');F.quests();assert.equal(q().title,'一样的涂装');assert.ok(q().open);assert.equal(F.advance('luoyan'),null);assert.equal(F.advance('posts'),null)
+  const d=F.challenge('luoyan');assert.equal(d.ships.length,1);F.settleDuel(d,false);assert.ok(!q().done)
   F.settleDuel(d,true);const gold=c.state.gold,power=c.state.power,merit=F.merit()
-  F.advance(1);assert.equal(c.state.gold,gold+chapterGold(7));assert.equal(c.state.power,power+400);assert.equal(f.choice.luoyan,1);assert.equal(F.merit(),merit+3);assert.equal(f.chapter,8)
+  F.advance('luoyan',1);assert.equal(c.state.gold,gold+chapterGold(7));assert.equal(c.state.power,power+400);assert.equal(f.choice.luoyan,1);assert.equal(F.merit(),merit+3);assert.equal(f.chapter,1);assert.equal(F.advance('luoyan',1),null);assert.equal(c.state.gold,gold+chapterGold(7))
 })
 test('research takes real time, one line at first, and routes come at their levels',()=>{
   const {c,F}=rich(12);assert.equal(F.study('trade'),'');assert.ok(F.study('grid'))
@@ -81,11 +82,11 @@ test('three stars raise a rank and losses never lower it',()=>{
   const {F,f}=rich(12);for(let i=0;i<3;i++)F.settleDuel(F.challenge(F.duelists()[0].id),true)
   assert.equal(f.rank,1);F.settleDuel(F.challenge(F.duelists()[0].id),false);assert.equal(f.rank,1);assert.equal(ranks.length,10)
 })
-test('the ring closes only at the end of the story',()=>{
-  const {c,F,f}=rich(30);assert.ok(!F.closeRing());f.chapter=29;assert.ok(F.closeRing());assert.ok(F.chapter().done);assert.ok(F.advance());assert.equal(F.chapter(),null);assert.ok(!F.closeRing())
+test('the ring closes only once its quest has appeared',()=>{
+  const {c,F,f}=rich(30);assert.ok(!F.closeRing());f.told.qiheng=f.told.science=1;F.quests();assert.ok(F.closeRing());assert.ok(F.quest('ring').done);assert.ok(F.advance('ring'));assert.ok(F.quest('ring').told);assert.ok(!F.closeRing())
   assert.equal(createColony(JSON.parse(JSON.stringify(c.state)),c.state.last).front.state.ring,true)
 })
 test('an older save gains the new systems without losing anything',()=>{
   const {c}=rich(9),old=JSON.parse(JSON.stringify(c.state));delete old.front;delete old.tally.siege
-  const again=createColony(old,old.last);assert.equal(again.front.chapter().index,0);assert.equal(again.level(),9);assert.equal(again.state.tally.siege,0)
+  const again=createColony(old,old.last);assert.equal(again.front.current().id,'land');assert.equal(again.level(),9);assert.equal(again.state.tally.siege,0)
 })

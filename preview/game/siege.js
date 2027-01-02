@@ -3,6 +3,7 @@
 // Nothing here draws, and the same orders always give the same result.
 import {TURRET,TOWER} from './invasion.js'
 import {EDGE} from './layout.js'
+// RING is where craft arrive around a base of ordinary size.
 export const LIMIT=100,RING=EDGE+2.2
 export const units={
   fighter:{name:'突击机',cost:1,level:9,hp:70,dps:15,speed:3.4,range:2.2,text:'快而便宜，攻击最近的建筑'},
@@ -26,19 +27,19 @@ export function heartOf(buildings){
   const rank=b=>(b.kind===TOWER?20:0)+b.level*5-Math.hypot(b.x,b.y)*.1
   return buildings.filter(b=>b.level&&b.kind!==TURRET).sort((a,b)=>rank(b)-rank(a))[0]
 }
-export function createSiege({buildings,force,walls=1,might=1,support={strike:1,jam:0}}){
+export function createSiege({buildings,force,walls=1,might=1,support={strike:1,jam:0},edge=EDGE}){
   const heart=heartOf(buildings)?.id
   const targets=buildings.filter(b=>b.level).map(b=>{
     const hp=Math.round(body[b.kind]*grow[b.level-1]*walls*(b.id===heart?HEART:1))
     return {id:b.id,look:b.look,kind:b.kind,level:b.level,x:b.x,y:b.y,hp,max:hp,heart:b.id===heart,off:0,aim:0}
   })
-  return {targets,left:{...force},units:[],support:{...support},drops:[],shots:[],events:[],time:0,serial:1,walls,might,stars:0,share:0,started:false,result:null}
+  return {ring:edge+2.2,targets,left:{...force},units:[],support:{...support},drops:[],shots:[],events:[],time:0,serial:1,walls,might,stars:0,share:0,started:false,result:null}
 }
 // Any point picks a bearing: craft always arrive from the rim.
-export function landing(x,y){const d=Math.hypot(x,y)||1;return {x:x/d*RING,y:y/d*RING}}
+export function landing(x,y,ring=RING){const d=Math.hypot(x,y)||1;return {x:x/d*ring,y:y/d*ring}}
 export function deploy(g,type,x,y){
   if(g.result||!g.left[type])return false
-  const at=landing(x,y),n=g.serial++,u=units[type]
+  const at=landing(x,y,g.ring),n=g.serial++,u=units[type]
   g.left[type]--;g.started=true
   g.units.push({id:n,type,x:at.x+Math.cos(n*2.4)*.7,y:at.y+Math.sin(n*2.4)*.7,hp:u.hp*g.might,max:u.hp*g.might,turn:Math.atan2(-at.y,-at.x),goal:0,phase:n*1.7})
   return true

@@ -11,8 +11,8 @@ export const techs=[
   {id:'troops',name:'突击编组',text:'进攻编队容量 +2',cost:1.3},
   {id:'walls',name:'城防矩阵',text:'基地耐久与炮塔火力 +6%',cost:1.1}
 ]
-const minutes=[1,5,20,60,150]
-export const researchCost=(tech,l)=>({gold:Math.round(4000*2.6**l*tech.cost/100)*100,power:Math.round(400*4.6**l*tech.cost/50)*50,time:minutes[l]*60000})
+const minutes=[1,4,12,30,80]
+export const researchCost=(tech,l)=>({gold:Math.round(4000*2.35**l*tech.cost/100)*100,power:Math.round(400*3.2**l*tech.cost/50)*50,time:minutes[l]*60000})
 export const routeLevels=[11,21]
 export const routes=[
   {id:'mind',name:'人工智能',text:'研究所多一条研究线，研究时间缩短 20%。'},

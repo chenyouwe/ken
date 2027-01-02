@@ -14,13 +14,13 @@ export const guns=[
   {id:'scatter',name:'散射炮',level:3,text:'同时打三个目标，射程短。',reload:.5,power:.72,range:.75,targets:3}
 ]
 export const skills=[
-  {id:'dash',name:'冲刺',level:5,wait:7,text:'向前猛冲，短暂无敌。'},
+  {id:'dash',name:'冲刺',level:1,wait:7,text:'冲刺时短暂无敌，擦过攻击会获得 3 秒反击加成。'},
   {id:'missile',name:'导弹',level:9,wait:14,text:'齐射四枚追踪导弹。'},
   {id:'overload',name:'过载',level:13,wait:24,text:'护盾立刻充满，六秒内火力提高一半。'}
 ]
 // Each stretch of levels asks for the ore of a farther sector.
 export const oreFor=l=>sectors[l<3?0:l<6?1:l<8?2:3].id
-export const refitCost=l=>({gold:Math.round(3000*1.88**l/100)*100,ore:oreFor(l),count:2+Math.ceil(l*.7)})
+export const refitCost=l=>({gold:Math.round(2500*1.77**l/100)*100,ore:oreFor(l),count:2+Math.floor(l*.6)})
 export function shipKit({modules={},gun='pulse',level=1,tech={}}={}){
   const m=id=>modules[id]??0,g=guns.find(x=>x.id===gun)??guns[0]
   return {gun:g,power:(1+.09*m('gun'))*(1+.05*(tech.guns??0)),guard:6*m('shield')*(1+.08*(tech.shields??0)),speed:1+.03*m('engine'),turn:1+.02*m('engine'),

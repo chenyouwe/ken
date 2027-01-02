@@ -58,3 +58,9 @@
 .campaign th:first-child{text-align:left;color:#c7dff4}
 .campaign td{color:#fff}
 .campaign .now{color:var(--glow);font-weight:bold}
+body:has(#launch:not([hidden])):not(.catalogue)>canvas{transition:opacity .38s ease-out}
+body:has(#launch.preparing:not([hidden])):not(.catalogue)>canvas{opacity:0}
+#launch.preparing::after{content:"";position:absolute;left:50%;top:49%;width:34px;height:34px;margin:-17px;border-radius:50%;border:1px solid #699abd61;border-top-color:#a9e3ff;animation:planetStart 1s linear infinite}
+@keyframes planetStart{to{transform:rotate(360deg)}}
+@media(orientation:landscape){#launch.preparing::after{left:70%}}
+@media(prefers-reduced-motion:reduce){body:has(#launch:not([hidden])):not(.catalogue)>canvas{transition:none}#launch.preparing::after{animation:none}}

@@ -18,14 +18,14 @@ export const beasts={
   mite:{name:'晶刺虫',home:'belt',hp:26,speed:5.2,size:.8,sight:12,bite:5,turn:4,gold:60,gift:500,text:'成群追逐引擎尾焰，外壳是高纯度晶体。'},
   jelly:{name:'虚空水母',home:'belt',hp:80,speed:.8,size:1.7,sight:0,bite:9,gold:140,gift:800,text:'随星风漂流，触须带电，靠近会被电击。'},
   whale:{name:'星鲸',home:'belt',calm:true,hp:Infinity,speed:1.5,size:4,sight:0,bite:0,gold:400,gift:1500,text:'以星尘为食，性情温和。伴飞一会儿就能记录它的歌声。'},
-  leviathan:{name:'噬星巨兽',home:'belt',boss:true,hp:760,speed:3.4,size:3.4,sight:12,bite:16,gold:1500,gift:4000,text:'盘踞在星区深处，平时沉睡，被惊醒后会直冲过来。'},
+  leviathan:{name:'噬星巨兽',home:'belt',boss:true,hp:820,speed:3.4,size:3.4,sight:12,bite:16,gold:1500,gift:4000,text:'盘踞在星区深处，平时沉睡，被惊醒后会直冲过来。'},
   icebee:{name:'冰晶蜂',home:'frost',hp:22,speed:6.4,size:.7,sight:13,bite:5,turn:3,gold:60,gift:1500,text:'速度极快，喜欢绕到侧面突袭。'},
   manta:{name:'霜翼鳐',home:'frost',calm:true,hp:Infinity,speed:2.4,size:3,sight:0,bite:0,gold:450,gift:3000,text:'展开的薄翼能收集星光。跟上它，就能记录滑翔的轨迹。'},
-  wyrm:{name:'寒渊冰龙',home:'frost',boss:true,hp:1000,speed:4.4,size:2.8,sight:13,bite:18,gold:1800,gift:8000,text:'蛰伏在冰尘之下，冲刺时很难急转。'},
+  wyrm:{name:'寒渊冰龙',home:'frost',boss:true,hp:1530,speed:4.4,size:2.8,sight:13,bite:18,gold:1800,gift:8000,text:'蛰伏在冰尘之下，冲刺时很难急转。'},
   newt:{name:'熔岩蝾螈',home:'ember',hp:130,speed:3,size:1.2,sight:15,bite:0,turn:3,shot:{range:13,wait:2.2,fan:1,spread:0,harm:9},gold:150,gift:3000,text:'保持距离喷吐熔岩，横向移动可以躲开。'},
   phoenix:{name:'烬羽',home:'ember',calm:true,hp:Infinity,speed:2.8,size:2.6,sight:0,bite:0,gold:500,gift:6000,text:'以恒星余烬筑巢的飞鸟，不怕人。伴飞可以记录它的鸣叫。'},
-  colossus:{name:'熔核巨像',home:'ember',boss:true,hp:1500,speed:1.5,size:3.2,sight:14,bite:20,shot:{range:15,wait:2.4,fan:5,spread:.24,harm:11},gold:2200,gift:15000,text:'行动缓慢，一次喷出五道熔岩。从缝隙间穿过去。'},
+  colossus:{name:'熔核巨像',home:'ember',boss:true,hp:2650,speed:1.5,size:3.2,sight:14,bite:20,shot:{range:15,wait:2.4,fan:5,spread:.24,harm:11},gold:2200,gift:15000,text:'行动缓慢，一次喷出五道熔岩。半血后会追加一轮，穿过缝隙后别停。'},
   phantom:{name:'影魇',home:'void',hp:80,speed:7.4,size:1,sight:16,bite:11,turn:3.4,cloak:7.5,gold:130,gift:6000,text:'平时隐形，扑近才会现身。'},
   lantern:{name:'星灯',home:'void',calm:true,hp:Infinity,speed:1.2,size:2.4,sight:0,bite:0,gold:600,gift:12000,text:'黑暗里唯一的暖光。停在旁边，它会慢慢亮起来。'},
-  eye:{name:'深渊之瞳',home:'void',boss:true,hp:1700,speed:1.1,size:3.2,sight:15,bite:20,shot:{range:16,wait:3.2,fan:14,spread:Math.PI*2/14,harm:9},gold:2800,gift:30000,text:'向四面八方放出光弹，离得越远，空隙越大。'}
+  eye:{name:'深渊之瞳',home:'void',boss:true,hp:3820,speed:1.1,size:3.2,sight:15,bite:20,shot:{range:16,wait:3.2,fan:14,spread:Math.PI*2/14,harm:9},gold:2800,gift:30000,text:'向四面八方放出光弹，半血后第二轮会瞄准上一轮的空隙。'}
 }

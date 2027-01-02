@@ -3,10 +3,16 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "tryout": "node tryout/serve.mjs"
+    "smoke": "node balance/smoke.mjs",
+    "tryout": "node tryout/serve.mjs",
+    "mobile": "node tryout/mobile.mjs",
+    "playtest": "node tryout/mobile.mjs --unlimited",
+    "balance": "node balance/check.mjs",
+    "balance:campaign": "node balance/campaign.mjs",
+    "balance:render": "node balance/render.mjs"
   },
   "dependencies": {
-    "three": "0.160.0"
+    "@babylonjs/core": "9.40.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
